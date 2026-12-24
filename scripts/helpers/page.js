@@ -175,11 +175,39 @@ hexo.extend.helper.register('renderCategories', function (categories, options = 
   const rawOrder = options.order
   const order = (rawOrder === -1 || rawOrder === '-1' || (typeof rawOrder === 'string' && rawOrder.trim().toLowerCase() === 'desc')) ? -1 : 1
   const showCount = options.show_count !== false
-  const rawShowPosts = options.show_posts
-  const showPosts = Number.isFinite(Number(rawShowPosts)) ? Math.max(0, Math.floor(Number(rawShowPosts))) : 3
+  const rawDepth = options.depth
+  const maxDepth = (rawDepth !== undefined && rawDepth !== null && rawDepth !== '' && Number.isFinite(Number(rawDepth)))
+    ? Math.max(0, Math.floor(Number(rawDepth)))
+    : 0
+  const cardOpts = options.card && typeof options.card === 'object' ? options.card : {}
+  const treeOpts = options.tree && typeof options.tree === 'object' ? options.tree : {}
+  const rawCardPosts = cardOpts.show_posts !== undefined ? cardOpts.show_posts : options.show_posts
+  const cardShowPosts = Number.isFinite(Number(rawCardPosts)) ? Math.max(0, Math.floor(Number(rawCardPosts))) : 3
+  const treeShowPosts = Boolean(treeOpts.show_posts !== undefined ? treeOpts.show_posts : (style === 'tree' && options.show_posts === true))
+  const rawExpandDepth = treeOpts.expand_depth !== undefined ? treeOpts.expand_depth : options.expand_depth
+  const parseExpandDepth = val => {
+    if (val === undefined || val === null || val === '' || val === true) return 'all'
+    if (val === false) return 0
+    if (typeof val === 'string') {
+      const normalized = val.trim().toLowerCase()
+      if (!normalized || normalized === 'all' || normalized === 'true') return 'all'
+      if (normalized === 'none' || normalized === 'false') return 0
+    }
+    const num = Number(val)
+    return Number.isFinite(num) ? Math.trunc(num) : 'all'
+  }
+  const expandDepth = parseExpandDepth(rawExpandDepth)
+  const shouldOpenTreeNode = (level, collapsibleHeight) => {
+    if (expandDepth === 'all') return true
+    if (expandDepth === 0) return false
+    if (expandDepth > 0) return level <= expandDepth
+    return collapsibleHeight > -expandDepth
+  }
 
   if (style === 'classic' && typeof env.list_categories === 'function') {
-    return env.list_categories({ orderby, order, show_count: showCount })
+    const classicOpts = { orderby, order, show_count: showCount }
+    if (maxDepth > 0) classicOpts.depth = maxDepth
+    return env.list_categories(classicOpts)
   }
 
   const byParent = new Map()
@@ -214,43 +242,71 @@ hexo.extend.helper.register('renderCategories', function (categories, options = 
     const ts = toTimestamp(d)
     return ts ? new Date(ts).toISOString().slice(0, 10) : ''
   }
-
-  if (style === 'tree') {
-    const renderTreeBranch = parentId => {
-      const items = byParent.get(parentId) || []
-      if (!items.length) return ''
-      return items.map(cat => {
-        const childrenHtml = renderTreeBranch(cat._id)
-        const linkHtml = `<a class="cat-tree-link" href="${env.url_for(cat.path)}"><span class="cat-tree-name">${escapeHTML(cat.name)}</span>${countBadge(cat.length)}</a>`
-        if (childrenHtml) {
-          return `<li class="cat-tree-item is-branch"><details class="cat-tree-node" open><summary class="cat-tree-summary"><i class="fas fa-chevron-right cat-tree-caret" aria-hidden="true"></i>${linkHtml}</summary><ul class="cat-tree-branch">${childrenHtml}</ul></details></li>`
-        }
-        return `<li class="cat-tree-item is-leaf"><span class="cat-tree-dot" aria-hidden="true"></span>${linkHtml}</li>`
-      }).join('')
-    }
-    return `<ul class="cat-tree-root">${renderTreeBranch('root')}</ul>`
-  }
-
-  // 默认 card 样式：一级分类卡片网格 + 树形子分类 + 可选最新文章预览。
-  const renderCardSubtree = parentId => {
-    const items = byParent.get(parentId) || []
-    if (!items.length) return ''
-    return `<ul class="cat-card-sublist">${items.map(sub => {
-      const nested = renderCardSubtree(sub._id)
-      return `<li class="cat-card-subitem"><a class="cat-card-sublink" href="${env.url_for(sub.path)}"><span class="cat-card-subname">${escapeHTML(sub.name)}</span>${countBadge(sub.length)}</a>${nested}</li>`
-    }).join('')}</ul>`
-  }
-
-  const renderRecentPosts = cat => {
-    if (showPosts <= 0) return ''
-    const rawPosts = typeof cat.posts?.toArray === 'function' ? cat.posts.toArray() : Array.from(cat.posts || [])
-    const visiblePosts = rawPosts
+  const getVisiblePosts = cat => {
+    const rawPosts = typeof cat?.posts?.toArray === 'function' ? cat.posts.toArray() : Array.from(cat?.posts || [])
+    return rawPosts
       .filter(p => p && p.published !== false && p.hidden !== true)
       .sort((a, b) => {
         const diff = toTimestamp(b.date) - toTimestamp(a.date)
         return diff !== 0 ? diff : String(a.title || '').localeCompare(String(b.title || ''))
       })
-      .slice(0, showPosts)
+  }
+  const postKey = post => String(post?._id || post?.path || post?.source || post?.title || '')
+
+  if (style === 'tree') {
+    const renderTreeBranch = (parentId, level = 1) => {
+      const items = byParent.get(parentId) || []
+      if (!items.length) return { html: '', maxCollapsibleHeight: 0 }
+      let maxCollapsibleHeight = 0
+      const html = items.map(cat => {
+        const canDescend = maxDepth === 0 || level < maxDepth
+        const visibleChildren = canDescend ? (byParent.get(cat._id) || []) : []
+        const subResult = visibleChildren.length ? renderTreeBranch(cat._id, level + 1) : { html: '', maxCollapsibleHeight: 0 }
+        let postsHtml = ''
+        if (treeShowPosts) {
+          // 仅排除已在当前可见子分类下出现的文章，既避免重复，也支持 depth 截断时归并到当前最深层。
+          const childPostKeys = new Set()
+          for (const child of visibleChildren) {
+            for (const p of getVisiblePosts(child)) childPostKeys.add(postKey(p))
+          }
+          const directPosts = getVisiblePosts(cat).filter(p => !childPostKeys.has(postKey(p)))
+          if (directPosts.length) {
+            postsHtml = directPosts.map(post => {
+              const dateStr = formatPostDate(post.date)
+              const dateHtml = dateStr ? `<time class="cat-tree-post-date">${dateStr}</time>` : ''
+              return `<li class="cat-tree-item is-post"><a class="cat-tree-post-link" href="${env.url_for(post.path)}" title="${escapeHTML(post.title || '')}"><i class="far fa-file-lines cat-tree-post-icon" aria-hidden="true"></i><span class="cat-tree-post-title">${escapeHTML(post.title || '')}</span>${dateHtml}</a></li>`
+            }).join('')
+          }
+        }
+        const childrenHtml = subResult.html + postsHtml
+        const linkHtml = `<a class="cat-tree-link" href="${env.url_for(cat.path)}"><span class="cat-tree-name">${escapeHTML(cat.name)}</span>${countBadge(cat.length)}</a>`
+        if (childrenHtml) {
+          const collapsibleHeight = subResult.maxCollapsibleHeight + 1
+          if (collapsibleHeight > maxCollapsibleHeight) maxCollapsibleHeight = collapsibleHeight
+          const openAttr = shouldOpenTreeNode(level, collapsibleHeight) ? ' open' : ''
+          return `<li class="cat-tree-item is-branch"><details class="cat-tree-node"${openAttr}><summary class="cat-tree-summary"><i class="fas fa-chevron-right cat-tree-caret" aria-hidden="true"></i>${linkHtml}</summary><ul class="cat-tree-branch">${childrenHtml}</ul></details></li>`
+        }
+        return `<li class="cat-tree-item is-leaf"><span class="cat-tree-dot" aria-hidden="true"></span>${linkHtml}</li>`
+      }).join('')
+      return { html, maxCollapsibleHeight }
+    }
+    return `<ul class="cat-tree-root">${renderTreeBranch('root', 1).html}</ul>`
+  }
+
+  // 默认 card 样式：一级分类卡片网格 + 树形子分类 + 可选最新文章预览。
+  const renderCardSubtree = (parentId, level = 2) => {
+    if (maxDepth > 0 && level > maxDepth) return ''
+    const items = byParent.get(parentId) || []
+    if (!items.length) return ''
+    return `<ul class="cat-card-sublist">${items.map(sub => {
+      const nested = renderCardSubtree(sub._id, level + 1)
+      return `<li class="cat-card-subitem"><a class="cat-card-sublink" href="${env.url_for(sub.path)}"><span class="cat-card-subname">${escapeHTML(sub.name)}</span>${countBadge(sub.length)}</a>${nested}</li>`
+    }).join('')}</ul>`
+  }
+
+  const renderRecentPosts = cat => {
+    if (cardShowPosts <= 0) return ''
+    const visiblePosts = getVisiblePosts(cat).slice(0, cardShowPosts)
     if (!visiblePosts.length) return ''
     return `<ul class="cat-card-posts">${visiblePosts.map(post => {
       const dateStr = formatPostDate(post.date)
@@ -260,7 +316,7 @@ hexo.extend.helper.register('renderCategories', function (categories, options = 
   }
 
   const cardsHtml = roots.map(cat => {
-    const subHtml = renderCardSubtree(cat._id)
+    const subHtml = renderCardSubtree(cat._id, 2)
     const postsHtml = renderRecentPosts(cat)
     return `<section class="cat-card"><div class="cat-card-header"><a class="cat-card-title-link" href="${env.url_for(cat.path)}"><span class="cat-card-icon" aria-hidden="true"><i class="fas fa-folder-open"></i></span><h2 class="cat-card-title">${escapeHTML(cat.name)}</h2></a>${countBadge(cat.length)}</div>${subHtml}${postsHtml}</section>`
   }).join('')

@@ -8,7 +8,7 @@
   --hl-color: var(--shiki-light, #90a4ae);
   --hl-bg: var(--shiki-light-bg, #f6f8fa);
   --hltools-bg: color-mix(in srgb, var(--hl-bg) 92%, var(--hl-color));
-  --hltools-color: color-mix(in srgb, var(--hl-color) 72%, var(--hl-bg));
+  --hltools-color: color-mix(in srgb, var(--hl-color) 30%, var(--font-color));
   --hlnumber-bg: var(--hl-bg);
   --hlnumber-color: color-mix(in srgb, var(--hl-color) 42%, var(--hl-bg));
   --hlscrollbar-bg: color-mix(in srgb, var(--hl-color) 22%, var(--hl-bg));

@@ -356,39 +356,43 @@ test('默认封面确定性分配、404 操作引导、Popover 打赏弹窗与�
 
 test('renderCategories 支持 card / tree / classic 三种样式、排序与文章预览，并覆盖无障碍回归', () => {
   const helpers = loadHelpers()
+  const sharedFePost = { _id: 'p-fe', title: '前端文章', path: 'article/fe/', date: new Date('2026-06-01T00:00:00Z') }
+  const directTechPost = { _id: 'p-tech', title: '通用技术文', path: 'article/tech/', date: new Date('2025-01-01T00:00:00Z') }
+  const hiddenPost = { _id: 'p-hid', title: '隐藏文章', path: 'article/hidden/', date: new Date('2026-09-01T00:00:00Z'), hidden: true }
+  const notePost = { _id: 'p-note', title: '一篇随感', path: 'article/note/', date: new Date('2026-03-01T00:00:00Z') }
   const cats = [
     {
       _id: 'c1',
       name: '技术',
       path: 'categories/tech/',
       length: 5,
-      posts: [
-        { title: '旧文章', path: 'article/old/', date: new Date('2025-01-01T00:00:00Z') },
-        { title: '新文章', path: 'article/new/', date: new Date('2026-06-01T00:00:00Z') },
-        { title: '隐藏文章', path: 'article/hidden/', date: new Date('2026-09-01T00:00:00Z'), hidden: true }
-      ]
+      posts: [directTechPost, sharedFePost, hiddenPost]
     },
-    { _id: 'c1a', parent: 'c1', name: '前端', path: 'categories/tech/fe/', length: 3, posts: [] },
-    { _id: 'c2', name: '随感', path: 'categories/notes/', length: 2, posts: [] }
+    { _id: 'c1a', parent: 'c1', name: '前端', path: 'categories/tech/fe/', length: 3, posts: [sharedFePost] },
+    { _id: 'c2', name: '随感', path: 'categories/notes/', length: 2, posts: [notePost] }
   ]
   const ctx = {
     site: { categories: cats },
     url_for: p => `/${p}`,
     date: d => new Date(d).toISOString().slice(0, 10),
-    list_categories: opts => `<ul class="category-list" data-orderby="${opts.orderby}" data-order="${opts.order}"></ul>`
+    list_categories: opts => `<ul class="category-list" data-orderby="${opts.orderby}" data-order="${opts.order}" data-depth="${opts.depth ?? 0}"></ul>`
   }
 
   // card 样式：卡片网格 + 子分类树 + 最新文章预览（跳过 hidden）
-  const cardHtml = helpers.renderCategories.call(ctx, cats, { style: 'card', order_by: 'length', order: -1, show_posts: 2 })
+  const cardHtml = helpers.renderCategories.call(ctx, cats, { style: 'card', order_by: 'length', order: -1, card: { show_posts: 2 } })
   assert.ok(cardHtml.includes('class="cat-card-grid"'))
   assert.ok(cardHtml.includes('class="cat-card-sublist"'))
-  assert.ok(cardHtml.includes('新文章'))
+  assert.ok(cardHtml.includes('前端文章'))
   assert.ok(!cardHtml.includes('隐藏文章'))
   assert.ok(cardHtml.indexOf('技术') < cardHtml.indexOf('随感'))
-  assert.ok(cardHtml.indexOf('新文章') < cardHtml.indexOf('旧文章'))
+  assert.ok(cardHtml.indexOf('前端文章') < cardHtml.indexOf('通用技术文'))
 
-  // show_posts: 0 时隐藏文章预览
-  const noPostsHtml = helpers.renderCategories.call(ctx, cats, { style: 'card', show_posts: 0 })
+  // card 样式支持 depth: 1 仅展示一级分类
+  const shallowCardHtml = helpers.renderCategories.call(ctx, cats, { style: 'card', depth: 1 })
+  assert.ok(!shallowCardHtml.includes('class="cat-card-sublist"'))
+
+  // card.show_posts: 0 时隐藏文章预览
+  const noPostsHtml = helpers.renderCategories.call(ctx, cats, { style: 'card', card: { show_posts: 0 } })
   assert.ok(!noPostsHtml.includes('cat-card-posts'))
 
   // tree 样式：原生 <details> 折叠树
@@ -396,11 +400,59 @@ test('renderCategories 支持 card / tree / classic 三种样式、排序与文�
   assert.ok(treeHtml.includes('<details class="cat-tree-node" open>'))
   assert.ok(treeHtml.includes('class="cat-tree-branch"'))
   assert.ok(treeHtml.includes('class="cat-tree-item is-leaf"'))
+  assert.ok(!treeHtml.includes('class="cat-tree-item is-post"'))
 
-  // classic 样式：回退到 Hexo list_categories
-  const classicHtml = helpers.renderCategories.call(ctx, cats, { style: 'classic', order_by: 'name', order: 1 })
+  // tree 样式支持 depth: 1 限制分类展示层级
+  const treeDepth1 = helpers.renderCategories.call(ctx, cats, { style: 'tree', depth: 1 })
+  assert.ok(!treeDepth1.includes('前端'))
+  assert.ok(!treeDepth1.includes('<details'))
+
+  // tree 样式支持 tree.show_posts: true 精确到文章节点（不重复出现在祖先分类，跳过 hidden）与 tree.expand_depth 控制默认展开层级
+  const treePostHtml = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: 1 } })
+  assert.ok(treePostHtml.includes('class="cat-tree-item is-post"'))
+  assert.ok(treePostHtml.includes('前端文章'))
+  assert.ok(treePostHtml.includes('通用技术文'))
+  assert.ok(treePostHtml.includes('一篇随感'))
+  assert.ok(!treePostHtml.includes('隐藏文章'))
+  assert.equal(treePostHtml.split('前端文章').length - 1, 2, 'title 属性 + 正文仅出现于最深子分类一次')
+  assert.ok(treePostHtml.includes('<details class="cat-tree-node" open>'), '第 1 级分类默认展开')
+  assert.ok(treePostHtml.includes('<details class="cat-tree-node">'), '第 2 级分类默认折叠')
+
+  // tree 样式支持 depth: 1 + tree.show_posts: true 组合（截断子分类时文章归并到当前最深层）
+  const treeDepth1Posts = helpers.renderCategories.call(ctx, cats, { style: 'tree', depth: 1, tree: { show_posts: true } })
+  assert.ok(!treeDepth1Posts.includes('>前端<'))
+  assert.ok(treeDepth1Posts.includes('前端文章'))
+  assert.ok(treeDepth1Posts.includes('通用技术文'))
+
+  // tree 样式支持 tree.expand_depth: 0 / false 全部默认折叠，all / true 全部展开
+  const treeCollapsed = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: 0 } })
+  assert.ok(!treeCollapsed.includes('<details class="cat-tree-node" open>'))
+  const treeCollapsedBool = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: false } })
+  assert.ok(!treeCollapsedBool.includes('<details class="cat-tree-node" open>'))
+  const treeAllOpen = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: 'all' } })
+  assert.ok(!treeAllOpen.includes('<details class="cat-tree-node">'))
+
+  // tree 样式支持负整数 expand_depth 按各分支高度折叠最末 N 级（不对称树：技术->前端->文章 vs 随感->文章）
+  const treeFoldLast1 = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: -1 } })
+  assert.match(treeFoldLast1, /<details class="cat-tree-node" open><summary[^>]*>.*?技术/, '技术高度为 2，折叠最末 1 级时保持展开')
+  assert.match(treeFoldLast1, /<details class="cat-tree-node"><summary[^>]*>.*?前端/, '前端高度为 1，折叠最末 1 级时收起文章')
+  assert.match(treeFoldLast1, /<details class="cat-tree-node"><summary[^>]*>.*?随感/, '随感高度为 1，折叠最末 1 级时同样收起文章')
+
+  const treeFoldLast2 = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: -2 } })
+  assert.ok(!treeFoldLast2.includes('<details class="cat-tree-node" open>'), '最大高度为 2，折叠最末 2 级时全部折叠')
+
+  // 超出树深的极端正负 N：安全退化为全展开或全折叠，根分类均正常保留
+  const treeOverflowNeg = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: -99 } })
+  assert.ok(!treeOverflowNeg.includes('<details class="cat-tree-node" open>'))
+  assert.ok(treeOverflowNeg.includes('随感') && treeOverflowNeg.includes('技术'))
+  const treeOverflowPos = helpers.renderCategories.call(ctx, cats, { style: 'tree', tree: { show_posts: true, expand_depth: 99 } })
+  assert.ok(!treeOverflowPos.includes('<details class="cat-tree-node">'))
+
+  // classic 样式：回退到 Hexo list_categories 并透传 depth
+  const classicHtml = helpers.renderCategories.call(ctx, cats, { style: 'classic', order_by: 'name', order: 1, depth: 2 })
   assert.ok(classicHtml.includes('class="category-list"'))
   assert.ok(classicHtml.includes('data-orderby="name"'))
+  assert.ok(classicHtml.includes('data-depth="2"'))
 
   // 无障碍回归：侧栏初始 inert 阻止离屏聚焦；分页箭头含 sr-only 可访问文案
   const sidebarSrc = fs.readFileSync(path.resolve(__dirname, '../layout/includes/sidebar.pug'), 'utf8')

@@ -169,8 +169,15 @@
       z-index: 91;
       background: rgba(255, 255, 255, 0.92);
       box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.5);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      visibility: hidden;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
       will-change: transform;
+
+      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        background: rgba(255, 255, 255, 0.72);
+        -webkit-backdrop-filter: saturate(180%) blur(12px);
+        backdrop-filter: saturate(180%) blur(12px);
+      }
 
       & #blog-info {
         color: var(--font-color);
@@ -189,21 +196,14 @@
 
     &.fixed #nav {
       top: 0;
+      visibility: visible;
       transition: background-color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    /* 仅在漂浮顶栏实际处于可见态时启用毛玻璃模糊，收起藏于视口外时不做背景采样。 */
-    &:is(.nav-visible, .fixed) #nav {
-      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        background: rgba(255, 255, 255, 0.72);
-        -webkit-backdrop-filter: saturate(180%) blur(12px);
-        backdrop-filter: saturate(180%) blur(12px);
-      }
     }
   }
 
   &.nav-visible:not(.fixed) #nav {
-    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    visibility: visible;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
     transform: translate3d(0, 100%, 0);
   }
 

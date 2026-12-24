@@ -138,7 +138,7 @@ social:
 
 侧栏卡片通过各自的 `enable` 开关控制。`aside.card_categories.expand` 为 `none` 时显示完整层级，为 `true` 或 `false` 时提供默认展开或折叠的分组。`sort_order` 对应侧栏粘性容器内的 CSS flex `order` 整数，数值越小越靠前，留空则按模板默认顺序排列。
 
-标签总览页（`type: tags`）的外观由 `home.tags_page` 控制：`style` 支持 `pill`（默认，统一胶囊徽章 + 篇数角标）、`cloud`（透明背景排版文字云，通过字号与字重/透明度体现篇数权重）与 `classic`（经典色块词云，使用确定性色板）；`order_by`（`length` / `name` / `random`）、`order` 与 `show_count` 均可全局设置或在单页 Front matter 中覆盖，且 `random` 与色板均为确定性映射，不会在重复构建时引入随机伪变更。分类总览页（`type: categories`）由 `home.categories_page` 控制：`style` 支持 `card`（默认，按一级分类展示卡片网格、嵌套子分类树与最新文章预览）、`tree`（基于原生 `<details>` 的可折叠目录树）与 `classic`（经典缩进列表），`order_by`、`order`、`show_count` 与 `show_posts` 均支持全局配置或在单页 Front matter 覆盖。
+标签总览页（`type: tags`）的外观由 `home.tags_page` 控制：`style` 支持 `pill`（默认，统一胶囊徽章 + 篇数角标）、`cloud`（透明背景排版文字云，通过字号与字重/透明度体现篇数权重）与 `classic`（经典色块词云，使用确定性色板）；`order_by`（`length` / `name` / `random`）、`order` 与 `show_count` 均可全局设置或在单页 Front matter 中覆盖，且 `random` 与色板均为确定性映射，不会在重复构建时引入随机伪变更。分类总览页（`type: categories`）由 `home.categories_page` 控制：`style` 支持 `card`（默认，按一级分类展示卡片网格、嵌套子分类树与最新文章预览）、`tree`（基于原生 `<details>` 的可折叠目录树）与 `classic`（经典缩进列表）；通用字段包含 `order_by`、`order`、`show_count` 与 `depth`（分类层级上限，`0` 不限），`card.show_posts` 控制卡片文章预览条数，`tree.show_posts` 与 `tree.expand_depth`（支持 `all` 全部展开、`0` 全部折叠、正整数展开前 N 级、负整数折叠各分支最末 N 级）控制折叠树是否精确到文章节点及默认展开层级，均支持全局配置或在单页 Front matter 覆盖。
 
 右下角工具栏 `rightside.item_order` 可通过逗号分隔的键名（`readmode, darkmode, hide_aside, toc, comment`）自定义折叠在齿轮内（`hide`）与常驻显示（`show`）的按钮顺序。`appearance.hr_icon` 控制水平分割线图标，其中 `icon` 为 Font Awesome Unicode（默认 `\f0c4`），`offset_top` 为图标垂直偏移（默认 `-10px`，更换图标后可用于微调居中）。
 

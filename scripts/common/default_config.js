@@ -135,7 +135,14 @@ module.exports = {
       order_by: 'name',
       order: 1,
       show_count: true,
-      show_posts: 3
+      depth: 0,
+      card: {
+        show_posts: 3
+      },
+      tree: {
+        show_posts: false,
+        expand_depth: 'all'
+      }
     }
   },
   aside: {

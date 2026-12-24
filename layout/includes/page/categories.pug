@@ -7,5 +7,9 @@
 - const rawCatOrder = page.order !== undefined ? page.order : (catPageCfg.order !== undefined ? catPageCfg.order : 1)
 - const catOrder = (rawCatOrder === -1 || rawCatOrder === '-1' || (typeof rawCatOrder === 'string' && rawCatOrder.trim().toLowerCase() === 'desc')) ? -1 : 1
 - const catShowCount = page.show_count !== undefined ? Boolean(page.show_count) : catPageCfg.show_count !== false
-- const catShowPosts = page.show_posts !== undefined ? page.show_posts : (catPageCfg.show_posts !== undefined ? catPageCfg.show_posts : 3)
-.category-lists(class=`cat-style-${catStyle}`)!= renderCategories(site.categories, { style: catStyle, order_by: catOrderBy, order: catOrder, show_count: catShowCount, show_posts: catShowPosts })
+- const catDepth = page.depth !== undefined ? page.depth : (catPageCfg.depth !== undefined ? catPageCfg.depth : 0)
+- const catCardCfg = { ...(catPageCfg.card || {}), ...(page.card || {}) }
+- const catTreeCfg = { ...(catPageCfg.tree || {}), ...(page.tree || {}) }
+- if (page.show_posts !== undefined) { catCardCfg.show_posts = page.show_posts; catTreeCfg.show_posts = page.show_posts }
+- if (page.expand_depth !== undefined) catTreeCfg.expand_depth = page.expand_depth
+.category-lists(class=`cat-style-${catStyle}`)!= renderCategories(site.categories, { style: catStyle, order_by: catOrderBy, order: catOrder, show_count: catShowCount, depth: catDepth, card: catCardCfg, tree: catTreeCfg })

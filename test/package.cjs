@@ -7,6 +7,7 @@ const os = require('node:os')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const { execFileSync } = require('node:child_process')
+const yaml = require('js-yaml')
 const { packArchive, installProduction } = require('../tools/pm.cjs')
 const root = path.resolve(__dirname, '..')
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dragonfly-consumer-'))
@@ -43,8 +44,21 @@ try {
   assert.ok(css.includes('--theme-color:') && css.includes('#body-wrap'))
   const after = JSON.parse(fs.readFileSync(path.join(theme, 'dist/manifest-production.json')))
   assert.equal(after.sourceHash, manifest.sourceHash, 'Installed consumer must reuse the packed build')
-  for (const file of manifest.files) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(temp, 'public', file.path))).digest('hex'), file.sha256)
-  console.log('PASS: clean production-only tarball consumer, subpath, KaTeX, native images and identical complete assets')
+  const { selectBrowserManifestFiles } = require(path.join(theme, 'scripts/generators/browser-assets.js'))
+  const defaultThemeConfig = yaml.load(fs.readFileSync(path.join(theme, '_config.yml'), 'utf8')) || {}
+  const effectiveThemeConfig = {
+    ...defaultThemeConfig,
+    math: { ...(defaultThemeConfig.math || {}), use: 'katex' },
+    cdn: { ...(defaultThemeConfig.cdn || {}), internal_provider: 'local' }
+  }
+  const expectedFiles = selectBrowserManifestFiles(manifest, effectiveThemeConfig, { posts: [{ encrypt: false, content: '' }], pages: [] })
+  assert.ok(expectedFiles.length > 0 && expectedFiles.length < manifest.files.length, 'Minimal consumer should emit only required runtime files')
+  const expectedPaths = new Set(expectedFiles.map(file => file.path))
+  for (const file of expectedFiles) assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(temp, 'public', file.path))).digest('hex'), file.sha256, file.path)
+  for (const file of manifest.files) {
+    if (!expectedPaths.has(file.path)) assert.equal(fs.existsSync(path.join(temp, 'public', file.path)), false, `Unused asset should not be emitted: ${file.path}`)
+  }
+  console.log('PASS: clean production-only tarball consumer, subpath, KaTeX, native images and on-demand assets')
 } catch (error) {
   console.error(error.stdout?.toString() || '', error.stderr?.toString() || '')
   throw error
