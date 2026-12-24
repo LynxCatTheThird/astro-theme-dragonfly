@@ -137,7 +137,12 @@ html[data-vt-mode='ripple']::view-transition-new(root) { z-index: 9999; }
 
   & #page-header:is(.nav-fixed, .not-top-img) > #nav {
     background: rgba(18, 18, 18, 0.92);
-    box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0);
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.35);
+  }
+  & #page-header:is(.nav-fixed.nav-visible, .nav-fixed.fixed, .not-top-img) > #nav {
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      background: rgba(18, 18, 18, 0.72);
+    }
   }
 
   & #post-comment .comment-switch #switch-btn,

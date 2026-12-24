@@ -109,6 +109,7 @@ module.exports = {
   home: {
     site_info_top: null,
     top_img_height: null,
+    parallax: true,
     layout: 3,
     excerpt: {
       method: 3,

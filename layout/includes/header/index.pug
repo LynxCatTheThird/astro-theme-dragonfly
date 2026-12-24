@@ -5,12 +5,17 @@
   var top_img = resolveTopImg(page, globalPageType, theme)
   let headerClassName = 'not-top-img'
   var bg_img = ''
+  let useParallax = false
 
 if top_img !== false
   - bg_img = getBgPath(top_img)
   - headerClassName = globalPageType === 'home' ? 'full_page' : globalPageType === 'post' ? 'post-bg' : 'not-home-page'
+  - useParallax = globalPageType === 'home' && Boolean(theme.home && theme.home.parallax && bg_img)
 
-header#page-header(class=`${headerClassName + isFixedClass}` style=bg_img)
+header#page-header(class=`${headerClassName + (useParallax ? ' has-parallax' : '') + isFixedClass}` style=useParallax ? '' : bg_img)
+  if useParallax
+    .header-parallax-wrap(aria-hidden="true")
+      .header-parallax-bg(style=bg_img)
   include ./nav.pug
   if top_img !== false
     if globalPageType === 'post'

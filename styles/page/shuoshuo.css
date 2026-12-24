@@ -7,7 +7,7 @@
     padding: 35px 30px 30px;
     background: var(--card-bg);
     box-shadow: var(--card-box-shadow);
-    transition: all 0.3s;
+    transition: box-shadow 0.3s;
     border-radius: calc(8px * var(--radius-scale));
 
     &:hover { box-shadow: var(--card-hover-box-shadow); }
@@ -48,7 +48,7 @@
       color: var(--theme-color);
       font-size: 0.85em;
       cursor: default;
-      transition: all 0.2s ease-in-out;
+      transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
       &:hover { background: var(--theme-color); color: var(--white); }
     }
     & .shuoshuo-comment-btn {
@@ -99,7 +99,7 @@
     color: var(--btn-color);
     font-size: 0.9em;
     line-height: 2.5em;
-    transition: all 0.2s ease-in-out;
+    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out, opacity 0.2s ease-in-out;
     border-radius: calc(6px * var(--radius-scale));
 
     &:hover:not(:disabled) { background-color: var(--btn-hover-color); }

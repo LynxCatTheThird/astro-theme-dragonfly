@@ -22,6 +22,7 @@ Dragonfly 的诞生与演进受益于众多开源项目、设计实践与社区�
 - **[Emil Kowalski](https://emilkowal.ski/)**、**[Josh W. Comeau](https://www.joshwcomeau.com/)** 与 **[CSS-Tricks](https://css-tricks.com/)**：正文多行链接（`article_style.link`）的双层底线阻尼划过、`@media (hover: hover)` 触屏防粘滞隔离、现代 CSS Reset 思路、外链图标悬停微动以及暗色低眩光配色（参照 GitHub Dark 柔和亮蓝原则）参考了其前端交互与排版实践。
 - **[NProgress](https://github.com/rstacruz/nprogress)**：内置顶部细进度条（`appearance.preloader`）的防闪烁延迟与渐进推进体验参考了这一交互范式。
 - **[山岳库博（kmar.top）](https://kmar.top/)**（空梦）：在 Hexo / Butterfly 性能优化与站点精简方面分享了许多务实的实践经验，本主题在首屏 HTML 瘦身、图标精灵图去重与非关键资源按需延迟加载的复盘与改进过程中受到了其思路启发。
+- **[源计划方舟（hexo-theme-ark）](https://github.com/LynxCatTheThird/hexo-theme-ark)**（原设计 [Akilarlxh](https://akilar.top/)，Apache-2.0）：打赏组件改用无脚本点击弹窗的交互思路参考了其打赏弹窗实践，本主题基于原生 HTML Popover API 独立实现。
 - **[Apache Software Foundation](https://www.apache.org/foundation/license-faq.html#LicenseHeader)** 与 **[LLVM Project](https://github.com/llvm/llvm-project)**：源码 SPDX 版权短头与第三方许可归档组织方式参考了其通行规范。
 
 ## 核心引擎与构建工具

@@ -1,14 +1,23 @@
 //- SPDX-License-Identifier: Apache-2.0
 //- Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
+//- 弹窗式赞赏交互参考了 ark 项目的零脚本遮罩弹窗思路（Apache-2.0）。
+- const rewardTitle = theme.post.reward.text || _p('donate')
 .post-reward
-  .reward-button
-    i.fas.fa-qrcode
-    = theme.post.reward.text || _p('donate')
-  .reward-main
+  button.reward-button(type="button" popovertarget="reward-popover" aria-haspopup="dialog" aria-controls="reward-popover")
+    i.fas.fa-qrcode.fa-fw
+    span= rewardTitle
+  #reward-popover.reward-main(popover="auto" role="dialog" aria-label=rewardTitle)
+    .reward-modal-header
+      span.reward-modal-title
+        i.fas.fa-qrcode.fa-fw
+        = rewardTitle
+      button.reward-close-button(type="button" popovertarget="reward-popover" popovertargetaction="hide" aria-label="Close")
+        i.fas.fa-times.fa-fw
     ul.reward-all
       each item in theme.post.reward.qr_code
         - const clickTo = item.link || item.img
         li.reward-item
-          a(href=url_for(clickTo) target='_blank')
-            img.post-qr-code-img(src=url_for(item.img) alt=item.text)
-          .post-qr-code-desc=item.text
+          a(href=url_for(clickTo) target='_blank' rel='noopener noreferrer')
+            img.post-qr-code-img(src=url_for(item.img) alt=item.text || rewardTitle loading='lazy' decoding='async')
+          if item.text
+            .post-qr-code-desc= item.text

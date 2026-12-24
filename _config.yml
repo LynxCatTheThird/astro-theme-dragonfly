@@ -16,10 +16,13 @@ avatar:
 
 # 顶部导航栏。
 nav:
+  # 导航栏左侧站点标志图片地址，留空不显示。
   logo: null
+  # 是否在导航栏显示站点标题。
   display_title: true
   # 滚动超过文章头图后在导航栏显示文章标题。
   display_post_title: true
+  # 是否始终将导航栏固定在视口顶部，关闭时随滚动方向自动收起与唤出。
   fixed: false
 
 # 顶部菜单，支持子菜单。格式：名称: 路径 || 图标 [|| hide]
@@ -37,8 +40,11 @@ social:
 
 # 自定义 404 页面。
 error_404:
+  # 是否生成 /404.html 页面。
   enable: false
+  # 404 页面副标题提示文案。
   subtitle: Page Not Found
+  # 404 页面左侧配图地址。
   background: /img/error-page.png
 
 # 多语言站点支持，默认关闭；关闭时不改变单语言站点的路由与构建行为。
@@ -89,33 +95,49 @@ darkmode:
   # auto_change 为 2 时的亮色时段起止小时，0~24。
   start: null
   end: null
-  # 切换过渡效果：fade 整屏柔和淡入，ripple 从按钮处圆形扩散，none 瞬间硬切。
+  # 切换过渡效果：fade 整屏淡入淡出，ripple 从按钮处圆形扩散，none 无过渡直接切换。
   transition: fade
 
-# 主题配色覆写，按需启用。
+# 主题配色覆写，enable 为 true 时以下颜色生效。
 theme_color:
   enable: false
-  main: '#49b1f5'
-  paginator: '#00c4b6'
-  button_hover: '#ff7242'
-  text_selection: '#00c4b6'
-  link_color: '#99a9bf'
-  meta_color: '#858585'
-  hr_color: '#a4d8fa'
-  code_foreground: '#f47466'
-  code_background: 'rgba(27, 31, 35, .05)'
-  toc_color: '#00c4b6'
-  blockquote_padding_color: '#49b1f5'
-  blockquote_background_color: '#49b1f5'
-  scrollbar_color: '#49b1f5'
-  meta_theme_color_light: '#ffffff'
-  meta_theme_color_dark: '#0d0d0d'
+  # 主强调色。
+  main: "#49b1f5"
+  # 分页高亮色。
+  paginator: "#00c4b6"
+  # 按钮悬停底色。
+  button_hover: "#ff7242"
+  # 文本选中背景色。
+  text_selection: "#00c4b6"
+  # 正文链接默认色。
+  link_color: "#99a9bf"
+  # 文章元信息文字色。
+  meta_color: "#858585"
+  # 水平分割线颜色。
+  hr_color: "#a4d8fa"
+  # 行内代码前景色与背景色。
+  code_foreground: "#f47466"
+  code_background: "rgba(27, 31, 35, .05)"
+  # 目录当前项高亮色。
+  toc_color: "#00c4b6"
+  # 引用块左边框色与底色。
+  blockquote_padding_color: "#49b1f5"
+  blockquote_background_color: "#49b1f5"
+  # 滚动条滑块颜色。
+  scrollbar_color: "#49b1f5"
+  # 浏览器地址栏 theme-color，分别对应浅色与暗色模式。
+  meta_theme_color_light: "#ffffff"
+  meta_theme_color_dark: "#0d0d0d"
 
-# 字体配置。
+# 字体配置，留空使用主题内置系统字体栈。
 font:
+  # 正文基准字号，例如 16px。
   global_font_size: null
+  # 代码块基准字号，例如 14px。
   code_font_size: null
+  # 正文字体族。
   font_family: null
+  # 等宽代码字体族。
   code_font_family: null
   # 站点标题专用外部字体样式表与字体族。
   title_link: null
@@ -160,21 +182,30 @@ layout:
 # 页面顶部背景图；单页可在 Front matter 设置 top_img: false 关闭。
 banner:
   enable: true
+  # 未单独设置头图时的默认头图。
   default: null
+  # 首页头图。
   index: null
+  # 归档页头图。
   archive: null
+  # 标签页默认头图。
   tag: null
   # 为指定标签单独设置头图，留空或无匹配时回退到 banner.tag。
   tag_per:
+  # 分类页默认头图。
   category: null
   # 为指定分类单独设置头图，留空或无匹配时回退到 banner.category。
   category_per:
 
-# 文章封面图显示位置与随机默认封面。
+# 文章封面图显示位置与默认封面池。
 cover:
+  # 首页文章卡片显示封面。
   index_enable: true
+  # 侧栏最新文章卡片显示封面。
   aside_enable: true
+  # 归档、分类、标签时间线列表显示封面。
   archives_enable: true
+  # 文章未指定 cover 时的默认封面，支持单个地址或数组；数组模式下按文章路径确定性分配并避免相邻重复。
   default_cover:
 
 # 首页、副标题与分类标签页样式。
@@ -183,11 +214,14 @@ home:
   site_info_top: null
   # 首页头图高度，默认 100vh。
   top_img_height: null
+  # 首页全屏头图视差滚动，基于 CSS 滚动驱动动画；不支持该特性的浏览器自动回退为普通滚动。
+  parallax: true
   # 首页文章卡片布局：1 封面在左，2 封面在右，3 左右交替，4~7 网格排布。
   layout: 3
   # 首页文章摘要来源：1 仅 description，2 优先 description 否则截取正文，3 仅截取正文，false 关闭。
   excerpt:
     method: 3
+    # 自动截取正文时的最大字符数。
     length: 500
   # 首页副标题与内置打字动画。
   subtitle:
@@ -217,10 +251,13 @@ home:
 
 # 侧边栏与卡片。
 aside:
+  # 是否渲染侧边栏。
   enable: true
+  # 桌面端初始默认折叠侧栏，用户仍可通过右下角按钮重新展开。
   hide: false
   # 在右下角显示切换侧栏按钮。
   button: true
+  # 移动端是否显示侧边栏。
   mobile: true
   # 侧栏位置：left / right。
   position: right
@@ -229,17 +266,21 @@ aside:
     archive: true
     tag: true
     category: true
+  # 作者信息卡片。
   card_author:
     enable: true
+    # 作者简介，留空继承站点 _config.yml 的 description。
     description: null
     button:
       enable: true
       icon: fab fa-github
       text: Follow Me
       link: https://github.com/xxxxxx
+  # 公告卡片，content 支持 HTML。
   card_announcement:
     enable: true
     content: This is my Blog
+  # 最新文章卡片。
   card_recent_post:
     enable: true
     # 显示条数，0 显示全部。
@@ -248,13 +289,16 @@ aside:
     sort: date
     # 侧栏卡片显示顺序，CSS flex order 整数，越小越靠前，留空按模板默认顺序。
     sort_order: null
+  # 最新评论卡片。
   card_newest_comments:
     enable: false
     sort_order: null
     limit: 6
     # 本地缓存时长，单位分钟。
     storage: 10
+    # 是否显示评论者头像。
     avatar: true
+  # 分类卡片。
   card_categories:
     enable: true
     limit: 8
@@ -265,35 +309,45 @@ aside:
     # 1 升序，-1 降序。
     order: 1
     sort_order: null
+  # 标签卡片。
   card_tags:
     enable: true
     limit: 40
+    # 为侧栏标签启用确定性着色。
     color: false
+    # 自定义标签色板数组，留空使用主题默认色板。
     custom_colors: null
     # 排序方式：random / name / length。
     order_by: random
     # 1 升序，-1 降序。
     order: 1
     sort_order: null
+  # 归档卡片。
   card_archives:
     enable: true
     # 归档粒度：monthly / yearly。
     type: monthly
     # 归档日期标题格式，使用 Moment 格式串。
     format: MMMM YYYY
+    # 1 升序，-1 降序。
     order: -1
     limit: 8
     sort_order: null
+  # 侧栏同系列文章卡片，仅在文章 Front matter 设置 series 字段时展示，与正文标签插件 series 独立控制。
   card_post_series:
     enable: true
     # true 使用系列名作卡片标题，false 使用默认标题。
     series_title: false
     # 排序字段：title / date。
     order_by: date
+    # 1 升序，-1 降序。
     order: -1
+  # 网站资讯卡片。
   card_webinfo:
     enable: true
+    # 显示文章总数。
     post_count: true
+    # 显示最后更新时间，默认取最新文章日期。
     last_push_date: true
     sort_order: null
     # 建站日期，格式 YYYY-MM-DD，留空不显示运行天数。
@@ -305,12 +359,15 @@ footer:
   bg: false
   # 页脚导航链接分组。
   nav:
+  # 站点版权所有者与起始年份。
   owner:
     enable: true
     since: 2025
+  # 框架与主题署名信息，version 控制是否附带版本号。
   copyright:
     enable: true
     version: true
+  # 页脚自定义文本，支持 HTML，常用于放置备案号。
   custom_text: null
 
 # 右下角悬浮工具栏。
@@ -342,6 +399,7 @@ post_meta:
     date_format: date
     categories: true
     tags: false
+    # 是否在图标旁显示文字标签，例如发表于、更新于。
     label: true
   # 文章详情页头图区。
   post:
@@ -351,15 +409,22 @@ post_meta:
     date_format: date
     categories: true
     tags: true
+    # 是否在图标旁显示文字标签。
     label: true
 
 # 文章目录。
 toc:
+  # 文章页是否启用目录。
   post: true
+  # 独立页面是否启用目录。
   page: false
+  # 是否为目录标题自动编号。
   number: true
+  # 是否默认展开全部子级目录。
   expand: false
+  # 简洁目录样式，开启后隐藏目录标题旁的阅读百分比。
   style_simple: false
+  # 是否在目录标题旁显示阅读进度百分比。
   scroll_percent: true
 
 # 文章页功能。
@@ -375,34 +440,47 @@ post:
     auto_update: false
     # 点击标题平滑滚动并更新锚点。
     click_to_scroll: false
+  # 文章字数与阅读时长统计。
   wordcount:
     enable: false
+    # 文章页显示字数。
     post_wordcount: true
-    # 显示预计阅读时长。
+    # 文章页显示预计阅读时长。
     min2read: true
+    # 侧栏网站资讯卡片显示全站总字数。
     total_wordcount: true
+  # 正文复制行为与版权附加。
   copy:
+    # false 时禁止选中页面文字。
     enable: true
     copyright:
+      # 复制字符数超过 limit_count 时在剪贴板末尾附加版权说明。
       enable: false
       limit_count: 150
+  # 文章底部版权声明卡片；共同作者请在单篇文章 Front matter 使用 co_authors 配置。
   copyright:
     enable: true
     # 对版权区文章链接做 URI 解码，适合中文路径。
     decode: false
+    # 作者主页链接，留空跳回站点首页。
     author_href: null
     license: CC BY-NC-SA 4.0
     license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  # 文章标题旁的在线编辑入口。
   edit:
     enable: false
     # 仓库源文件前缀，例如 https://github.com/user/repo/edit/main/source/。
     url: null
+  # 文章底部打赏弹窗，基于原生 HTML Popover 实现。
   reward:
     enable: false
+    # 打赏按钮文案，留空使用语言包默认文案。
     text: null
+    # 二维码列表，支持 img、text 与可选 link。
     qr_code:
       # - img: /img/wechat.jpg
       #   text: 微信
+  # 文章底部相关推荐。
   related:
     enable: true
     # 推荐算法：hybrid 混合打分，taxonomy 仅系列与分类标签。
@@ -418,33 +496,43 @@ notice:
     enable: false
     # 样式：flat / simple。
     style: flat
+    # 超过此天数未更新则显示提示条。
     limit_day: 365
     # 位置：top / bottom。
     position: top
   # AI 生成内容透明标识，支持显式提示条与 GB 45438-2025 隐式元数据。
   ai:
     enable: false
+    # 提示条样式：flat / simple。
     style: flat
+    # 标识政策说明页路径，留空不显示说明链接。
     policy_url: /policy/ai/
     # 隐藏文章中的 A0~A4 等级标签，避免混入公开标签云与搜索索引。
     hide_tags: true
+    # 仅对列表内等级显示显式提示条。
     show_levels:
       - A0
       - A1
       - A2
       - A3
       - A4
+    # GB 45438-2025 隐式元数据字段。
     meta:
       enable: true
+      # 生成服务提供者名称，留空省略。
       producer: null
+      # 传播平台或发布者名称，留空默认使用站点作者。
       propagator: null
 
-# 文章系列标签。
+# 正文内 {% series %} 标签插件，用于在文章中插入同系列目录列表。
+# 与侧栏 aside.card_post_series 独立控制。
 series:
   enable: false
   # 排序字段：title / date。
   order_by: title
+  # 1 升序，-1 降序。
   order: 1
+  # 是否为列表项显示数字序号。
   number: true
 
 # 内置文章与局部内容加密，基于 Web Crypto AES-256-GCM 与 PBKDF2-SHA256。
@@ -476,38 +564,66 @@ encrypt:
 markdown:
   # auto 仅在站点未装其他 Markdown 渲染器时启用，theme 强制启用，external 交给站点插件。
   renderer: auto
+  # 允许 Markdown 原文内嵌原生 HTML。
   html: true
+  # 输出自闭合斜杠以兼容 XHTML。
   xhtml_out: true
+  # 将段落内的单个换行直接转为 br 换行。
   breaks: false
+  # 自动将纯文本网址识别为可点击链接。
   linkify: true
+  # 启用印刷标点替换，如破折号与智能引号。
   typographer: true
-  quotes: '“”‘’'
+  # typographer 开启时的中英文引号配对字符。
+  quotes: "“”‘’"
+  # 代码块语言 CSS 类名前缀。
   lang_prefix: language-
+  # 解析最大嵌套深度上限。
   max_nesting: 100
+  # 标题自动锚点 ID。
   anchor:
     enable: true
+    # 起始生成锚点的标题级别，1 表示从 H1 开始。
     level: 1
+    # 同名标题去重编号的起始数字。
     unique_slug_start_index: 2
+    # 是否为标题锚点添加 tabindex 属性。
     tab_index: false
+    # 是否在标题旁渲染可见永久链接符号。
     permalink: false
+  # Markdown 内联与块级公式语法解析。
   tex:
     enable: true
     # 定界符风格：all / dollars / brackets。
     delimiters: all
+    # 是否将 math 语言围栏代码块按公式块解析。
     math_fence: false
+    # 是否允许行内公式首尾紧贴空格。
     allow_inline_with_space: false
+  # 内置 markdown-it 扩展语法插件开关。
   plugins:
+    # 缩写定义。
     abbr: true
+    # 定义列表。
     dl: true
+    # 脚注。
     footnote: true
+    # 下划线插入文本 ++text++。
     ins: true
+    # 高亮标记 ==text==。
     mark: true
+    # 下标 ~text~。
     sub: true
+    # 上标 ^text^。
     sup: true
+    # 剧透遮罩 !!text!!。
     spoiler: true
+    # 任务列表复选框。
     tasklist:
       enable: true
+      # true 时复选框为只读不可勾选。
       disabled: true
+      # 是否用 label 标签包裹任务项文本。
       label: true
 
 # 代码块外观、工具栏与高亮引擎配色。
@@ -517,11 +633,15 @@ code_blocks:
   mac_style: false
   # 超出指定像素高度自动折叠，false 关闭。
   height_limit: false
+  # 长行代码自动折行，false 时横向滚动。
   word_wrap: false
+  # 显示复制代码按钮。
   copy: true
+  # 显示代码语言名称。
   language: true
   # 默认折叠状态：true 折叠，false 展开，none 隐藏折叠按钮。
   shrink: false
+  # 显示全屏展开代码块按钮。
   fullpage: false
   # Highlight.js 专用设置，需在站点 _config.yml 设置 syntax_highlighter: highlight.js。
   highlight:
@@ -536,11 +656,13 @@ code_blocks:
     background:
       light: null
       dark: null
+    # 是否输出行号。
     line_number: true
     # 超过此行数才显示行号，0 表示始终显示。
     line_threshold: 0
     # 将制表符替换为指定字符串，留空不替换。
-    tab_replace: ''
+    tab_replace: ""
+    # 跳过 Shiki 高亮的语言名称列表。
     exclude_languages: []
 
 # 数学公式引擎。
@@ -549,25 +671,32 @@ math:
   use: null
   # true 全局检测，false 仅在文章设置 math 时生效。
   per_page: true
+  # 隐藏溢出块级公式的横向滚动条。
   hide_scrollbar: false
   mathjax:
     # server 构建期预渲染 SVG，client 浏览器端加载运行时。
     render: server
+    # 启用 mhchem 化学方程式扩展。
     mhchem: false
     # 客户端模式下是否启用右键公式菜单。
     enable_menu: true
     # 客户端懒排版预加载视口边距。
     lazy_margin: 200px
+    # 公式自动编号策略：none 关闭，ams 仅编号环境，all 全部编号。
     tags: none
+    # 透传给 MathJax 的 loader / output / tex 配置段。
     loader: {}
     output: {}
     tex: {}
+    # CHTML 输出缩放比例。
     chtml:
       scale: 1.1
     # 透传给 MathJax 客户端的原始 options 覆写项。
     options: {}
   katex:
+    # 启用 mhchem 化学方程式扩展。
     mhchem: false
+    # 透传给 KaTeX 的渲染选项。
     options: {}
     # 复制公式时写入原始 TeX。
     copy_tex: false
@@ -591,7 +720,9 @@ article_style:
   note:
     # flat / modern / simple / disabled。
     style: flat
+    # 是否显示提示块前置图标。
     icons: true
+    # 提示块圆角像素值。
     border_radius: 3
     # 浅色模式下提示块背景亮度偏移百分比。
     light_bg_offset: 0
@@ -602,15 +733,20 @@ charts:
     enable: false
     # 渲染模式：server 构建期预渲染双主题 SVG，client 浏览器端按需拉取渲染。
     render: server
+    # 是否直接渲染原生 mermaid 围栏代码块，关闭时仅处理标签插件。
     code_write: false
     theme:
       light: default
       dark: dark
+    # 在图表右上角显示新标签页打开查看大图按钮。
     open_in_new_tab: true
+    # 允许滚轮缩放与拖拽平移图表。
     zoom_pan: true
+    # 透传给 Mermaid 的初始化配置。
     options: {}
   echarts:
     enable: true
+    # 图表默认高度，单位像素。
     height: 400
     init_options:
       # canvas / svg。
@@ -621,11 +757,14 @@ charts:
       dark: dragonfly-dark
     # 未显式指定位置时的默认图例位置：bottom 底部，top 顶部。
     legend_position: bottom
+    # 合并到各 ECharts 实例的默认配置项。
     option:
       animation: false
   chartjs:
     enable: false
+    # 合并到各 Chart.js 实例的默认配置项。
     options: {}
+    # 浅色与暗色模式下的文字、网格线及刻度背景色。
     font_color:
       light: rgba(0, 0, 0, 0.8)
       dark: rgba(255, 255, 255, 0.8)
@@ -648,6 +787,7 @@ media:
   lightbox:
     # photoswipe / medium_zoom；留空关闭。
     use: null
+    # 透传给所选灯箱库的初始化选项。
     options: {}
   # 图片加载失败时的默认占位图。
   error_img:
@@ -661,11 +801,14 @@ media:
 search:
   # minisearch / fuse / pagefind；留空关闭。
   use: null
+  # 搜索输入框占位文案，留空使用语言包默认文案。
   placeholder: null
   minisearch:
+    # 索引文件输出路径。
     path: search.json
     # 收录范围：post / page / all。
     field: post
+    # 是否在页面加载后提前拉取搜索索引，false 时按需加载。
     preload: false
     # 每篇文章命中摘要数，-1 显示全部。
     top_n_per_article: 1
@@ -673,6 +816,7 @@ search:
     sub_results: 3
     # 词项模糊编辑距离上限，0 关闭模糊容错。
     fuzzy_distance: 1
+    # 搜索结果分页开关与每页条数。
     pagination:
       enable: false
       hits_per_page: 8
@@ -680,9 +824,12 @@ search:
     cdn: null
   fuse:
     path: search.json
+    # 收录范围：post / page / all。
     field: post
     preload: false
+    # 每篇文章命中摘要数，-1 显示全部。
     top_n_per_article: 1
+    # 每篇文章最多展示的小节锚点数，0 关闭子结果。
     sub_results: 3
     # 模糊匹配阈值，0 最严格，1 最宽松，建议 0.3~0.4。
     threshold: 0.35
@@ -693,9 +840,12 @@ search:
     pagination:
       enable: false
       hits_per_page: 8
+    # 自定义索引地址，留空使用站点生成的 path。
     cdn: null
   pagefind:
+    # Pagefind 索引与运行时输出目录名。
     bundle_path: pagefind
+    # 收录范围：post / page / all。
     field: post
     # 每篇文章最多展示的小节锚点数，0 关闭子结果。
     sub_results: 3
@@ -712,32 +862,50 @@ comments:
   text: true
   # 视口懒加载，滚动接近评论区前 300px 再拉取评论脚本与样式。
   lazyload: true
+  # 在文章头图元信息区显示评论数。
   count: false
+  # 在首页文章卡片显示评论数。
   card_post_count: false
   artalk:
+    # Artalk 后端服务地址与站点名。
     server: null
     site: null
+    # 启用 Artalk 自带阅读量统计。
     visitor: false
+    # 启用 Artalk 评论投票按钮。
     vote: false
+    # 透传给 Artalk.init 的原始参数。
     option: null
   twikoo:
+    # Twikoo 云函数或自托管环境地址，region 仅腾讯云非默认地域需要填写。
     env_id: null
     region: null
+    # 启用 Twikoo 自带阅读量统计。
     visitor: false
+    # 透传给 twikoo.init 的原始参数。
     option: null
   waline:
+    # Waline 服务端地址。
     server_url: null
+    # 评论输入框背景图地址。
     bg: null
+    # 启用 Waline 自带阅读量统计。
     pageview: false
+    # 透传给 Waline.init 的原始参数。
     option: null
 
 # 访问统计。
 visitor_counter:
+  # 全站独立访客数。
   site_uv: true
+  # 全站总访问量。
   site_pv: true
+  # 单页阅读量。
   page_pv: true
+  # 统计接口地址与请求超时毫秒数。
   api_url: https://events.vercount.one/api/v2/log
   timeout: 5000
+  # 自定义统计数字挂载节点的 ID 与类名，留空使用主题默认节点。
   element_id:
     site_uv: null
     site_pv: null
@@ -756,11 +924,13 @@ seo:
   site_verification:
     # - name: google-site-verification
     #   content: xxxxxx
+  # 生成 Open Graph 与 Twitter Card 社交分享元标签。
   open_graph:
     enable: true
     option:
       # twitter_card: summary_large_image
       # twitter_id: '@username'
+  # 生成 JSON-LD 结构化数据，alternate_name 用于填写站点别名。
   structured_data:
     enable: false
     alternate_name:
@@ -769,14 +939,19 @@ seo:
     enable: false
     # 作用范围：site / post。
     field: site
+    # 跳过添加 nofollow 的域名白名单列表。
     exclude:
 
 # Swup 无刷新导航。
 navigation:
   enable: false
+  # 缓存已访问页面以加速二次切换。
   cache: true
+  # 悬停站内链接时预拉取目标页面。
   preload: false
+  # 页面拉取超时毫秒数。
   timeout: 10000
+  # 跳过无刷新切页、强制走整页跳转的路径列表。
   exclude:
     # - /policy/
 
@@ -785,15 +960,16 @@ minify:
   enable: false
   # 在 hexo server 本地预览模式下跳过压缩。
   skip_server: true
+  # 分别控制四类静态产物的压缩开关。
   html: true
   css: true
   js: true
   json: true
   # 排除匹配路径，支持通配符 * 与 **。
   exclude:
-    - '*.min.css'
-    - '*.min.js'
-    - '**/pagefind/**'
+    - "*.min.css"
+    - "*.min.js"
+    - "**/pagefind/**"
     - search.json
 
 # 静态资源与 CDN 托管。
@@ -806,8 +982,10 @@ cdn:
   version: false
   # true 时使用未压缩源码并固定走本地内部产物。
   development: false
+  # 自定义第三方库 URL 模板，third_party_provider 为 custom 时生效。
   # 示例：https://registry.npmmirror.com/${name}/${version}/files/${file}
   custom_format: null
+  # 自定义主题内部脚本 URL 模板，internal_provider 为 custom 时生效。
   internal_custom_format: null
   # 单项 URL 覆盖，取消注释并在冒号后填写地址。
   option:
@@ -856,7 +1034,7 @@ cdn:
     # egjs_infinitegrid:
     # fontawesome:
 
-# 自定义 HTML 片段注入。
+# 自定义 HTML 片段注入，head 插入 head 结束标签前，bottom 插入 body 结束标签前。
 inject:
   head:
   bottom:

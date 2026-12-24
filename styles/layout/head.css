@@ -8,7 +8,7 @@
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
-  transition: all 0.5s;
+  transition: background-color 0.3s;
 
   &.full_page {
     height: var(--index-top-img-height);
@@ -17,6 +17,50 @@
       top: var(--index-site-info-top);
       padding: 0 10px;
       width: 100%;
+    }
+
+    &.has-parallax {
+      @supports (animation-timeline: view()) {
+        view-timeline-name: --df-header-view;
+        view-timeline-axis: block;
+      }
+
+      & > .header-parallax-wrap {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: clip;
+        pointer-events: none;
+      }
+
+      & .header-parallax-bg {
+        position: absolute;
+        inset: 0;
+        background-position: center center;
+        background-size: cover;
+        background-repeat: no-repeat;
+
+        @supports (animation-timeline: view()) {
+          top: -25%;
+          bottom: 0;
+          height: 125%;
+          will-change: transform;
+          animation: df-header-parallax linear both;
+          animation-timeline: --df-header-view;
+          animation-range: exit 0% exit 100%;
+
+          @media (prefers-reduced-motion: reduce) {
+            top: 0;
+            height: 100%;
+            will-change: auto;
+            animation: none;
+          }
+        }
+      }
+
+      &::before { z-index: 1; }
+      & > #site-info,
+      & > #scroll-down { z-index: 2; }
     }
   }
 
@@ -104,8 +148,13 @@
     background: 0;
     & .title-seo { display: none; }
     & #nav {
-      background: rgba(255, 255, 255, 0.8);
-      box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.6);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.5);
+      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        background: rgba(255, 255, 255, 0.72);
+        -webkit-backdrop-filter: saturate(180%) blur(12px);
+        backdrop-filter: saturate(180%) blur(12px);
+      }
       & :is(a, span.site-page, button.site-page, .site-name) {
         color: var(--font-color);
         text-shadow: none;
@@ -119,8 +168,8 @@
       top: -60px;
       z-index: 91;
       background: rgba(255, 255, 255, 0.92);
-      box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.6);
-      transition: transform 0.2s ease-in-out, opacity 0.2s ease-in-out;
+      box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.5);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
       will-change: transform;
 
       & #blog-info {
@@ -140,12 +189,21 @@
 
     &.fixed #nav {
       top: 0;
-      transition: all 0.5s;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* 仅在漂浮顶栏实际处于可见态时启用毛玻璃模糊，收起藏于视口外时不做背景采样。 */
+    &:is(.nav-visible, .fixed) #nav {
+      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        background: rgba(255, 255, 255, 0.72);
+        -webkit-backdrop-filter: saturate(180%) blur(12px);
+        backdrop-filter: saturate(180%) blur(12px);
+      }
     }
   }
 
   &.nav-visible:not(.fixed) #nav {
-    transition: transform 0.3s ease-in-out;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     transform: translate3d(0, 100%, 0);
   }
 
@@ -235,7 +293,7 @@
   height: 60px;
   font-size: 1.3em;
   opacity: 0;
-  transition: opacity 0.5s;
+  transition: opacity 0.5s, background-color 0.25s ease, box-shadow 0.25s ease;
 
   @media screen and (max-width: 768px) { padding: 0 16px; }
   &.show { opacity: 1; }
@@ -371,7 +429,7 @@
       height: 3px;
       background-color: var(--theme-color-light-30);
       content: '';
-      transition: all 0.3s ease-in-out;
+      transition: width 0.3s ease-in-out;
       border-radius: calc(6px * var(--radius-scale));
     }
     &:not(.child):hover:after { width: 100%; }
@@ -382,7 +440,7 @@
     overflow: hidden;
     & > :is(:first-child, :last-child) {
       display: inline-block;
-      transition: all 0.3s ease-in-out;
+      transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
     }
     & > :last-child {
       position: absolute;
@@ -405,4 +463,9 @@
 @keyframes typed-cursor-blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
+}
+
+@keyframes df-header-parallax {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 20%, 0); }
 }

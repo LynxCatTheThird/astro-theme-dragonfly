@@ -74,7 +74,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let navFixed = Boolean($header?.classList.contains('nav-fixed'))
     let rightsideShown = Boolean($rightside?.classList.contains('rightside-show'))
     let navVisible = Boolean($header?.classList.contains('nav-visible'))
-    let flag = ''
+    const NAV_ENTER_TOP = 72
+    const NAV_TOP_RELEASE = 2
+    const NAV_SHOW_DELTA = 28
+    const NAV_HIDE_DELTA = 14
+    let scrollAccum = 0
+    let scrollDir = 0
 
     const setNavFixed = active => {
       if (navFixed === active) return
@@ -139,36 +144,64 @@ document.addEventListener('DOMContentLoaded', () => {
       const currentTop = window.scrollY || document.documentElement.scrollTop
       const delta = currentTop - initTop
       initTop = currentTop
-      if (currentTop > 56) {
-        if (flag === '') {
-          setNavFixed(true)
-          setRightsideShown(true)
-        }
 
-        if (isInitial) {
+      if (isInitial) {
+        scrollAccum = 0
+        scrollDir = 0
+        if (currentTop > NAV_ENTER_TOP) {
           // 初始加载、刷新或恢复滚动位置时停留在页面中部，不主动弹出漂浮顶栏，仅在真正上滚时显示。
+          setNavFixed(true)
           setNavVisible(false)
-          flag = 'down'
-        } else if (delta > 0) {
-          if (flag !== 'down') {
-            setNavVisible(false)
-            flag = 'down'
-          }
-        } else if (delta < 0 && flag !== 'up') {
-          setNavVisible(true)
-          flag = 'up'
-        }
-      } else {
-        flag = ''
-        // 兼容高分屏小数 scrollY（如 0.5px）以及在顶部 56px 内初次挂载或向下滚的情况，避免顶栏滞留漂浮。
-        if (currentTop <= 2 || isInitial || delta > 0) {
+          setRightsideShown(true)
+        } else {
           setNavFixed(false)
           setNavVisible(false)
+          setRightsideShown(false)
         }
-        setRightsideShown(false)
+        isShowPercent && scheduleRightsidePercent(true)
+        return
       }
 
-      isShowPercent && scheduleRightsidePercent(isInitial)
+      // 累计同方向有效滚动位移，过滤触控板回弹与滚轮微小抖动；方向反转时清零重新累计。
+      if (delta !== 0) {
+        const dir = delta > 0 ? 1 : -1
+        if (dir !== scrollDir) {
+          scrollDir = dir
+          scrollAccum = delta
+        } else {
+          scrollAccum += delta
+        }
+      }
+
+      if (currentTop <= NAV_TOP_RELEASE) {
+        // 回到页面顶部（兼容高分屏小数 scrollY）：释放浮动顶栏并平滑溶回页眉。
+        scrollAccum = 0
+        scrollDir = 0
+        setNavFixed(false)
+        setNavVisible(false)
+        setRightsideShown(false)
+      } else if (currentTop > NAV_ENTER_TOP) {
+        // 已完全滚过 60px 顶栏后在视口外启用 nav-fixed，避免深浅底色在屏幕内突兀跳变。
+        setNavFixed(true)
+        setRightsideShown(true)
+        if (scrollAccum >= NAV_HIDE_DELTA && navVisible) {
+          setNavVisible(false)
+          scrollAccum = 0
+        } else if (scrollAccum <= -NAV_SHOW_DELTA && !navVisible) {
+          setNavVisible(true)
+          scrollAccum = 0
+        }
+      } else {
+        // 2px..72px 过渡带内保持当前浮动形态稳定，仅在明确重新向下滚动时收起。
+        setRightsideShown(false)
+        if (scrollAccum >= NAV_HIDE_DELTA) {
+          if (navVisible) setNavVisible(false)
+          else if (navFixed) setNavFixed(false)
+          scrollAccum = 0
+        }
+      }
+
+      isShowPercent && scheduleRightsidePercent(false)
     }
 
     // 仅在文档尺寸变化时重测高度，避免滚动帧反复触发同步重排。
@@ -179,7 +212,8 @@ document.addEventListener('DOMContentLoaded', () => {
       docScrollable = Math.max(docHeight - winHeight, 1)
       isShortDoc = document.body.scrollHeight <= winHeight + 56
       if (isShortDoc) {
-        flag = ''
+        scrollAccum = 0
+        scrollDir = 0
         setRightsideShown(true)
         setNavFixed(false)
         setNavVisible(false)
@@ -231,26 +265,75 @@ document.addEventListener('DOMContentLoaded', () => {
     })
   }
 
+  let layoutVtSeq = 0
+  // 使用原生 View Transitions 做 GPU 视口平滑过渡，避免对整篇正文做 width/margin 逐帧重排；
+  // 不支持 View Transitions 时降级为纯 transform FLIP 位移动画，尊重减少动态效果偏好。
+  const runLayoutTransition = (apply, flipTarget) => {
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) {
+      apply()
+      return
+    }
+    if (typeof document.startViewTransition === 'function') {
+      const root = document.documentElement
+      const seq = ++layoutVtSeq
+      root.dataset.vtMode = 'layout'
+      const transition = document.startViewTransition(() => { apply() })
+      transition.finished.finally(() => {
+        if (seq === layoutVtSeq && root.dataset.vtMode === 'layout') delete root.dataset.vtMode
+      }).catch(() => {})
+      return
+    }
+    const beforeLeft = flipTarget?.getBoundingClientRect?.().left
+    apply()
+    if (flipTarget && typeof beforeLeft === 'number' && typeof flipTarget.animate === 'function') {
+      const dx = beforeLeft - flipTarget.getBoundingClientRect().left
+      if (Math.abs(dx) > 1) {
+        flipTarget.animate(
+          [
+            { transform: `translate3d(${dx}px, 0, 0)`, opacity: 0.88 },
+            { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+          ],
+          { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        )
+      }
+    }
+  }
+
   const rightSideFn = {
     readmode: () => { // 阅读模式。
-      if (document.querySelector('.exit-readmode')) return
       const $body = document.body
-      const newEle = document.createElement('button')
+      const readmodeBtn = document.getElementById('readmode')
+      const postEl = document.getElementById('post')
+      const existingExit = document.querySelector('.exit-readmode')
 
-      const exitReadMode = () => {
+      const applyExit = () => {
         $body.classList.remove('read-mode')
-        newEle.remove()
-        newEle.removeEventListener('click', exitReadMode)
+        readmodeBtn?.setAttribute('aria-pressed', 'false')
+        document.querySelector('.exit-readmode')?.remove()
       }
 
-      $body.classList.add('read-mode')
-      newEle.type = 'button'
-      newEle.className = 'exit-readmode'
-      newEle.setAttribute('aria-label', 'Exit read mode')
-      newEle.innerHTML = renderIcon(ICON_SIGN_OUT, 'fas fa-sign-out-alt')
-      newEle.addEventListener('click', exitReadMode)
-      $body.appendChild(newEle)
-      dragonfly.addGlobalFn('pageCleanup', exitReadMode, 'exitReadMode')
+      if (existingExit || $body.classList.contains('read-mode')) {
+        runLayoutTransition(applyExit, postEl)
+        return
+      }
+
+      const applyEnter = () => {
+        if (document.querySelector('.exit-readmode')) return
+        const newEle = document.createElement('button')
+        $body.classList.add('read-mode')
+        readmodeBtn?.setAttribute('aria-pressed', 'true')
+        newEle.type = 'button'
+        newEle.className = 'exit-readmode'
+        newEle.title = readmodeBtn?.title || 'Exit read mode'
+        newEle.setAttribute('aria-label', 'Exit read mode')
+        newEle.innerHTML = renderIcon(ICON_SIGN_OUT, 'fas fa-sign-out-alt')
+        newEle.addEventListener('click', () => runLayoutTransition(applyExit, document.getElementById('post')))
+        $body.appendChild(newEle)
+        dragonfly.addGlobalFn('pageCleanup', applyExit, 'exitReadMode')
+      }
+
+      runLayoutTransition(applyEnter, postEl)
     },
     darkmode: (_, __, event) => { // 切换浅色与深色模式。
       const willChangeMode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
@@ -284,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const $htmlDom = document.documentElement.classList
       const saveStatus = $htmlDom.contains('hide-aside') ? 'show' : 'hide'
       dragonfly.saveToLocal.set('aside-status', saveStatus, 2)
-      $htmlDom.toggle('hide-aside')
+      runLayoutTransition(() => { $htmlDom.toggle('hide-aside') }, document.querySelector('.layout > div:first-child'))
     },
     'mobile-toc-button': (p, item) => { // 显示移动端目录。
       const tocEle = document.getElementById('card-toc')

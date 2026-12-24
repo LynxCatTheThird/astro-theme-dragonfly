@@ -20,6 +20,8 @@ const {
   selectBrowserManifestFiles
 } = require('../scripts/generators/browser-assets')
 const { resolveCoAuthors } = require('../scripts/common/co_authors')
+const { resolveDeterministicCover } = require('../scripts/generators/random_cover')
+const { compileStyles } = require('../scripts/common/styles')
 const pug = require('pug')
 
 function loadHelpers () {
@@ -272,4 +274,82 @@ test('resolveCoAuthors 与版权/结构化数据模板支持人类与 AI 标识�
   assert.equal(ld.author[1].email, 'mailto:bob@example.test')
   assert.equal(ld.author[2]['@type'], 'SoftwareApplication')
   assert.equal(ld.author[2].name, 'Gemini')
+})
+
+test('默认封面确定性分配、404 操作引导、Popover 打赏弹窗与阅读模式 Shiki 兼容', () => {
+  const covers = ['/img/c1.webp', '/img/c2.webp', '/img/c3.webp']
+  // 同一路径多次调用结果完全一致（无随机伪变更）
+  const a1 = resolveDeterministicCover(covers, 'article/demo/')
+  const a2 = resolveDeterministicCover(covers, 'article/demo/')
+  assert.deepEqual(a1, a2)
+  // 相邻文章传入 prevIndex 时避免连续重复
+  const next = resolveDeterministicCover(covers, 'article/demo/', a1.index)
+  assert.notEqual(next.index, a1.index)
+  assert.equal(resolveDeterministicCover([], 'article/demo/').cover, false)
+  assert.equal(resolveDeterministicCover('/img/only.webp', 'article/demo/').cover, '/img/only.webp')
+
+  // 404 页面带返回首页与归档引导链接
+  const html404 = pug.renderFile(path.resolve(__dirname, '../layout/includes/page/404.pug'), {
+    theme: { error_404: { background: null, subtitle: 'Not Found' }, banner: { default: null } },
+    config: { archive_dir: 'archives' },
+    url_for: v => v,
+    _p: k => k
+  })
+  assert.ok(html404.includes('class="error-actions"'))
+  assert.ok(html404.includes('href="/"'))
+  assert.ok(html404.includes('href="/archives/"'))
+  assert.ok(!html404.includes('/null'))
+
+  // 打赏组件采用原生 Popover 弹窗与可访问按钮
+  const rewardHtml = pug.renderFile(path.resolve(__dirname, '../layout/includes/post/reward.pug'), {
+    theme: {
+      post: {
+        reward: {
+          text: '请喝咖啡',
+          qr_code: [
+            { img: '/img/wechat.png', text: '微信' },
+            { img: '/img/alipay.png', link: 'https://example.test/pay', text: '支付宝' }
+          ]
+        }
+      }
+    },
+    url_for: v => v,
+    _p: k => k
+  })
+  assert.ok(rewardHtml.includes('<button class="reward-button" type="button" popovertarget="reward-popover"'))
+  assert.ok(rewardHtml.includes('id="reward-popover" popover="auto" role="dialog"'))
+  assert.ok(rewardHtml.includes('popovertargetaction="hide"'))
+  assert.ok(rewardHtml.includes('loading="lazy"'))
+  assert.ok(rewardHtml.includes('rel="noopener noreferrer"'))
+
+  // 样式编译：阅读模式保留 Shiki 高亮着色且打赏弹窗样式按需编译无告警
+  const compiled = compileStyles({
+    hexoConfig: { syntax_highlighter: 'shiki', language: ['zh-CN'] },
+    themeConfig: { post: { reward: { enable: true } } }
+  })
+  assert.equal(compiled.warnings.length, 0)
+  assert.ok(compiled.css.includes('figure.highlight:not(.shiki)'))
+  assert.ok(compiled.css.includes('.reward-main::backdrop'))
+  // 按钮动效公共规则必须使用 :where(...) 零优先级，避免覆盖 .read-mode .exit-readmode 的 position:fixed
+  assert.ok(compiled.css.includes(':where(.container .btn-beautify,'))
+  assert.ok(!compiled.css.includes(':is(.container .btn-beautify,'))
+  // 阅读模式保留右下角 #rightside 交互（仅隐藏不适用的侧栏/目录/评论跳转按钮）
+  assert.ok(!compiled.css.includes('.read-mode #rightside{display:none'))
+  assert.ok(compiled.css.includes('.read-mode #rightside #hide-aside-btn'))
+  // 布局切换（阅读模式/隐藏侧栏）采用 View Transitions GPU 过渡样式
+  assert.ok(compiled.css.includes("html[data-vt-mode=layout]::view-transition-new(root)") || compiled.css.includes("html[data-vt-mode='layout']::view-transition-new(root)"))
+  // 顶栏仅在可见漂浮态与无头图页启用毛玻璃模糊，且不带 1px 描边
+  assert.ok(compiled.css.includes('backdrop-filter:saturate(180%) blur(12px)'))
+  assert.ok(!compiled.css.includes('0 1px 0 rgba(255,255,255,.08)'))
+  assert.ok(!compiled.css.includes('0 1px 0 rgba(0,0,0,.06)'))
+  // 首页全屏头图视差采用纯 GPU 滚动驱动动画（不回归 background-attachment:fixed，且使用 overflow:clip 不拦截滚动时间线）
+  assert.ok(compiled.css.includes('df-header-parallax'))
+  assert.ok(compiled.css.includes('--df-header-view'))
+  assert.ok(compiled.css.includes('overflow:clip'))
+  assert.ok(!compiled.css.includes('background-attachment:fixed'))
+
+  // 所有顶层 Pug 布局均应能干净编译（防止 include 之间发生变量重声明）
+  for (const tpl of ['index.pug', 'post.pug', 'page.pug', 'archive.pug', 'category.pug', 'tag.pug']) {
+    assert.equal(typeof pug.compileFile(path.resolve(__dirname, '../layout', tpl)), 'function', `${tpl} compile`)
+  }
 })

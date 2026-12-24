@@ -27,7 +27,7 @@
     background: var(--card-bg);
     content: '';
     line-height: 10px;
-    transition: all 0.2s ease-in-out;
+    transition: border-color 0.2s ease-in-out;
   }
   &:after {
     position: absolute;
@@ -46,7 +46,6 @@
   display: flex;
   align-items: center;
   margin: 0 0 20px 10px;
-  transition: all 0.2s ease-in-out;
 
   &:hover:before { border-color: var(--pseudo-hover); }
   &:before {
@@ -58,7 +57,7 @@
     border-radius: 6px;
     background: var(--card-bg);
     content: '';
-    transition: all 0.2s ease-in-out;
+    transition: border-color 0.2s ease-in-out;
   }
   &.no-article-cover {
     height: 80px;
@@ -84,7 +83,7 @@
   -webkit-box-orient: vertical;
   color: var(--font-color);
   font-size: 1.05em;
-  transition: all 0.3s;
+  transition: color 0.25s ease, transform 0.25s ease;
   -webkit-line-clamp: 2;
   &:hover {
     color: var(--theme-color);

@@ -1,10 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
  */
+html[data-vt-mode='layout']::view-transition-old(root),
+html[data-vt-mode='layout']::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
 .layout > div:first-child:not(.nc) {
   background: var(--card-bg);
   box-shadow: var(--card-box-shadow);
-  transition: all 0.3s;
+  transition: box-shadow 0.3s;
   border-radius: calc(8px * var(--radius-scale));
 }
 .layout > div:first-child:not(.nc):hover {
@@ -44,7 +49,6 @@
 }
 .layout > div:first-child {
   width: 74%;
-  transition: all 0.3s;
 }
 @media screen and (max-width: 900px) {
   .layout > div:first-child {

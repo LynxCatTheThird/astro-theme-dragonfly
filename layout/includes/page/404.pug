@@ -1,6 +1,8 @@
 //- SPDX-License-Identifier: Apache-2.0
 //- Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
 - var top_img_404 = theme.error_404.background || theme.banner.default
+- var errNavUrl = typeof locale_url === 'function' ? locale_url : url_for
+- var errArchiveDir = (typeof config !== 'undefined' && config && config.archive_dir) || 'archives'
 
 .error-content
   if top_img_404
@@ -9,3 +11,10 @@
   .error-info
     h1.error_title= '404'
     .error_subtitle= theme.error_404.subtitle || _p('error404')
+    .error-actions
+      a.error-btn.error-btn-primary(href=errNavUrl('/'))
+        i.fas.fa-home.fa-fw
+        span= _p('post.back_to_home')
+      a.error-btn(href=errNavUrl(`/${errArchiveDir}/`))
+        i.fas.fa-archive.fa-fw
+        span= _p('page.archives')

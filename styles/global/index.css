@@ -92,7 +92,7 @@ a {
   color: #99a9bf;
   text-decoration: none;
   word-wrap: break-word;
-  transition: all 0.2s;
+  transition: color 0.2s ease;
   overflow-wrap: break-word;
   &:hover { color: var(--theme-color); }
 }

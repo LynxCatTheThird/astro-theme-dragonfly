@@ -16,7 +16,7 @@
     padding: 20px 24px;
     background: var(--card-bg);
     box-shadow: var(--card-box-shadow);
-    transition: all 0.3s;
+    transition: box-shadow 0.3s;
     border-radius: calc(8px * var(--radius-scale));
 
     &:hover {
@@ -43,7 +43,7 @@
         font-size: 1.4em;
       }
       & i {
-        transition: all 0.3s;
+        transition: transform 0.3s;
         &:hover { transform: rotate(360deg); }
       }
     }
@@ -169,7 +169,7 @@
       margin: 2px 0;
       padding: 2px 8px;
       color: var(--font-color);
-      transition: all 0.3s;
+      transition: padding 0.25s ease, background-color 0.25s ease, color 0.25s ease;
       border-radius: calc(6px * var(--radius-scale));
 
       &:hover {
@@ -289,7 +289,7 @@
         margin: 4px 0;
         padding: 1px 8px;
         color: var(--toc-link-color);
-        transition: all 0.2s ease-in-out;
+        transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
         border-radius: calc(6px * var(--radius-scale));
         &:hover { color: var(--theme-color); }
         &.active {
@@ -330,7 +330,7 @@
   table-layout: fixed;
   & > a {
     display: table-cell;
-    & div { transition: all 0.3s; }
+    & div { transition: color 0.25s ease; }
     &:hover div { color: var(--theme-color) !important; }
     & .headline {
       overflow: hidden;

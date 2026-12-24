@@ -143,7 +143,7 @@ export const searchFuseIndex = (bundle, query, {
 
   let rawResults = bundle.fuse.search(positiveQuery)
 
-  // 扩展搜索多词 AND 无命中且未显式使用逻辑符时，优雅降级为 OR 召回。
+  // 扩展搜索多词 AND 无命中且未显式使用逻辑符时，回退为 OR 召回。
   if (!rawResults.length && bundle.useExtendedSearch && rawTerms.length >= 2 && !/[|^'$]/.test(positiveQuery)) {
     rawResults = bundle.fuse.search(rawTerms.join(' | '))
   }

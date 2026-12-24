@@ -14,7 +14,7 @@
 }
 #footer a {
   color: var(--light-grey);
-  transition: all 0.3s ease-in-out;
+  transition: color 0.25s ease-in-out;
 }
 #footer a:hover {
   color: var(--theme-color);

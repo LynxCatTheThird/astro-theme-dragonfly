@@ -67,10 +67,13 @@ import { createPageScriptsPlugin } from './page-scripts.js'
       document.body.classList.remove('read-mode')
     })
     swup.hooks.replace('content:replace', (visit, args, defaultHandler) => {
+      // 同步替换并在替换前后立刻复位滚动：避免异步 View Transitions 延迟换页或以旧 scrollY 渲染新文章中部。
+      const hash = visit.scroll?.target || visit.to?.hash
+      if (visit.scroll?.reset && !hash) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      }
       const result = defaultHandler(visit, args)
-      // 在替换新容器的同一同步帧内立刻重置滚动，避免先以旧 scrollY 绘制新文章中部，也避免被 body 的 smooth 滚动拖慢。
       if (visit.scroll?.reset) {
-        const hash = visit.scroll.target || visit.to?.hash
         if (hash) {
           const target = swup.getAnchorElement(hash)
           if (target) target.scrollIntoView({ behavior: 'instant' })
@@ -94,6 +97,15 @@ import { createPageScriptsPlugin } from './page-scripts.js'
     swup.hooks.on('page:view', () => {
       dragonfly.syncThemeColor?.()
       emit('theme:page-load')
+      // 新页脚本与顶栏状态就绪后仅对容器做轻量 GPU 淡入，不延迟滚动复位、不产生新旧页面叠影。
+      const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const bodyWrap = document.getElementById('body-wrap')
+      if (!reduce && typeof bodyWrap?.animate === 'function') {
+        bodyWrap.animate(
+          [{ opacity: 0.72 }, { opacity: 1 }],
+          { duration: 160, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        )
+      }
     })
     for (const hook of ['visit:end', 'visit:abort', 'visit:fail']) swup.hooks.on(hook, () => run('navigationEnd'))
   }

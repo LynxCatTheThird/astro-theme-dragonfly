@@ -52,16 +52,16 @@
   animation: donate_effcet 0.3s 0.1s ease both;
 }
 
-:is(
+:where(
   .container .btn-beautify,
   .hide-inline > .hide-button,
   .hide-block > .hide-button,
   .post-reward .reward-button,
   .read-mode .exit-readmode,
   .shuoshuo-navigation button:not(:disabled),
-  :where(#aside-content .card-info #card-info-btn),
-  :where(#rightside > div > button),
-  :where(#rightside > div > a)
+  #aside-content .card-info #card-info-btn,
+  #rightside > div > button,
+  #rightside > div > a
 ) {
   position: relative;
   overflow: hidden;
