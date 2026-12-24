@@ -116,8 +116,8 @@ const addHighlightTool = $article => {
     if (!wrapEle) return
     const isFullpage = wrapEle.classList.toggle('code-fullpage')
 
-    document.body.style.overflow = isFullpage ? 'hidden' : ''
-    if (isFullpage) dragonfly.addGlobalFn('pageCleanup', () => { document.body.style.overflow = '' }, 'codeFullpage')
+    document.documentElement.style.overflow = isFullpage ? 'hidden' : ''
+    if (isFullpage) dragonfly.addGlobalFn('pageCleanup', () => { document.documentElement.style.overflow = '' }, 'codeFullpage')
     updateIcon(
       clickEle,
       isFullpage ? ICON_COMPRESS : ICON_EXPAND,

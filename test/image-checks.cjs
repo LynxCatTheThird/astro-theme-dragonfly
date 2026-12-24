@@ -15,7 +15,17 @@ module.exports = async (browser, origin, mount, { lightbox = false, navigation =
         for (const id of ['critical-image', 'responsive-image', 'ordinary-image']) {
           const img = page.locator('#' + id)
           await img.evaluate(el => el.scrollIntoView())
-          await page.waitForFunction(id => { const img = document.getElementById(id); return img?.complete && img.naturalWidth > 0 && img.src.includes('/img/fixture.svg') }, id)
+          const deadline = Date.now() + 15000
+          let loaded = false
+          while (Date.now() < deadline) {
+            loaded = await page.evaluate(targetId => {
+              const el = document.getElementById(targetId)
+              return Boolean(el?.complete && el.naturalWidth > 0 && el.src.includes('/img/fixture.svg'))
+            }, id)
+            if (loaded) break
+            await new Promise(resolve => setTimeout(resolve, 50))
+          }
+          assert.ok(loaded, `${id} must finish loading with real dimensions`)
           assert.ok(await img.isVisible(), `${id} must be visible`)
           assert.equal(await img.getAttribute('width'), '80')
           assert.equal(await img.getAttribute('height'), '40')

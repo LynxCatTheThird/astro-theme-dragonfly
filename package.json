@@ -7,8 +7,11 @@
   "scripts": {
     "test": "node --test test/*.test.cjs",
     "test:browser": "node test/browser.cjs",
+    "test:browser:firefox": "node test/browser.cjs --browser=firefox",
     "test:integration": "node test/integration.cjs",
+    "test:integration:firefox": "node test/integration.cjs --browser=firefox",
     "test:site": "node test/site-integration.cjs",
+    "test:site:firefox": "node test/site-integration.cjs --browser=firefox",
     "build": "node tools/build.cjs",
     "build:dev": "node tools/build.cjs --development",
     "prepack": "node tools/build.cjs",

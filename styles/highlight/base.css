@@ -13,9 +13,10 @@
   --hlexpand-bg: linear-gradient(180deg, rgba(23, 23, 23, 0.6), rgba(23, 23, 23, 0.9));
 }
 
-@-moz-document url-prefix() {
+@supports not selector(::-webkit-scrollbar) {
   .container figure.highlight.default pre,
   .container figure.highlight table {
+    scrollbar-width: thin;
     scrollbar-color: var(--hlscrollbar-bg) transparent;
   }
 }

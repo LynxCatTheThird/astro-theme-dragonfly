@@ -6,12 +6,15 @@ const os = require('node:os')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 
-if (!process.argv[2]) throw new Error('Pass the consumer site directory')
-const site = path.resolve(process.argv[2])
+const { getBrowserName } = require('./launch-browser.cjs')
+const browserName = getBrowserName()
+const siteArg = process.argv.slice(2).find(arg => !arg.startsWith('--'))
+if (!siteArg) throw new Error('Pass the consumer site directory')
+const site = path.resolve(siteArg)
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dragonfly-site-test-'))
 const created = []
 const run = (file, args, env = process.env) => {
-  const result = spawnSync(file, args, { cwd: site, env, encoding: 'utf8', timeout: 120000 })
+  const result = spawnSync(file, args, { cwd: site, env: { ...env, TEST_BROWSER: browserName }, encoding: 'utf8', timeout: 120000 })
   process.stdout.write(result.stdout || '')
   process.stderr.write(result.stderr || '')
   if (result.status !== 0 || /^ERROR\b/m.test((result.stdout || '') + (result.stderr || ''))) throw result.error || new Error(`${path.basename(file)} exited with ${result.status}`)

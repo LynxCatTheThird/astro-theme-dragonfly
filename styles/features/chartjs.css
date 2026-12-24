@@ -18,13 +18,22 @@
 .chartjs-container.chartjs-abreast {
   flex-direction: row;
 }
+.chartjs-container.chartjs-abreast .chartjs-wrap {
+  flex-shrink: 0;
+}
+.chartjs-container.chartjs-abreast .chartjs-desc {
+  flex: 1 1 0;
+  min-width: 0;
+}
 @media screen and (max-width: 600px) {
   .chartjs-container.chartjs-abreast {
     flex-direction: column;
   }
 }
 .chartjs-container .chartjs-wrap {
-  width: -webkit-fill-available;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 .chartjs-container canvas {
   display: inline-block !important;

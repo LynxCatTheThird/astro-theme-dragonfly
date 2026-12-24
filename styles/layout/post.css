@@ -37,7 +37,7 @@
     border-radius: calc(3px * var(--radius-scale));
   }
 
-  & :is(table, .table-wrap, blockquote, .note, .tabs) {
+  & :is(table, .table-wrap, blockquote, .note, .tabs):not(:has(.code-fullpage)) {
     contain: layout style;
   }
 

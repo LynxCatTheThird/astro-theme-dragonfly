@@ -17,7 +17,7 @@
       width: calc(100% / 3 - 15px);
       height: 90px;
       line-height: 17px;
-      -webkit-transform: translateZ(0);
+      isolation: isolate;
       border-radius: calc(8px * var(--radius-scale));
 
       @media screen and (max-width: 1024px) { width: calc(50% - 15px) !important; }

@@ -71,7 +71,7 @@
     @media screen and (min-width: 901px) {
       position: sticky;
       top: 20px;
-      transition: transform 0.3s ease;
+      transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     &:only-child > :first-child { margin-top: 0; }
   }
@@ -258,8 +258,7 @@
     }
 
     & .toc-content {
-      overflow-y: scroll;
-      overflow-y: overlay;
+      overflow-y: auto;
       margin: 0 -24px;
       max-height: calc(100vh - 120px);
       width: calc(100% + 48px);

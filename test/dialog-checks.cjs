@@ -23,10 +23,12 @@ module.exports = async (browser, origin, mount = '/', provider = 'minisearch') =
     const input = page.locator('dialog.search-dialog input[type=search]')
     const focusInput = () => page.waitForFunction(() => document.activeElement?.matches('dialog[open] input'))
     const unlocked = async () => assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden')
+    const preOpenBodyWidth = await page.evaluate(() => document.body.clientWidth)
     await opener.focus()
     await page.keyboard.press('Enter')
     await focusInput()
     assert.ok(await dialog.evaluate(el => el.matches(':modal')))
+    assert.equal(await page.evaluate(() => document.body.clientWidth), preOpenBodyWidth, 'Opening search dialog must not shift body width or trigger a second scrollbar')
     const desktopBox = await dialog.boundingBox()
     assert.ok(desktopBox && desktopBox.width >= 700, `Expected widened command-palette dialog (>=700px), got ${desktopBox?.width}`)
     for (const key of ['Shift+Tab', 'Tab', 'Tab', 'Shift+Tab']) {
@@ -117,7 +119,9 @@ module.exports = async (browser, origin, mount = '/', provider = 'minisearch') =
     assert.deepEqual(errors, [])
   } finally { await context.close() }
 
-  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+  const mobileOpts = { viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' }
+  if (browser.browserType().name() !== 'firefox') mobileOpts.isMobile = true
+  const mobile = await browser.newContext(mobileOpts)
   await services(mobile)
   try {
     const page = await mobile.newPage()

@@ -6,9 +6,9 @@ const assert = require('node:assert/strict')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
-const { chromium } = require('playwright')
+const { launchBrowser } = require('./launch-browser.cjs')
 
-const publicDir = process.argv[2]
+const publicDir = process.argv.slice(2).find(arg => !arg.startsWith('--'))
 assert.ok(publicDir, 'publicDir is required')
 
 const MIME = {
@@ -42,7 +42,7 @@ async function main () {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address()
   const baseUrl = `http://127.0.0.1:${port}`
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined })
+  const browser = await launchBrowser()
 
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })

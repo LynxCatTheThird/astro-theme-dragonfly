@@ -5,10 +5,11 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
-const { chromium } = require('playwright')
+const { launchBrowser } = require('./launch-browser.cjs')
 
-if (!process.argv[2]) throw new Error('Pass the generated site directory')
-const root = path.resolve(process.argv[2])
+const rootArg = process.argv.slice(2).find(arg => !arg.startsWith('--'))
+if (!rootArg) throw new Error('Pass the generated site directory')
+const root = path.resolve(rootArg)
 const mount = process.env.TEST_ROOT || '/'
 const withRoot = value => mount === '/' || value.startsWith(mount) ? value : mount + value.replace(/^\//, '')
 const htmlFiles = fs.readdirSync(root, { recursive: true }).filter(f => f.endsWith('.html'))
@@ -45,7 +46,7 @@ const server = http.createServer((req, res) => {
 ;(async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const origin = `http://127.0.0.1:${server.address().port}`
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined })
+  const browser = await launchBrowser()
   try {
     const nojs = await browser.newContext({ javaScriptEnabled: false })
     await require('./vendors.cjs')(nojs)
@@ -179,7 +180,8 @@ const server = http.createServer((req, res) => {
           const data = new DataTransfer()
           const event = new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true })
           document.body.dispatchEvent(event)
-          return { text: data.getData('text/plain'), html: data.getData('text/html'), handled: event.defaultPrevented }
+          const cb = event.clipboardData || data
+          return { text: cb.getData('text/plain'), html: cb.getData('text/html'), handled: event.defaultPrevented }
         }
         const original = { copyright: GLOBAL_CONFIG.copyright, tex: GLOBAL_CONFIG.copy.tex }
         GLOBAL_CONFIG.copyright = undefined
@@ -318,6 +320,21 @@ const server = http.createServer((req, res) => {
     await ready()
     assert.deepEqual(await meta(), chartMeta, 'Swup metadata must match a direct page load')
     await page.waitForFunction(() => window.Chart?.getChart(document.querySelector('.chartjs-wrap canvas')) && document.querySelector('.mermaid-wrap svg'))
+    const crossBrowserCheck = await page.evaluate(() => {
+      const wrap = document.querySelector('.chartjs-wrap')
+      const supportsWebkitSb = CSS.supports('selector(::-webkit-scrollbar)')
+      return {
+        chartWrapWidth: wrap ? Math.round(wrap.getBoundingClientRect().width) : 0,
+        supportsWebkitSb,
+        articleScrollbarColor: getComputedStyle(document.getElementById('article-container')).scrollbarColor
+      }
+    })
+    assert.ok(crossBrowserCheck.chartWrapWidth > 400, `Chart.js wrap must fill container width across browsers, got ${crossBrowserCheck.chartWrapWidth}`)
+    if (crossBrowserCheck.supportsWebkitSb) {
+      assert.equal(crossBrowserCheck.articleScrollbarColor, 'auto', `Chromium must keep ::-webkit-scrollbar untouched: ${JSON.stringify(crossBrowserCheck)}`)
+    } else {
+      assert.notEqual(crossBrowserCheck.articleScrollbarColor, 'auto', `Firefox must apply themed scrollbar-color via @supports fallback: ${JSON.stringify(crossBrowserCheck)}`)
+    }
     await page.evaluate(() => { window.__otherComponents = { chart: Chart.getChart(document.querySelector('.chartjs-wrap canvas')), mermaid: document.querySelector('.mermaid-wrap svg') } })
     await page.evaluate(() => { window.__oldCharts = [...document.querySelectorAll('.echarts-container')].map(el => echarts.getInstanceByDom(el)) })
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('dragonfly:decrypted', { detail: { scope: 'post', id: 'post' } })))
@@ -585,6 +602,7 @@ const server = http.createServer((req, res) => {
         const el = document.querySelector('.echarts-container')
         return !!el.querySelector('svg') && echarts.getInstanceByDom(el).getHeight() === 320 && Chart.getChart(document.querySelector('.chartjs-wrap canvas')).options.animation === false
       }))
+      await encrypted.locator('#article-container a[data-pswp-lightbox]').evaluate(el => el.scrollIntoView())
       await encrypted.locator('#article-container a[data-pswp-lightbox]').click()
       await encrypted.waitForFunction(() => !!window.photoswipeLightbox?.pswp?.isOpen)
       assert.equal(await encrypted.evaluate(() => window.photoswipeLightbox.pswp.options.bgOpacity), 0.72)
@@ -681,7 +699,8 @@ const server = http.createServer((req, res) => {
     const failedGallery = page.waitForEvent('requestfailed', request => request.url().endsWith('/gallery-data.json'))
     await go('/gallery/')
     await failedGallery
-    await page.waitForFunction(() => document.querySelector('.gallery-container[data-type=url] .gallery-items')?.textContent.includes('gallery-data.json'))
+    await page.waitForFunction(() => document.querySelector('.gallery-container[data-type=url].gallery-failed .gallery-items')?.textContent.includes('gallery-data.json'))
+    await page.locator('.gallery-container[data-type=url]').evaluate(el => el.scrollIntoView())
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('dragonfly:decrypted', { detail: { scope: 'post', id: 'post' } })))
     await page.waitForFunction(() => document.querySelectorAll('.gallery-container.loaded').length === 2)
     assert.equal(galleryAttempts, 2)

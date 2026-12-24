@@ -5,8 +5,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
-const { chromium } = require('playwright')
-const root = path.resolve(process.argv[2])
+const { launchBrowser } = require('./launch-browser.cjs')
+const root = path.resolve(process.argv.slice(2).find(arg => !arg.startsWith('--')))
 const mount = process.env.TEST_ROOT || '/'
 const files = fs.readdirSync(root, { recursive: true }).filter(file => file.endsWith('.html'))
 const fixture = name => {
@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
 ;(async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const origin = `http://127.0.0.1:${server.address().port}`
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+  const browser = await launchBrowser()
   try {
     for (const javaScriptEnabled of [false, true]) {
       const context = await browser.newContext({ javaScriptEnabled })

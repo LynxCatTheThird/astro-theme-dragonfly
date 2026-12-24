@@ -271,25 +271,14 @@ document.addEventListener('DOMContentLoaded', () => {
     })
   }
 
-  let layoutVtSeq = 0
-  // 使用原生 View Transitions 做 GPU 视口平滑过渡，避免对整篇正文做 width/margin 逐帧重排；
-  // 不支持 View Transitions 时降级为纯 transform FLIP 位移动画，尊重减少动态效果偏好。
+  // 优先使用原生 View Transitions，不支持时降级为纯 transform FLIP 位移动画，尊重减少动态效果偏好。
   const runLayoutTransition = (apply, flipTarget) => {
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduce) {
       apply()
       return
     }
-    if (typeof document.startViewTransition === 'function') {
-      const root = document.documentElement
-      const seq = ++layoutVtSeq
-      root.dataset.vtMode = 'layout'
-      const transition = document.startViewTransition(() => { apply() })
-      transition.finished.finally(() => {
-        if (seq === layoutVtSeq && root.dataset.vtMode === 'layout') delete root.dataset.vtMode
-      }).catch(() => {})
-      return
-    }
+    if (dragonfly.runViewTransition?.('layout', apply)) return
     const beforeLeft = flipTarget?.getBoundingClientRect?.().left
     apply()
     if (flipTarget && typeof beforeLeft === 'number' && typeof flipTarget.animate === 'function') {

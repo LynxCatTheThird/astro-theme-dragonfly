@@ -33,11 +33,11 @@
 
     overflowPaddingR: {
       add: () => {
-        const paddingRight = window.innerWidth - document.body.clientWidth
-
+        const needsComp = !(typeof CSS !== 'undefined' && CSS.supports?.('scrollbar-gutter: stable'))
+        const paddingRight = needsComp ? window.innerWidth - document.documentElement.clientWidth : 0
+        document.documentElement.style.overflow = 'hidden'
         if (paddingRight > 0) {
           document.body.style.paddingRight = `${paddingRight}px`
-          document.body.style.overflow = 'hidden'
           const header = document.getElementById('page-header')
           const menu = document.getElementById('menus')
           if (header && menu && header.classList.contains('nav-fixed')) {
@@ -46,12 +46,30 @@
         }
       },
       remove: () => {
+        document.documentElement.style.overflow = ''
         document.body.style.paddingRight = ''
-        document.body.style.overflow = ''
         const menu = document.getElementById('menus')
         if (menu) menu.style.paddingRight = ''
       }
     },
+
+    // 统一管理 View Transitions 生命周期与异常兜底，避免各模块重复维护序号与 Promise 捕获。
+    runViewTransition: (() => {
+      let vtSeq = 0
+      return (mode, apply) => {
+        if (typeof document.startViewTransition !== 'function') return null
+        const root = document.documentElement
+        const seq = ++vtSeq
+        root.dataset.vtMode = mode
+        let result
+        const transition = document.startViewTransition(() => { result = apply() })
+        transition.ready.catch(() => {})
+        transition.finished.finally(() => {
+          if (seq === vtSeq && root.dataset.vtMode === mode) delete root.dataset.vtMode
+        }).catch(() => {})
+        return { transition, done: transition.updateCallbackDone.then(() => result) }
+      }
+    })(),
 
     diffDate: (inputDate, more = false) => {
       const dateNow = new Date()

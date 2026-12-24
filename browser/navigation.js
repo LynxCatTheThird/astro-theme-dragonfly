@@ -57,6 +57,8 @@ import { createPageScriptsPlugin } from './page-scripts.js'
     })
     swup.hooks.on('visit:start', visit => {
       if (visit.a11y) visit.a11y.focus = { selector: '#content-inner', wait: true }
+      // 等待目标页 HTML 就绪后再进入替换与过渡，避免慢网速时冻结旧画面。
+      if (visit.animation) visit.animation.wait = true
       run('navigationStart')
     })
     swup.hooks.before('content:replace', async () => {
@@ -67,21 +69,21 @@ import { createPageScriptsPlugin } from './page-scripts.js'
       document.body.classList.remove('read-mode')
     })
     swup.hooks.replace('content:replace', (visit, args, defaultHandler) => {
-      // 同步替换并在替换前后立刻复位滚动：避免异步 View Transitions 延迟换页或以旧 scrollY 渲染新文章中部。
-      const hash = visit.scroll?.target || visit.to?.hash
-      if (visit.scroll?.reset && !hash) {
-        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-      }
-      const result = defaultHandler(visit, args)
-      if (visit.scroll?.reset) {
-        if (hash) {
-          const target = swup.getAnchorElement(hash)
+      // 在单个同步回调内完成替换、滚动复位与顶栏显形，供 View Transitions 捕获准确新帧。
+      const apply = () => {
+        const result = defaultHandler(visit, args)
+        if (visit.scroll?.reset) {
+          const hash = visit.scroll.target || visit.to?.hash
+          const target = hash && swup.getAnchorElement(hash)
           if (target) target.scrollIntoView({ behavior: 'instant' })
-        } else {
-          window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+          else window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
         }
+        document.getElementById('nav')?.classList.add('show')
+        return result
       }
-      return result
+
+      const vt = visit.animation?.animate ? dragonfly.runViewTransition?.('page', apply) : null
+      return vt ? vt.done : apply()
     })
     swup.hooks.before('scroll:top', (_visit, args) => {
       if (args?.options) args.options.behavior = 'instant'
@@ -90,22 +92,12 @@ import { createPageScriptsPlugin } from './page-scripts.js'
       if (args?.options && visit.from?.url !== visit.to?.url) args.options.behavior = 'instant'
     })
     swup.hooks.on('content:replace', visit => {
-      dragonfly.syncThemeColor?.()
       if (visit.done) return
       return run('pageLoad', false, visit)
     })
     swup.hooks.on('page:view', () => {
       dragonfly.syncThemeColor?.()
       emit('theme:page-load')
-      // 新页脚本与顶栏状态就绪后仅对容器做轻量 GPU 淡入，不延迟滚动复位、不产生新旧页面叠影。
-      const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const bodyWrap = document.getElementById('body-wrap')
-      if (!reduce && typeof bodyWrap?.animate === 'function') {
-        bodyWrap.animate(
-          [{ opacity: 0.72 }, { opacity: 1 }],
-          { duration: 160, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        )
-      }
     })
     for (const hook of ['visit:end', 'visit:abort', 'visit:fail']) swup.hooks.on(hook, () => run('navigationEnd'))
   }

@@ -1,9 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
  */
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
 body {
   position: relative;
-  overflow-y: scroll;
   min-height: 100%;
   background: var(--global-bg);
   color: var(--font-color);
@@ -19,7 +23,7 @@ pre, code, kbd, samp, .katex, mjx-container {
   text-autospace: no-autospace;
 }
 
-@-moz-document url-prefix() {
+@supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-color) transparent;
@@ -42,7 +46,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .table-wrap {
-  overflow-x: scroll;
+  overflow-x: auto;
   margin: 0 0 20px;
   border-radius: calc(5px * var(--radius-scale));
 

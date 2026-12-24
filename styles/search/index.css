@@ -89,6 +89,7 @@
       font-size: 1.06em;
       line-height: 1.5;
       -webkit-appearance: none;
+      appearance: none;
       &:focus-visible { outline: none; }
       &::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
       &::placeholder { color: var(--card-meta); opacity: 0.85; }
@@ -574,7 +575,6 @@
 
 html:has(dialog.search-dialog[open]) {
   overflow: hidden;
-  scrollbar-gutter: stable;
 }
 
 .search-result-stats {

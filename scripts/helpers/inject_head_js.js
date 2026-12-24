@@ -183,9 +183,11 @@ hexo.extend.helper.register('inject_head_js', function () {
               { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
             )
           }).catch(() => {})
+        } else {
+          transition.ready.catch(() => {})
         }
         transition.finished.finally(() => {
-          delete root.dataset.vtMode
+          if (root.dataset.vtMode === mode) delete root.dataset.vtMode
         }).catch(() => {})
         return Promise.resolve(transition.updateCallbackDone).catch(() => {})
       }

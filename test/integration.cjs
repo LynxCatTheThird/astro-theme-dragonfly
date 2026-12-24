@@ -26,8 +26,10 @@ const components = {
   },
   math: { use: 'katex', per_page: true, mathjax: { mhchem: true, tex: { macros: { AuditSymbol: '\\mathbf{X}' } } }, katex: { copy_tex: true, mhchem: true, options: { macros: { '\\AuditSymbol': '\\mathbf{X}' } } } }
 }
+const { getBrowserName } = require('./launch-browser.cjs')
+const browserName = getBrowserName()
 const run = (args, site, env = {}) => {
-  const result = spawnSync(process.execPath, args, { cwd: site, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 180000 })
+  const result = spawnSync(process.execPath, args, { cwd: site, env: { ...process.env, TEST_BROWSER: browserName, ...env }, encoding: 'utf8', timeout: 180000 })
   process.stdout.write(result.stdout || '')
   process.stderr.write(result.stderr || '')
   if (result.status !== 0 || /^ERROR\b/m.test((result.stdout || '') + (result.stderr || ''))) throw result.error || new Error(`Test failed in ${site}: ${result.status}`)
