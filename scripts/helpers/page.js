@@ -160,6 +160,114 @@ hexo.extend.helper.register('cloudTags', function (options = {}) {
   }).join('')
 })
 
+hexo.extend.helper.register('renderCategories', function (categories, options = {}) {
+  if (!categories || (!Array.isArray(categories) && typeof categories.toArray !== 'function')) {
+    options = categories || {}
+    categories = this.site?.categories
+  }
+
+  const list = typeof categories?.toArray === 'function' ? categories.toArray() : Array.from(categories || [])
+  if (!list.length) return ''
+
+  const env = this
+  const style = ['card', 'tree', 'classic'].includes(options.style) ? options.style : 'card'
+  const orderby = options.order_by || options.orderby || 'name'
+  const rawOrder = options.order
+  const order = (rawOrder === -1 || rawOrder === '-1' || (typeof rawOrder === 'string' && rawOrder.trim().toLowerCase() === 'desc')) ? -1 : 1
+  const showCount = options.show_count !== false
+  const rawShowPosts = options.show_posts
+  const showPosts = Number.isFinite(Number(rawShowPosts)) ? Math.max(0, Math.floor(Number(rawShowPosts))) : 3
+
+  if (style === 'classic' && typeof env.list_categories === 'function') {
+    return env.list_categories({ orderby, order, show_count: showCount })
+  }
+
+  const byParent = new Map()
+  for (const cat of list) {
+    if (!cat || !cat.length) continue
+    const pid = cat.parent || 'root'
+    if (!byParent.has(pid)) byParent.set(pid, [])
+    byParent.get(pid).push(cat)
+  }
+
+  const sortCats = (a, b) => {
+    const valA = orderby === 'length' ? (a.length || 0) : String(a[orderby] ?? '')
+    const valB = orderby === 'length' ? (b.length || 0) : String(b[orderby] ?? '')
+    if (valA < valB) return -order
+    if (valA > valB) return order
+    return String(a?.name ?? '').localeCompare(String(b?.name ?? ''))
+  }
+  for (const arr of byParent.values()) arr.sort(sortCats)
+
+  const roots = byParent.get('root') || []
+  if (!roots.length) return ''
+
+  const countBadge = len => showCount ? `<span class="cat-count-badge">${len}</span>` : ''
+  const toTimestamp = d => {
+    if (!d) return 0
+    if (typeof d.valueOf === 'function') return Number(d.valueOf()) || 0
+    return Date.parse(d) || 0
+  }
+  const formatPostDate = d => {
+    if (!d) return ''
+    if (typeof env.date === 'function') return escapeHTML(env.date(d, 'YYYY-MM-DD'))
+    const ts = toTimestamp(d)
+    return ts ? new Date(ts).toISOString().slice(0, 10) : ''
+  }
+
+  if (style === 'tree') {
+    const renderTreeBranch = parentId => {
+      const items = byParent.get(parentId) || []
+      if (!items.length) return ''
+      return items.map(cat => {
+        const childrenHtml = renderTreeBranch(cat._id)
+        const linkHtml = `<a class="cat-tree-link" href="${env.url_for(cat.path)}"><span class="cat-tree-name">${escapeHTML(cat.name)}</span>${countBadge(cat.length)}</a>`
+        if (childrenHtml) {
+          return `<li class="cat-tree-item is-branch"><details class="cat-tree-node" open><summary class="cat-tree-summary"><i class="fas fa-chevron-right cat-tree-caret" aria-hidden="true"></i>${linkHtml}</summary><ul class="cat-tree-branch">${childrenHtml}</ul></details></li>`
+        }
+        return `<li class="cat-tree-item is-leaf"><span class="cat-tree-dot" aria-hidden="true"></span>${linkHtml}</li>`
+      }).join('')
+    }
+    return `<ul class="cat-tree-root">${renderTreeBranch('root')}</ul>`
+  }
+
+  // 默认 card 样式：一级分类卡片网格 + 树形子分类 + 可选最新文章预览。
+  const renderCardSubtree = parentId => {
+    const items = byParent.get(parentId) || []
+    if (!items.length) return ''
+    return `<ul class="cat-card-sublist">${items.map(sub => {
+      const nested = renderCardSubtree(sub._id)
+      return `<li class="cat-card-subitem"><a class="cat-card-sublink" href="${env.url_for(sub.path)}"><span class="cat-card-subname">${escapeHTML(sub.name)}</span>${countBadge(sub.length)}</a>${nested}</li>`
+    }).join('')}</ul>`
+  }
+
+  const renderRecentPosts = cat => {
+    if (showPosts <= 0) return ''
+    const rawPosts = typeof cat.posts?.toArray === 'function' ? cat.posts.toArray() : Array.from(cat.posts || [])
+    const visiblePosts = rawPosts
+      .filter(p => p && p.published !== false && p.hidden !== true)
+      .sort((a, b) => {
+        const diff = toTimestamp(b.date) - toTimestamp(a.date)
+        return diff !== 0 ? diff : String(a.title || '').localeCompare(String(b.title || ''))
+      })
+      .slice(0, showPosts)
+    if (!visiblePosts.length) return ''
+    return `<ul class="cat-card-posts">${visiblePosts.map(post => {
+      const dateStr = formatPostDate(post.date)
+      const dateHtml = dateStr ? `<time class="cat-card-post-date">${dateStr}</time>` : ''
+      return `<li class="cat-card-post-item"><a class="cat-card-post-link" href="${env.url_for(post.path)}" title="${escapeHTML(post.title || '')}"><span class="cat-card-post-title">${escapeHTML(post.title || '')}</span>${dateHtml}</a></li>`
+    }).join('')}</ul>`
+  }
+
+  const cardsHtml = roots.map(cat => {
+    const subHtml = renderCardSubtree(cat._id)
+    const postsHtml = renderRecentPosts(cat)
+    return `<section class="cat-card"><div class="cat-card-header"><a class="cat-card-title-link" href="${env.url_for(cat.path)}"><span class="cat-card-icon" aria-hidden="true"><i class="fas fa-folder-open"></i></span><h2 class="cat-card-title">${escapeHTML(cat.name)}</h2></a>${countBadge(cat.length)}</div>${subHtml}${postsHtml}</section>`
+  }).join('')
+
+  return `<div class="cat-card-grid">${cardsHtml}</div>`
+})
+
 hexo.extend.helper.register('urlNoIndex', function (url = null, trailingIndex = false, trailingHtml = false) {
   return prettyUrls(url || this.url, { trailing_index: trailingIndex, trailing_html: trailingHtml })
 })

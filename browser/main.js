@@ -43,8 +43,11 @@ document.addEventListener('DOMContentLoaded', () => {
       dragonfly.overflowPaddingR.add()
       dragonfly.animateIn(document.getElementById('menu-mask'), 'to_show 0.5s')
       const sidebarMenus = document.getElementById('sidebar-menus')
-      sidebarMenus?.classList.add('open')
-      sidebarMenus?.setAttribute('aria-hidden', 'false')
+      if (sidebarMenus) {
+        sidebarMenus.inert = false
+        sidebarMenus.classList.add('open')
+        sidebarMenus.setAttribute('aria-hidden', 'false')
+      }
       syncToggleMenuExpanded(true)
       mobileSidebarOpen = true
     },
@@ -52,8 +55,11 @@ document.addEventListener('DOMContentLoaded', () => {
       dragonfly.overflowPaddingR.remove()
       dragonfly.animateOut(document.getElementById('menu-mask'), 'to_hide 0.5s')
       const sidebarMenus = document.getElementById('sidebar-menus')
-      sidebarMenus?.classList.remove('open')
-      sidebarMenus?.setAttribute('aria-hidden', 'true')
+      if (sidebarMenus) {
+        sidebarMenus.classList.remove('open')
+        sidebarMenus.setAttribute('aria-hidden', 'true')
+        sidebarMenus.inert = true
+      }
       syncToggleMenuExpanded(false)
       mobileSidebarOpen = false
       if (restoreFocus) document.querySelector('#toggle-menu button')?.focus()

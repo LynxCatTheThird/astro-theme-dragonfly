@@ -89,6 +89,8 @@ import { ICON_SEARCH } from './shared/ui-icons.js'
       btn = document.createElement('button')
       btn.type = 'button'
       btn.className = 'mermaid-open-btn'
+      btn.title = 'Open diagram in new tab'
+      btn.setAttribute('aria-label', 'Open diagram in new tab')
       wrap.appendChild(btn)
     }
 

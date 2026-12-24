@@ -37,6 +37,8 @@ html[data-vt-mode='ripple']::view-transition-new(root) { z-index: 9999; }
   --tab-button-hover-bg: #383838;
   --tab-button-active-bg: #121212;
   --card-bg: #121212;
+  --card-meta: rgba(255, 255, 255, 0.62);
+  --code-foreground: #ff8598;
   --sidebar-bg: #121212;
   --sidebar-menu-bg: #1f1f1f;
   --btn-hover-color: #787878;

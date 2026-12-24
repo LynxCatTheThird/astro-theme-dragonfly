@@ -81,6 +81,15 @@ const renderMermaidBlock = async ({ source, blockConfig = {}, mermaidConfig = {}
 
   let html = renderCache.get(hash)
   if (!html) {
+    const ensureSvgLabel = svg => {
+      if (typeof svg !== 'string') return ''
+      return svg.replace(/<svg\b([^>]*)>/, (tag, attrs) => {
+        if (/\baria-label(?:ledby)?=/i.test(attrs)) return tag
+        const desc = attrs.match(/\baria-roledescription="([^"]+)"/i)?.[1]
+        const label = desc ? `Mermaid ${desc} diagram` : 'Mermaid diagram'
+        return `<svg${attrs} aria-label="${label}">`
+      })
+    }
     const mermaid = await getMermaidInstance()
     if (dualTheme) {
       const lightConfig = { ...baseOptions, ...blockConfig, theme: lightTheme }
@@ -89,7 +98,7 @@ const renderMermaidBlock = async ({ source, blockConfig = {}, mermaidConfig = {}
         mermaid.render(`${baseId}-l`, trimmed, { config: lightConfig }),
         mermaid.render(`${baseId}-d`, trimmed, { config: darkConfig })
       ])
-      html = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg mermaid-svg-light">${lightResult.svg}</div><div class="mermaid-svg mermaid-svg-dark">${darkResult.svg}</div></div>`
+      html = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg mermaid-svg-light">${ensureSvgLabel(lightResult.svg)}</div><div class="mermaid-svg mermaid-svg-dark">${ensureSvgLabel(darkResult.svg)}</div></div>`
     } else {
       const singleConfig = {
         ...baseOptions,
@@ -97,7 +106,7 @@ const renderMermaidBlock = async ({ source, blockConfig = {}, mermaidConfig = {}
         ...(blockConfig.theme ? {} : { theme: lightTheme })
       }
       const result = await mermaid.render(baseId, trimmed, { config: singleConfig })
-      html = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg">${result.svg}</div></div>`
+      html = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg">${ensureSvgLabel(result.svg)}</div></div>`
     }
     setCache(hash, html)
   }

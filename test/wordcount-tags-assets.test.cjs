@@ -353,3 +353,58 @@ test('默认封面确定性分配、404 操作引导、Popover 打赏弹窗与�
     assert.equal(typeof pug.compileFile(path.resolve(__dirname, '../layout', tpl)), 'function', `${tpl} compile`)
   }
 })
+
+test('renderCategories 支持 card / tree / classic 三种样式、排序与文章预览，并覆盖无障碍回归', () => {
+  const helpers = loadHelpers()
+  const cats = [
+    {
+      _id: 'c1',
+      name: '技术',
+      path: 'categories/tech/',
+      length: 5,
+      posts: [
+        { title: '旧文章', path: 'article/old/', date: new Date('2025-01-01T00:00:00Z') },
+        { title: '新文章', path: 'article/new/', date: new Date('2026-06-01T00:00:00Z') },
+        { title: '隐藏文章', path: 'article/hidden/', date: new Date('2026-09-01T00:00:00Z'), hidden: true }
+      ]
+    },
+    { _id: 'c1a', parent: 'c1', name: '前端', path: 'categories/tech/fe/', length: 3, posts: [] },
+    { _id: 'c2', name: '随感', path: 'categories/notes/', length: 2, posts: [] }
+  ]
+  const ctx = {
+    site: { categories: cats },
+    url_for: p => `/${p}`,
+    date: d => new Date(d).toISOString().slice(0, 10),
+    list_categories: opts => `<ul class="category-list" data-orderby="${opts.orderby}" data-order="${opts.order}"></ul>`
+  }
+
+  // card 样式：卡片网格 + 子分类树 + 最新文章预览（跳过 hidden）
+  const cardHtml = helpers.renderCategories.call(ctx, cats, { style: 'card', order_by: 'length', order: -1, show_posts: 2 })
+  assert.ok(cardHtml.includes('class="cat-card-grid"'))
+  assert.ok(cardHtml.includes('class="cat-card-sublist"'))
+  assert.ok(cardHtml.includes('新文章'))
+  assert.ok(!cardHtml.includes('隐藏文章'))
+  assert.ok(cardHtml.indexOf('技术') < cardHtml.indexOf('随感'))
+  assert.ok(cardHtml.indexOf('新文章') < cardHtml.indexOf('旧文章'))
+
+  // show_posts: 0 时隐藏文章预览
+  const noPostsHtml = helpers.renderCategories.call(ctx, cats, { style: 'card', show_posts: 0 })
+  assert.ok(!noPostsHtml.includes('cat-card-posts'))
+
+  // tree 样式：原生 <details> 折叠树
+  const treeHtml = helpers.renderCategories.call(ctx, cats, { style: 'tree' })
+  assert.ok(treeHtml.includes('<details class="cat-tree-node" open>'))
+  assert.ok(treeHtml.includes('class="cat-tree-branch"'))
+  assert.ok(treeHtml.includes('class="cat-tree-item is-leaf"'))
+
+  // classic 样式：回退到 Hexo list_categories
+  const classicHtml = helpers.renderCategories.call(ctx, cats, { style: 'classic', order_by: 'name', order: 1 })
+  assert.ok(classicHtml.includes('class="category-list"'))
+  assert.ok(classicHtml.includes('data-orderby="name"'))
+
+  // 无障碍回归：侧栏初始 inert 阻止离屏聚焦；分页箭头含 sr-only 可访问文案
+  const sidebarSrc = fs.readFileSync(path.resolve(__dirname, '../layout/includes/sidebar.pug'), 'utf8')
+  assert.ok(sidebarSrc.includes('aria-hidden="true" inert'))
+  const paginationSrc = fs.readFileSync(path.resolve(__dirname, '../layout/includes/pagination.pug'), 'utf8')
+  assert.ok(paginationSrc.includes('class="sr-only"'))
+})

@@ -171,7 +171,7 @@ const HIGHLIGHT_THEMES = {
   light: {
     bg: '#f6f8fa', selection: '#80cbc440', fg: '#90a4ae',
     macBorder: 'rgba(144, 164, 174, .4)', gutterColor: 'rgba(144, 164, 174, .5)', gutterBg: '#f6f8fa',
-    toolsColor: '#90a4ae', toolsBg: '#e6ebf1', scrollbar: '#dce4eb',
+    toolsColor: '#546e7a', toolsBg: '#e6ebf1', scrollbar: '#dce4eb',
     tokens: {
       comment: 'rgba(149, 165, 166, .8)', red: '#e53935', orange: '#f76d47', yellow: '#ffb62c',
       green: '#91b859', aqua: '#39adb5', blue: '#6182b8', purple: '#7c4dff',
@@ -227,10 +227,10 @@ function resolveStyleTokens ({ hexoConfig = {}, themeConfig = {} } = {}) {
   const selectionColor = pickColor('text_selection', '#00c4b6')
   const linkColor = pickColor('link_color', '#49b1f5')
   const hrColor = pickColor('hr_color', '#49b1f5')
-  const codeFg = pickColor('code_foreground', '#f47466')
+  const codeFg = pickColor('code_foreground', '#c7254e')
   const codeBg = pickColor('code_background', 'rgba(27, 31, 35, .05)')
   const tocColor = pickColor('toc_color', '#00c4b6')
-  const metaColor = pickColor('meta_color', '#858585')
+  const metaColor = pickColor('meta_color', '#666666')
   const buttonHoverColor = pickColor('button_hover', '#ff7242')
   const scrollbarColor = pickColor('scrollbar_color', themeColor)
   const blockquoteBorder = pickColor('blockquote_padding_color', '#49b1f5')

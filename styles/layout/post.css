@@ -196,11 +196,14 @@
     min-height: 1.6em;
     padding: 0.1em 0.5em;
     border-radius: 3px;
-    background-color: var(--post-notice-border);
+    background-color: var(--post-notice-color);
     color: #fff;
     font-weight: 700;
     font-size: 0.85em;
     line-height: 1.4;
+  }
+  [data-theme='dark'] & .post-notice-badge {
+    background-color: var(--post-notice-border);
   }
   & .post-notice-body {
     display: flex;

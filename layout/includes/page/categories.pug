@@ -1,6 +1,11 @@
 //- SPDX-License-Identifier: Apache-2.0
 //- Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
-- const catOrderBy = page.order_by || page.orderby || (theme.aside && theme.aside.card_categories && theme.aside.card_categories.order_by) || 'name'
-- const rawCatOrder = page.order !== undefined ? page.order : (theme.aside && theme.aside.card_categories && theme.aside.card_categories.order)
+- const catPageCfg = (theme.home && theme.home.categories_page) || {}
+- const rawCatStyle = page.style || catPageCfg.style || 'card'
+- const catStyle = ['card', 'tree', 'classic'].includes(rawCatStyle) ? rawCatStyle : 'card'
+- const catOrderBy = page.order_by || page.orderby || catPageCfg.order_by || 'name'
+- const rawCatOrder = page.order !== undefined ? page.order : (catPageCfg.order !== undefined ? catPageCfg.order : 1)
 - const catOrder = (rawCatOrder === -1 || rawCatOrder === '-1' || (typeof rawCatOrder === 'string' && rawCatOrder.trim().toLowerCase() === 'desc')) ? -1 : 1
-.category-lists!= list_categories({ orderby: catOrderBy, order: catOrder })
+- const catShowCount = page.show_count !== undefined ? Boolean(page.show_count) : catPageCfg.show_count !== false
+- const catShowPosts = page.show_posts !== undefined ? page.show_posts : (catPageCfg.show_posts !== undefined ? catPageCfg.show_posts : 3)
+.category-lists(class=`cat-style-${catStyle}`)!= renderCategories(site.categories, { style: catStyle, order_by: catOrderBy, order: catOrder, show_count: catShowCount, show_posts: catShowPosts })

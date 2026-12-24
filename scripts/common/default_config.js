@@ -47,9 +47,9 @@ module.exports = {
     button_hover: '#ff7242',
     text_selection: '#00c4b6',
     link_color: '#99a9bf',
-    meta_color: '#858585',
+    meta_color: '#666666',
     hr_color: '#a4d8fa',
-    code_foreground: '#f47466',
+    code_foreground: '#c7254e',
     code_background: 'rgba(27, 31, 35, .05)',
     toc_color: '#00c4b6',
     blockquote_padding_color: '#49b1f5',
@@ -129,6 +129,13 @@ module.exports = {
       order_by: 'length',
       order: -1,
       show_count: true
+    },
+    categories_page: {
+      style: 'card',
+      order_by: 'name',
+      order: 1,
+      show_count: true,
+      show_posts: 3
     }
   },
   aside: {

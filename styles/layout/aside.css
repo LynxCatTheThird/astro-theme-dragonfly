@@ -79,6 +79,7 @@
   & .card-tag-cloud a {
     display: inline-block;
     padding: 0 4px;
+    color: var(--card-meta);
     line-height: 1.8;
     &:hover { color: var(--theme-color) !important; }
   }

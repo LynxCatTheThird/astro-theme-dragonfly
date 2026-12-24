@@ -5,7 +5,7 @@
 if theme.menu || langItems.length > 1
   #sidebar
     #menu-mask(aria-hidden="true")
-    #sidebar-menus(role="navigation" aria-label="Mobile menu" aria-hidden="true")
+    #sidebar-menus(role="navigation" aria-label="Mobile menu" aria-hidden="true" inert)
       .avatar-img.text-center
         img(src=url_for(theme.avatar.img) width="110" height="110" loading="lazy" decoding="async" onerror=`this.onerror=null;this.src='${url_for(theme.media.error_img.flink)}'` alt="avatar")
       .site-data.text-center
