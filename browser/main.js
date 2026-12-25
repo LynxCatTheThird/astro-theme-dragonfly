@@ -495,16 +495,22 @@ document.addEventListener('DOMContentLoaded', () => {
     })
 
     // 搜索模块默认按需延迟加载：仅在用户悬停/聚焦/点击搜索按钮或按 Ctrl+K / `/` 时再拉取搜索脚本。
+    const importRuntimeModule = (name, src) => {
+      const loader = window.__dfModuleLoaders?.[name]
+      if (typeof loader === 'function') return loader()
+      return src ? import(/* @vite-ignore */ src) : Promise.resolve()
+    }
+
     const findSearchScript = () => document.querySelector('script[data-dragonfly-module="minisearch"], script[data-dragonfly-module="fuse"], script[data-dragonfly-module="pagefind"]')
     let searchModulePromise = null
     const ensureSearchModule = () => {
       if (typeof window.__dfSearchOpen === 'function') return Promise.resolve()
       if (searchModulePromise) return searchModulePromise
       const script = findSearchScript()
-      if (!script?.dataset?.src) return Promise.resolve()
-      const name = script.dataset.dragonflyModule
+      const name = script?.dataset?.dragonflyModule
+      if (!name || (!script?.dataset?.src && !window.__dfModuleLoaders?.[name])) return Promise.resolve()
       loadedModules.add(name)
-      searchModulePromise = import(script.dataset.src).catch(error => {
+      searchModulePromise = importRuntimeModule(name, script.dataset.src).catch(error => {
         loadedModules.delete(name)
         searchModulePromise = null
         console.error('[module]', error)
@@ -574,7 +580,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const check = optionalModuleMatches[name]
       if (loadedModules.has(name) || (check && !check())) return
       loadedModules.add(name)
-      import(script.dataset.src).catch(error => {
+      const loader = window.__dfModuleLoaders?.[name]
+      const promise = typeof loader === 'function' ? loader() : import(/* @vite-ignore */ script.dataset.src)
+      promise.catch(error => {
         loadedModules.delete(name)
         console.error('[module]', error)
       })

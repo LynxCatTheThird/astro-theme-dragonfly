@@ -4,7 +4,13 @@
 
 const { createHash } = require('node:crypto')
 const { pathToFileURL } = require('node:url')
-const { unescapeHTML } = require('hexo-util')
+
+const unescapeHTML = str => String(str)
+  .replace(/&quot;/g, '"')
+  .replace(/&#0*39;|&#x0*27;/gi, '\'')
+  .replace(/&lt;/g, '<')
+  .replace(/&gt;/g, '>')
+  .replace(/&amp;/g, '&')
 
 const MAX_CACHE_SIZE = 500
 const renderCache = new Map()

@@ -1,0 +1,17 @@
+---
+interface Props {
+  name: string
+  desc?: string
+  href: string
+  img: string
+}
+const { name, desc = '', href, img } = Astro.props
+---
+<figure class="gallery-group">
+  <img class="gallery-group-img no-lightbox" src={img} alt={name} loading="lazy" decoding="async" />
+  <figcaption>
+    <div class="gallery-group-name">{name}</div>
+    <p>{desc}</p>
+    <a href={href} target="_blank" rel="noopener external nofollow noreferrer"></a>
+  </figcaption>
+</figure>

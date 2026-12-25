@@ -1,0 +1,16 @@
+---
+interface Props {
+  title?: string
+  color?: string
+}
+const { title = '', color = '' } = Astro.props
+const cls = ['timeline', color].filter(Boolean).join(' ')
+---
+<div class={cls}>
+  {title && (
+    <div class="timeline-item headline">
+      <div class="timeline-item-title"><div class="item-circle"><p>{title}</p></div></div>
+    </div>
+  )}
+  <slot />
+</div>

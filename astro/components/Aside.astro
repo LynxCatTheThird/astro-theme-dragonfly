@@ -1,0 +1,300 @@
+---
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import { getLocaleData, formatDate } from '@dragonfly/core/content.mjs'
+
+interface Props {
+  lang: string
+  pageType: 'home' | 'post' | 'page' | 'archive' | 'category' | 'tag' | '404'
+  doc?: any
+  tocHtml?: string
+}
+
+const { lang, pageType, doc = null, tocHtml = '' } = Astro.props
+const { site, theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+const localeData = await getLocaleData(lang)
+
+const showToc = Boolean(tocHtml) && !doc?.encrypted
+const tocStyleSimple = Boolean(theme.toc?.style_simple)
+const simplePostToc = pageType === 'post' && showToc && tocStyleSimple
+
+const seriesItems = doc?.series ? (localeData.seriesMap.get(doc.series) || []) : []
+const recentLimit = theme.aside?.card_recent_post?.limit === 0
+  ? localeData.homeDocs.length
+  : (theme.aside?.card_recent_post?.limit || 5)
+const recentPosts = localeData.homeDocs.slice(0, recentLimit)
+const topTags = localeData.tags.slice(0, theme.aside?.card_tags?.limit || 40)
+const topArchives = localeData.archiveMonths.slice(0, theme.aside?.card_archives?.limit || 8)
+
+const socialEntries = Object.entries(theme.social || {}).map(([icon, rawVal]) => {
+  const parts = String(rawVal || '').split('||').map(s => s.trim())
+  return {
+    icon,
+    href: parts[0] || '#',
+    title: parts[1] || '',
+    color: (parts[2] || '').replace(/^['"]|['"]$/g, '')
+  }
+})
+const rssHref = lang === 'en' ? '/en/rss2.xml' : '/rss2.xml'
+
+// 侧栏嵌套分类列表（与 dev:aside_categories.js 完全一致）
+const catCfg = theme.aside?.card_categories || {}
+const catLimit = catCfg.limit === 0 ? localeData.categories.length : (catCfg.limit || 8)
+const catExpand = catCfg.expand !== 'none'
+const catExpandDefault = catExpand && catCfg.expand === true ? ' expand' : ''
+const escapeHtml = (s: string) => String(s ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+function buildAsideCatHtml (roots: any[], limit: number) {
+  let remaining = limit
+  const renderLevel = (nodes: any[]): string => {
+    let out = ''
+    for (const node of nodes) {
+      if (remaining <= 0) break
+      remaining -= 1
+      const childHtml = node.children?.length ? renderLevel(node.children) : ''
+      const hasExpandable = catExpand && Boolean(childHtml)
+      out += `<li class="card-category-list-item${hasExpandable ? ' parent' : ''}">`
+      out += `<a class="card-category-list-link${hasExpandable ? catExpandDefault : ''}" href="${node.url}">`
+      out += `<span class="card-category-list-name">${escapeHtml(node.name)}</span>`
+      out += `<span class="card-category-list-count">${node.posts.length}</span>`
+      if (hasExpandable) out += '<i class="fas fa-caret-left"></i>'
+      out += '</a>'
+      if (childHtml) out += `<ul class="card-category-list child">${childHtml}</ul>`
+      out += '</li>'
+    }
+    return out
+  }
+  return renderLevel(roots)
+}
+const asideCatHtml = buildAsideCatHtml(localeData.catRoots, catLimit)
+const hasMoreCats = localeData.categories.length > catLimit
+
+// 侧栏标签云尺寸与协调色板
+const CURATED_TAG_COLORS = [
+  '#4a89dc', '#3b9c9c', '#5b8c5a', '#7c69ef', '#d97757',
+  '#3e7cb1', '#c96480', '#4f9d69', '#8c6bb1', '#b87d3b',
+  '#2f8f9d', '#6b7fd7', '#b56576', '#5a8f7b', '#8d6e63'
+]
+const hashStr = (str: string) => {
+  let h = 0x811c9dc5
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+const tagSizes = [...new Set(topTags.map((tItem: any) => tItem.posts.length))].sort((a: number, b: number) => a - b)
+const tagSizeMap = new Map(tagSizes.map((s, i) => [s, i]))
+const tagSizeSpan = Math.max(0, tagSizes.length - 1)
+const tagColorful = Boolean(theme.aside?.card_tags?.color)
+const runtimeDate = theme.aside?.card_webinfo?.runtime_date
+---
+<div class="aside-content" id="aside-content">
+  {!simplePostToc && theme.aside?.card_author?.enable !== false && (
+    <div class="card-widget card-info text-center">
+      <div class="avatar-img">
+        <img src={theme.avatar?.img} width="110" height="110" decoding="async" alt="avatar" />
+      </div>
+      <div class="author-info-name">{site.author}</div>
+      <div class="author-info-description" set:html={theme.aside?.card_author?.description || site.description} />
+      <div class="site-data">
+        <a href={urlFor('/archives/', lang)}>
+          <div class="headline">{t('aside.articles')}</div>
+          <div class="length-num">{localeData.docs.length}</div>
+        </a>
+        <a href={urlFor('/tags/', lang)}>
+          <div class="headline">{t('aside.tags')}</div>
+          <div class="length-num">{localeData.tags.length}</div>
+        </a>
+        <a href={urlFor('/categories/', lang)}>
+          <div class="headline">{t('aside.categories')}</div>
+          <div class="length-num">{localeData.categories.length}</div>
+        </a>
+      </div>
+      {theme.aside?.card_author?.button?.enable && (
+        <a id="card-info-btn" target="_blank" rel="noopener external nofollow noreferrer" href={theme.aside.card_author.button.link}>
+          <i class={theme.aside.card_author.button.icon}></i>
+          <span>{theme.aside.card_author.button.text}</span>
+        </a>
+      )}
+      {socialEntries.length > 0 && (
+        <div class="card-info-social-icons">
+          {socialEntries.map(s => (
+            <a
+              class="social-icon"
+              href={s.href === '/rss2.xml' ? rssHref : s.href}
+              target="_blank"
+              title={s.title}
+              rel="external nofollow noreferrer"
+            >
+              <i class={s.icon} style={s.color ? `color: ${s.color};` : undefined}></i>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  )}
+
+  {!simplePostToc && theme.aside?.card_announcement?.enable && theme.aside?.card_announcement?.content && (
+    <div class="card-widget card-announcement">
+      <div class="item-headline">
+        <i class="fas fa-bullhorn fa-shake"></i>
+        <span>{t('aside.card_announcement')}</span>
+      </div>
+      <div class="announcement_content" set:html={theme.aside.card_announcement.content} />
+    </div>
+  )}
+
+  <div class="sticky_layout">
+    {showToc && (
+      <div class="card-widget" id="card-toc">
+        <div class="item-headline">
+          <i class="fas fa-stream"></i>
+          <span>{t('aside.card_toc')}</span>
+          <span class="toc-percentage"></span>
+        </div>
+        <div class={`toc-content${theme.toc?.expand ? ' is-expand' : ''}`} set:html={tocHtml} />
+      </div>
+    )}
+
+    {pageType === 'post' && doc?.encrypted && (
+      <div class="card-widget" id="card-toc" style="display:none;">
+        <div class="item-headline">
+          <i class="fas fa-stream"></i>
+          <span>{t('aside.card_toc')}</span>
+          <span class="toc-percentage"></span>
+        </div>
+        <div class={`toc-content toc-div-class${theme.toc?.expand ? ' is-expand' : ''}`} style="display:none;"></div>
+      </div>
+    )}
+
+    {!simplePostToc && pageType === 'post' && theme.aside?.card_post_series?.enable && seriesItems.length > 0 && (
+      <div class="card-widget card-post-series">
+        <div class="item-headline">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>{theme.aside.card_post_series.series_title ? doc.series : t('aside.card_post_series')}</span>
+        </div>
+        <div class="aside-list">
+          {seriesItems.map((item: any) => (
+            <div class="aside-list-item no-cover">
+              <div class="content">
+                <a class="title" href={item.url} title={item.title}>{item.title}</a>
+                <time datetime={item.date.toISOString()} title={`${t('post.created')} ${formatDate(item.date)}`}>{formatDate(item.date)}</time>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {!simplePostToc && theme.aside?.card_recent_post?.enable && recentPosts.length > 0 && (
+      <div class="card-widget card-recent-post">
+        <div class="item-headline">
+          <i class="fas fa-history"></i>
+          <span>{t('aside.card_recent_post')}</span>
+        </div>
+        <div class="aside-list">
+          {recentPosts.map((item: any) => (
+            <div class="aside-list-item no-cover">
+              <div class="content">
+                <a class="title" href={item.url} title={item.title}>{item.title}</a>
+                <time datetime={item.date.toISOString()} title={`${t('post.created')} ${formatDate(item.date)}`}>{formatDate(item.date)}</time>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {pageType !== 'post' && theme.aside?.card_categories?.enable && localeData.catRoots.length > 0 && (
+      <div class="card-widget card-categories">
+        <div class="item-headline">
+          <i class="fas fa-folder-open"></i>
+          <span>{t('aside.card_categories')}</span>
+          {hasMoreCats && (
+            <a class="card-more-btn" href={urlFor('/categories/', lang)} title={t('aside.more_button')}>
+              <i class="fas fa-angle-right"></i>
+            </a>
+          )}
+        </div>
+        <ul class={`card-category-list${catExpand && asideCatHtml ? ' expandBtn' : ''}`} id="aside-cat-list" set:html={asideCatHtml} />
+      </div>
+    )}
+
+    {pageType !== 'post' && theme.aside?.card_tags?.enable && topTags.length > 0 && (
+      <div class="card-widget card-tags">
+        <div class="item-headline">
+          <i class="fas fa-tags"></i>
+          <span>{t('aside.card_tags')}</span>
+        </div>
+        <div class="card-tag-cloud">
+          {topTags.map((tag: any) => {
+            const ratio = tagSizeSpan ? (tagSizeMap.get(tag.posts.length) || 0) / tagSizeSpan : 0
+            const size = (1.1 + 0.35 * ratio).toFixed(2)
+            const colorStyle = tagColorful ? ` color: ${CURATED_TAG_COLORS[hashStr(tag.name) % CURATED_TAG_COLORS.length]};` : ''
+            return <a href={tag.url} style={`font-size: ${size}em;${colorStyle}`}>{tag.name}</a>
+          })}
+        </div>
+      </div>
+    )}
+
+    {pageType !== 'post' && theme.aside?.card_archives?.enable && topArchives.length > 0 && (
+      <div class="card-widget card-archives">
+        <div class="item-headline">
+          <i class="fas fa-archive"></i>
+          <span>{t('aside.card_archives')}</span>
+        </div>
+        <ul class="card-archive-list">
+          {topArchives.map((item: any) => (
+            <li class="card-archive-list-item">
+              <a class="card-archive-list-link" href={item.url}>
+                <span class="card-archive-list-date">{item.label}</span>
+                <span class="card-archive-list-count">{item.posts.length}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    {pageType !== 'post' && theme.aside?.card_webinfo?.enable && (
+      <div class="card-widget card-webinfo">
+        <div class="item-headline">
+          <i class="fas fa-chart-line"></i>
+          <span>{t('aside.card_webinfo.headline')}</span>
+        </div>
+        <div class="webinfo">
+          {theme.aside.card_webinfo.post_count && (
+            <div class="webinfo-item">
+              <div class="item-name">{t('aside.card_webinfo.article_name')} :</div>
+              <div class="item-count">{localeData.docs.length}</div>
+            </div>
+          )}
+          {runtimeDate && (
+            <div class="webinfo-item">
+              <div class="item-name">{t('aside.card_webinfo.runtime.name')} :</div>
+              <div class="item-count" id="runtimeshow" data-publishDate={new Date(runtimeDate).toISOString()}>
+                <span class="df-spinner df-spinner-sm" aria-hidden="true"></span>
+              </div>
+            </div>
+          )}
+          {theme.post?.wordcount?.total_wordcount && (
+            <div class="webinfo-item">
+              <div class="item-name">{t('aside.card_webinfo.site_wordcount')} :</div>
+              <div class="item-count">{localeData.totalWordsText}</div>
+            </div>
+          )}
+          {theme.aside.card_webinfo.last_push_date && (
+            <div class="webinfo-item">
+              <div class="item-name">{t('aside.card_webinfo.last_push_date.name')} :</div>
+              <div class="item-count" id="last-push-date" data-lastPushDate={new Date().toISOString()}>
+                {formatDate(new Date())}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
+</div>

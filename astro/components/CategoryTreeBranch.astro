@@ -1,0 +1,92 @@
+---
+import { formatDate } from '@dragonfly/core/content.mjs'
+import CategoryTreeBranch from './CategoryTreeBranch.astro'
+
+interface Props {
+  nodes: any[]
+  showCount?: boolean
+  showPosts?: boolean
+  maxDepth?: number
+  expandDepth?: 'all' | number
+  level?: number
+}
+const {
+  nodes = [],
+  showCount = true,
+  showPosts = true,
+  maxDepth = 0,
+  expandDepth = 'all',
+  level = 1
+} = Astro.props
+
+const getCollapsibleHeight = (node: any, lvl: number): number => {
+  const canDescend = maxDepth === 0 || lvl < maxDepth
+  const kids = canDescend ? (node.children || []) : []
+  const hasDirectPosts = showPosts && (node.directPosts?.length > 0)
+  if (!kids.length && !hasDirectPosts) return 0
+  let maxSub = 0
+  for (const k of kids) {
+    const h = getCollapsibleHeight(k, lvl + 1)
+    if (h > maxSub) maxSub = h
+  }
+  return maxSub + 1
+}
+
+const shouldOpen = (lvl: number, height: number) => {
+  if (expandDepth === 'all') return true
+  if (expandDepth === 0) return false
+  if (expandDepth > 0) return lvl <= expandDepth
+  return height > -expandDepth
+}
+---
+{nodes.map(node => {
+  const canDescend = maxDepth === 0 || level < maxDepth
+  const visibleChildren = canDescend ? (node.children || []) : []
+  const visiblePosts = showPosts ? (node.directPosts || []) : []
+  const hasChildren = visibleChildren.length > 0 || visiblePosts.length > 0
+  const height = hasChildren ? getCollapsibleHeight(node, level) : 0
+  const isOpen = hasChildren && shouldOpen(level, height)
+
+  return hasChildren ? (
+    <li class="cat-tree-item is-branch">
+      <details class="cat-tree-node" open={isOpen ? true : undefined}>
+        <summary class="cat-tree-summary">
+          <i class="fas fa-chevron-right cat-tree-caret" aria-hidden="true"></i>
+          <a class="cat-tree-link" href={node.url}>
+            <span class="cat-tree-name">{node.name}</span>
+            {showCount && <span class="cat-count-badge">{node.posts.length}</span>}
+          </a>
+        </summary>
+        <ul class="cat-tree-branch">
+          {visibleChildren.length > 0 && (
+            <CategoryTreeBranch
+              nodes={visibleChildren}
+              showCount={showCount}
+              showPosts={showPosts}
+              maxDepth={maxDepth}
+              expandDepth={expandDepth}
+              level={level + 1}
+            />
+          )}
+          {visiblePosts.map((post: any) => (
+            <li class="cat-tree-item is-post">
+              <a class="cat-tree-post-link" href={post.url} title={post.title}>
+                <i class="far fa-file-lines cat-tree-post-icon" aria-hidden="true"></i>
+                <span class="cat-tree-post-title">{post.title}</span>
+                <time class="cat-tree-post-date">{formatDate(post.date)}</time>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  ) : (
+    <li class="cat-tree-item is-leaf">
+      <span class="cat-tree-dot" aria-hidden="true"></span>
+      <a class="cat-tree-link" href={node.url}>
+        <span class="cat-tree-name">{node.name}</span>
+        {showCount && <span class="cat-count-badge">{node.posts.length}</span>}
+      </a>
+    </li>
+  )
+})}

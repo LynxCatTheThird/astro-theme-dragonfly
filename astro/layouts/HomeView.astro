@@ -1,0 +1,142 @@
+---
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import { formatDate } from '@dragonfly/core/content.mjs'
+import BaseLayout from './BaseLayout.astro'
+
+interface Props {
+  lang: string
+  docs: any[]
+  currentPage: number
+  totalPages: number
+  basePath: string
+}
+
+const { lang, docs, currentPage, totalPages, basePath } = Astro.props
+const { site, theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+
+const pageUrl = (n: number) => n <= 1 ? basePath : `${basePath}page/${n}/`
+const currentPath = pageUrl(currentPage)
+const indexLayout = theme.home?.layout ?? 3
+const masonryClass = [6, 7].includes(indexLayout) ? ' masonry' : ''
+const dateType = theme.post_meta?.page?.date_type || 'created'
+---
+<BaseLayout lang={lang} pageType="home" title={site.title} currentPath={currentPath}>
+  <div class={`recent-posts nc${masonryClass}`} id="recent-posts">
+    <div class="recent-post-items">
+      {docs.map((post, idx) => {
+        const hasCover = Boolean(post.cover && theme.cover?.index_enable !== false)
+        const leftOrRight = indexLayout === 3
+          ? (idx % 2 === 0 ? 'left' : 'right')
+          : (indexLayout === 2 ? 'right' : '')
+        const isImgCover = typeof post.cover === 'string' && /^(?:https?:|\/|data:)/i.test(post.cover)
+        return (
+          <div class="recent-post-item">
+            {hasCover && (
+              <div class={`post_cover${leftOrRight ? ' ' + leftOrRight : ''}`}>
+                <a href={post.url} title={post.title}>
+                  {isImgCover ? (
+                    <img class="post-bg" src={post.cover} alt={post.title} loading="lazy" decoding="async" />
+                  ) : (
+                    <div class="post-bg" style={`background: ${post.cover}`}></div>
+                  )}
+                </a>
+              </div>
+            )}
+            <div class={`recent-post-info${hasCover ? '' : ' no-cover'}`}>
+              <a class="article-title" href={post.url} title={post.title}>
+                {post.sticky > 0 && <i class="fas fa-thumbtack sticky"></i>}
+                {post.title}
+              </a>
+              <div class="article-meta-wrap">
+                {dateType && (
+                  <span class="post-meta-date">
+                    {dateType === 'both' ? (
+                      <>
+                        <i class="fas fa-calendar-alt"></i>
+                        <span class="article-meta-label">{t('post.created')}</span>
+                        <time class="post-meta-date-created" datetime={post.date.toISOString()} title={`${t('post.created')} ${formatDate(post.date)}`}>
+                          {formatDate(post.date)}
+                        </time>
+                        <span class="article-meta-separator">|</span>
+                        <i class="fas fa-history"></i>
+                        <span class="article-meta-label">{t('post.updated')}</span>
+                        <time class="post-meta-date-updated" datetime={post.updated.toISOString()} title={`${t('post.updated')} ${formatDate(post.updated)}`}>
+                          {formatDate(post.updated)}
+                        </time>
+                      </>
+                    ) : (
+                      <>
+                        <i class={dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'}></i>
+                        <span class="article-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
+                        <time
+                          datetime={(dateType === 'updated' ? post.updated : post.date).toISOString()}
+                          title={`${dateType === 'updated' ? t('post.updated') : t('post.created')} ${formatDate(dateType === 'updated' ? post.updated : post.date)}`}
+                        >
+                          {formatDate(dateType === 'updated' ? post.updated : post.date)}
+                        </time>
+                      </>
+                    )}
+                  </span>
+                )}
+                {theme.post_meta?.page?.categories !== false && post.categories?.length > 0 && (
+                  <span class="article-meta">
+                    <span class="article-meta-separator">|</span>
+                    {post.categories.map((cat: string, ci: number) => (
+                      <>
+                        <i class="fas fa-inbox"></i>
+                        <a class="article-meta__categories" href={urlFor(`/categories/${post.categories.slice(0, ci + 1).join('/')}/`, lang)}>{cat}</a>
+                        {ci < post.categories.length - 1 && <i class="fas fa-angle-right article-meta-link"></i>}
+                      </>
+                    ))}
+                  </span>
+                )}
+                {theme.post_meta?.page?.tags !== false && post.tags?.length > 0 && (
+                  <span class="article-meta tags">
+                    <span class="article-meta-separator">|</span>
+                    {post.tags.map((tag: string, ti: number) => (
+                      <>
+                        <i class="fas fa-tag"></i>
+                        <a class="article-meta__tags" href={urlFor(`/tags/${tag}/`, lang)}>{tag}</a>
+                        {ti < post.tags.length - 1 && <span class="article-meta-link">&#8226;</span>}
+                      </>
+                    ))}
+                  </span>
+                )}
+              </div>
+              {post.encrypted ? (
+                <div class="content">{theme.encrypt?.abstract || t('encrypt.abstract')}</div>
+              ) : (post.excerpt && (
+                <div class="content">{post.excerpt}</div>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+
+    {totalPages > 1 && (
+      <nav id="pagination" aria-label="Pagination">
+        <div class="pagination">
+          {currentPage > 1 && (
+            <a class="extend prev" rel="prev" href={`${pageUrl(currentPage - 1)}#content-inner`}>
+              <i class="fas fa-chevron-left fa-fw" aria-hidden="true"></i>
+              <span class="sr-only">{t('pagination.prev')}</span>
+            </a>
+          )}
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
+            n === currentPage
+              ? <span class="page-number current">{n}</span>
+              : <a class="page-number" href={`${pageUrl(n)}#content-inner`}>{n}</a>
+          ))}
+          {currentPage < totalPages && (
+            <a class="extend next" rel="next" href={`${pageUrl(currentPage + 1)}#content-inner`}>
+              <i class="fas fa-chevron-right fa-fw" aria-hidden="true"></i>
+              <span class="sr-only">{t('pagination.next')}</span>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
+  </div>
+</BaseLayout>

@@ -3,7 +3,13 @@
 'use strict'
 
 const crypto = require('node:crypto')
-const { escapeHTML } = require('hexo-util')
+
+const escapeHTML = str => String(str)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;')
 
 const PROTOCOL_VERSION = 1
 const DEFAULT_ITERATIONS = 600000

@@ -1,6 +1,0 @@
-//- SPDX-License-Identifier: Apache-2.0
-//- Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
-if theme.aside.card_categories.enable
-  if site.categories.length
-    .card-widget.card-categories
-      !=aside_categories({ limit: theme.aside.card_categories.limit === 0 ? 0 : theme.aside.card_categories.limit || 8, expand: theme.aside.card_categories.expand, order_by: theme.aside.card_categories.order_by || 'name', order: theme.aside.card_categories.order !== undefined ? theme.aside.card_categories.order : 1 })

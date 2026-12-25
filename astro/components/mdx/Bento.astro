@@ -1,0 +1,20 @@
+---
+interface Props {
+  gap?: string | number
+  cols?: string | number
+  style?: string
+}
+const { gap = '', cols = '', style: preset = '' } = Astro.props
+const styleParts: string[] = []
+if (cols !== '' && cols !== undefined) {
+  const n = Math.min(12, Math.max(1, Math.trunc(Number(cols) || 12)))
+  styleParts.push(`--df-bento-cols:${n}`)
+}
+if (gap !== '' && gap !== undefined) {
+  const n = Math.min(48, Math.max(4, Math.trunc(Number(gap) || 16)))
+  styleParts.push(`--df-bento-gap:${n}px`)
+}
+const lowerPreset = String(preset || '').trim().toLowerCase()
+const presetCls = ['minimal', 'glass', 'elevated'].includes(lowerPreset) ? ` style-${lowerPreset}` : ''
+---
+<div class={`df-bento${presetCls}`} style={styleParts.length ? styleParts.join(';') : undefined}><slot /></div>

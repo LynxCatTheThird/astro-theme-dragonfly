@@ -1,0 +1,162 @@
+---
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  updated?: string
+  span?: string | number
+  row?: string | number
+  tone?: string
+  layout?: string
+  items?: Array<any>
+}
+const SPAN_ALIASES: Record<string, number> = { full: 12, wide: 8, half: 6, narrow: 4, third: 4, quarter: 3 }
+const parseSpan = (raw: string | number | undefined, fallback = 6) => {
+  if (raw === undefined || raw === null || raw === '') return fallback
+  const lower = String(raw).trim().toLowerCase()
+  if (Object.prototype.hasOwnProperty.call(SPAN_ALIASES, lower)) return SPAN_ALIASES[lower]
+  const n = Number(lower)
+  return Number.isFinite(n) ? Math.min(12, Math.max(1, Math.trunc(n))) : fallback
+}
+
+const { title = '', icon = '', badge = '', updated = '', span = 6, row = 1, tone = '', layout: rawLayout = 'pills', items = [] } = Astro.props
+const layout = ['pills', 'facts', 'now', 'meters'].includes(String(rawLayout).toLowerCase()) ? String(rawLayout).toLowerCase() : 'pills'
+const list = Array.isArray(items) ? items : []
+const hasGroups = layout === 'pills' && list.some(item => item && typeof item === 'object' && Array.isArray(item.items))
+const resolvedBadge = badge || updated || ''
+
+const safeSpan = parseSpan(span, 6)
+const safeRow = Math.min(4, Math.max(1, Math.trunc(Number(row) || 1)))
+const lowerTone = String(tone || '').trim().toLowerCase()
+const toneCls = ['soft', 'accent', 'outline', 'mesh'].includes(lowerTone) ? `tone-${lowerTone}` : ''
+const cls = ['df-bento-card', 'df-about-items', `layout-${layout}`, toneCls].filter(Boolean).join(' ')
+const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--df-span:${safeSpan}`
+
+const normalizePill = (raw: any) => {
+  if (typeof raw === 'string' || typeof raw === 'number') return { label: String(raw), note: '', icon: '', url: '' }
+  if (!raw || typeof raw !== 'object') return null
+  const label = String(raw.name || raw.label || raw.text || '').trim()
+  if (!label) return null
+  return { label, note: raw.note ? String(raw.note) : '', icon: raw.icon || '', url: raw.url || raw.link || '' }
+}
+---
+<section class={cls} style={styleStr} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || resolvedBadge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {icon && <span class="df-bento-icon" aria-hidden="true"><i class={icon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {resolvedBadge && <span class="df-bento-badge">{resolvedBadge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body">
+    {layout === 'pills' && hasGroups && list.map(grp => {
+      const gLabel = grp.group || grp.title || grp.name || ''
+      const gItems = Array.isArray(grp.items) ? grp.items.map(normalizePill).filter(Boolean) : []
+      if (!gItems.length) return null
+      return (
+        <div class="df-about-pills-group">
+          {gLabel && <div class="df-about-group-label">{gLabel}</div>}
+          <div class="df-about-pills">
+            {gItems.map((p: any) => p.url ? (
+              <a class="df-about-pill df-bento-link" href={p.url} target={/^https?:\/\//i.test(p.url) ? '_blank' : undefined} rel={/^https?:\/\//i.test(p.url) ? 'noopener noreferrer' : undefined}>
+                {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+                <span>{p.label}</span>
+                {p.note && <span class="df-pill-note">· {p.note}</span>}
+              </a>
+            ) : (
+              <span class="df-about-pill">
+                {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+                <span>{p.label}</span>
+                {p.note && <span class="df-pill-note">· {p.note}</span>}
+              </span>
+            ))}
+          </div>
+        </div>
+      )
+    })}
+
+    {layout === 'pills' && !hasGroups && (
+      <div class="df-about-pills">
+        {list.map(normalizePill).filter(Boolean).map((p: any) => p.url ? (
+          <a class="df-about-pill df-bento-link" href={p.url} target={/^https?:\/\//i.test(p.url) ? '_blank' : undefined} rel={/^https?:\/\//i.test(p.url) ? 'noopener noreferrer' : undefined}>
+            {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+            <span>{p.label}</span>
+            {p.note && <span class="df-pill-note">· {p.note}</span>}
+          </a>
+        ) : (
+          <span class="df-about-pill">
+            {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+            <span>{p.label}</span>
+            {p.note && <span class="df-pill-note">· {p.note}</span>}
+          </span>
+        ))}
+      </div>
+    )}
+
+    {layout === 'facts' && (
+      <ul class="df-about-facts">
+        {list.filter(item => item && typeof item === 'object').map(item => {
+          const label = item.label || item.name || item.key || ''
+          const val = item.value ?? item.text ?? ''
+          const href = item.url || item.link || ''
+          return (
+            <li class="df-fact-row">
+              <span class="df-fact-label">{item.icon && <i class={item.icon} aria-hidden="true"></i>}{label}</span>
+              <span class="df-fact-value">
+                {href ? <a href={href} target={/^https?:\/\//i.test(href) ? '_blank' : undefined} rel={/^https?:\/\//i.test(href) ? 'noopener noreferrer' : undefined}>{val || href}</a> : val}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    )}
+
+    {layout === 'now' && (
+      <ul class="df-about-now">
+        {list.map(item => {
+          if (typeof item === 'string' || typeof item === 'number') {
+            return <li class="df-now-item"><span class="df-now-text">{String(item)}</span></li>
+          }
+          if (!item || typeof item !== 'object') return null
+          const label = item.label || item.tag || ''
+          const text = item.text || item.value || item.name || ''
+          const href = item.url || item.link || ''
+          return (
+            <li class="df-now-item">
+              {label && <span class="df-now-label">{label}</span>}
+              <span class="df-now-text">
+                {href ? <a href={href} target={/^https?:\/\//i.test(href) ? '_blank' : undefined} rel={/^https?:\/\//i.test(href) ? 'noopener noreferrer' : undefined}>{text}</a> : text}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    )}
+
+    {layout === 'meters' && (
+      <ul class="df-about-meters">
+        {list.filter(item => item && typeof item === 'object').map(item => {
+          const name = item.name || item.label || ''
+          const rawLevel = Number(item.level ?? item.value ?? 0)
+          const pct = Number.isFinite(rawLevel)
+            ? (rawLevel > 0 && rawLevel <= 5 ? Math.round(rawLevel * 20) : Math.min(100, Math.max(0, Math.round(rawLevel))))
+            : 0
+          const meta = item.note ? String(item.note) : `${pct}%`
+          return (
+            <li class="df-meter-item">
+              <div class="df-meter-head">
+                <span class="df-meter-name">{item.icon && <i class={item.icon} aria-hidden="true"></i>}{name}</span>
+                <span class="df-meter-meta">{meta}</span>
+              </div>
+              <div class="df-meter-track" role="progressbar" aria-label={name} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <div class="df-meter-fill" style={`width:${pct}%`}></div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    )}
+  </div>
+</section>

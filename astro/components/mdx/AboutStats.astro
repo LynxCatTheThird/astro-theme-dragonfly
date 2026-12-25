@@ -1,0 +1,85 @@
+---
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  span?: string | number
+  row?: string | number
+  tone?: string
+  items?: string
+  since?: string
+  custom?: Array<{ label: string; value: string | number }>
+}
+const SPAN_ALIASES: Record<string, number> = { full: 12, wide: 8, half: 6, narrow: 4, third: 4, quarter: 3 }
+const parseSpan = (raw: string | number | undefined, fallback = 6) => {
+  if (raw === undefined || raw === null || raw === '') return fallback
+  const lower = String(raw).trim().toLowerCase()
+  if (Object.prototype.hasOwnProperty.call(SPAN_ALIASES, lower)) return SPAN_ALIASES[lower]
+  const n = Number(lower)
+  return Number.isFinite(n) ? Math.min(12, Math.max(1, Math.trunc(n))) : fallback
+}
+
+const {
+  title = '',
+  icon,
+  badge = '',
+  span = 6,
+  row = 1,
+  tone = '',
+  items = 'posts|words|categories|tags|runtime',
+  since = '',
+  custom = []
+} = Astro.props
+
+const isEn = Astro.url.pathname.startsWith('/en/')
+const lang = isEn ? 'en' : 'zh-CN'
+const localeData = await getLocaleData(lang)
+
+const resolvedIcon = icon || (title ? 'fas fa-chart-simple' : '')
+const days = since ? Math.max(0, Math.floor((Date.now() - Date.parse(/^\d{4}$/.test(since.trim()) ? `${since.trim()}-01-01` : since)) / 86400000)) : null
+const wanted = String(items).split(/[|/\s,]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
+
+const cells: Array<{ value: string; label: string }> = []
+for (const key of wanted) {
+  if (key === 'posts') cells.push({ value: String(localeData.docs.length), label: isEn ? 'Posts' : '文章' })
+  else if (key === 'words') cells.push({ value: localeData.totalWordsText, label: isEn ? 'Words' : '总字数' })
+  else if (key === 'categories') cells.push({ value: String(localeData.categories.length), label: isEn ? 'Categories' : '分类' })
+  else if (key === 'tags') cells.push({ value: String(localeData.tags.length), label: isEn ? 'Tags' : '标签' })
+  else if (key === 'runtime' && days !== null && Number.isFinite(days)) {
+    cells.push({ value: `${days}${isEn ? ' d' : ' 天'}`, label: isEn ? 'Online' : '已运行' })
+  }
+}
+for (const c of custom) {
+  if (c?.label && c?.value != null) cells.push({ label: String(c.label), value: String(c.value) })
+}
+
+const safeSpan = parseSpan(span, 6)
+const safeRow = Math.min(4, Math.max(1, Math.trunc(Number(row) || 1)))
+const lowerTone = String(tone || '').trim().toLowerCase()
+const toneCls = ['soft', 'accent', 'outline', 'mesh'].includes(lowerTone) ? `tone-${lowerTone}` : ''
+const cls = ['df-bento-card', 'df-about-stats', toneCls].filter(Boolean).join(' ')
+const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--df-span:${safeSpan}`
+---
+<section class={cls} style={styleStr} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || badge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><i class={resolvedIcon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {badge && <span class="df-bento-badge">{badge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body">
+    <div class="df-about-stats-grid">
+      {cells.map(c => (
+        <div class="df-stat-cell">
+          <span class="df-stat-value">{c.value}</span>
+          <span class="df-stat-label">{c.label}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

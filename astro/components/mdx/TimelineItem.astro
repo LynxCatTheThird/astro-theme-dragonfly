@@ -1,0 +1,10 @@
+---
+interface Props {
+  title: string
+}
+const { title } = Astro.props
+---
+<div class="timeline-item">
+  <div class="timeline-item-title"><div class="item-circle"><p>{title}</p></div></div>
+  <div class="timeline-item-content"><slot /></div>
+</div>

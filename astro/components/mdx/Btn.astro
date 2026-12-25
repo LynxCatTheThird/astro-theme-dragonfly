@@ -1,0 +1,14 @@
+---
+interface Props {
+  href: string
+  text?: string
+  icon?: string
+  class?: string
+}
+const { href, text = '', icon = '', class: extraClass = '' } = Astro.props
+const cls = ['btn-beautify', extraClass].filter(Boolean).join(' ')
+---
+<a class={cls} href={href} title={text} target="_blank" rel="noopener external nofollow noreferrer">
+  {icon && <i class={icon} aria-hidden="true"></i>}
+  {text && <span>{text}</span>}
+</a>

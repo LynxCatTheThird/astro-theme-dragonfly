@@ -1,0 +1,46 @@
+---
+import { getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
+
+interface Props {
+  lang: string
+  isPost?: boolean
+  hasToc?: boolean
+}
+const { lang, isPost = false, hasToc = false } = Astro.props
+const { theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+const spinClass = theme._motion?.micro !== false ? ' fa-spin' : ''
+---
+<div id="rightside">
+  <div id="rightside-config-hide">
+    {isPost && theme.post?.readmode && (
+      <button id="readmode" type="button" title={t('rightside.readmode_title')}>
+        <i class="fas fa-book-open"></i>
+      </button>
+    )}
+    {theme.darkmode?.enable && theme.darkmode?.button && (
+      <button id="darkmode" type="button" title={t('rightside.night_mode_title')}>
+        <i class="fas fa-adjust"></i>
+      </button>
+    )}
+    {theme.aside?.enable && theme.aside?.button && (
+      <button id="hide-aside-btn" type="button" title={t('rightside.aside')}>
+        <i class="fas fa-arrows-alt-h"></i>
+      </button>
+    )}
+  </div>
+  <div id="rightside-config-show">
+    <button id="rightside-config" type="button" title={t('rightside.setting')}>
+      <i class={`fas fa-cog${spinClass}`}></i>
+    </button>
+    {hasToc && (
+      <button class="close" id="mobile-toc-button" type="button" title={t('rightside.toc')}>
+        <i class="fas fa-list-ul"></i>
+      </button>
+    )}
+    <button id="go-up" type="button" title={t('rightside.back_to_top')}>
+      <span class="scroll-percent"></span>
+      <i class="fas fa-arrow-up"></i>
+    </button>
+  </div>
+</div>

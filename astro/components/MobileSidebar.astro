@@ -1,0 +1,122 @@
+---
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+
+interface Props {
+  lang: string
+  switcherLocales: Array<{ code: string; label: string; hreflang: string; href: string; isCurrent: boolean }>
+}
+
+const { lang, switcherLocales = [] } = Astro.props
+const { theme, i18n } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+const localeData = await getLocaleData(lang)
+
+function parseMenuEntry (rawVal: string) {
+  const parts = String(rawVal || '').split('||').map(s => s.trim())
+  return {
+    href: urlFor(parts[0] || '/', lang),
+    icon: parts[1] || ''
+  }
+}
+
+function parseGroupLabel (rawKey: string) {
+  const parts = String(rawKey || '').split('||').map(s => s.trim())
+  return {
+    label: parts[0] || '',
+    icon: parts[1] || ''
+  }
+}
+
+const menuEntries = Object.entries(theme.menu || {})
+const showSwitcher = Boolean(i18n.enable && i18n.switcher && switcherLocales.length > 1)
+---
+<div id="sidebar">
+  <div id="menu-mask"></div>
+  <div id="sidebar-menus">
+    <div class="avatar-img text-center">
+      <img src={theme.avatar?.img} width="110" height="110" alt="avatar" loading="lazy" decoding="async" />
+    </div>
+    <div class="site-data text-center">
+      <a href={urlFor('/archives/', lang)}>
+        <div class="headline">{t('aside.articles')}</div>
+        <div class="length-num">{localeData.docs.length}</div>
+      </a>
+      <a href={urlFor('/tags/', lang)}>
+        <div class="headline">{t('aside.tags')}</div>
+        <div class="length-num">{localeData.tags.length}</div>
+      </a>
+      <a href={urlFor('/categories/', lang)}>
+        <div class="headline">{t('aside.categories')}</div>
+        <div class="length-num">{localeData.categories.length}</div>
+      </a>
+    </div>
+
+    <div class="menus_items">
+      {menuEntries.map(([label, val]) => {
+        if (typeof val === 'object' && val !== null) {
+          const group = parseGroupLabel(label)
+          return (
+            <div class="menus_item">
+              <span class="site-page group" role="button" tabindex="0" aria-expanded="true">
+                {group.icon && <i class={`fa-fw ${group.icon}`}></i>}
+                <span> {group.label}</span>
+                <i class="fas fa-chevron-down"></i>
+              </span>
+              <ul class="menus_item_child">
+                {Object.entries(val as Record<string, string>).map(([subLabel, subVal]) => {
+                  const sub = parseMenuEntry(subVal)
+                  return (
+                    <li>
+                      <a class="site-page child" href={sub.href}>
+                        {sub.icon && <i class={`fa-fw ${sub.icon}`}></i>}
+                        <span> {subLabel}</span>
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )
+        }
+        const item = parseMenuEntry(String(val))
+        return (
+          <div class="menus_item">
+            <a class="site-page" href={item.href}>
+              {item.icon && <i class={`fa-fw ${item.icon}`}></i>}
+              <span> {label}</span>
+            </a>
+          </div>
+        )
+      })}
+    </div>
+
+    {showSwitcher && (
+      <div class="menus_items i18n-switcher-mobile">
+        <div class="menus_item">
+          <span class="site-page group" role="button" tabindex="0" aria-expanded="true" aria-label={t('nav.language')}>
+            <i class="fas fa-globe fa-fw"></i>
+            <span> {t('nav.language')}</span>
+            <i class="fas fa-chevron-down"></i>
+          </span>
+          <ul class="menus_item_child">
+            {switcherLocales.map(loc => (
+              <li class={loc.isCurrent ? 'active' : undefined}>
+                {loc.isCurrent ? (
+                  <span class="site-page child i18n-active" aria-current="page">
+                    <span>{loc.label}</span>
+                    <i class="fas fa-check fa-fw"></i>
+                  </span>
+                ) : (
+                  <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-no-swup>
+                    <span>{loc.label}</span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    )}
+  </div>
+</div>

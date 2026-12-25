@@ -1,0 +1,10 @@
+---
+interface Props {
+  src: string
+  height?: string
+  alt?: string
+}
+const { src, height = '', alt = '' } = Astro.props
+const style = height ? `height:${height};` : undefined
+---
+<img class="inline-img" src={src} alt={alt} style={style} loading="lazy" decoding="async" />

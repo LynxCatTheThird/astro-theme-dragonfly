@@ -1,0 +1,68 @@
+---
+import { render } from 'astro:content'
+import { getContentGraph } from '@dragonfly/core/content.mjs'
+import { getLocaleBundle, urlFor } from '@dragonfly/core/config.mjs'
+import { buildTocHtml } from '@dragonfly/core/toc.mjs'
+import BaseLayout from './BaseLayout.astro'
+
+interface Props {
+  pageDoc: any
+  lang: string
+}
+
+const { pageDoc, lang } = Astro.props
+const { theme } = getLocaleBundle(lang)
+const graph = await getContentGraph()
+const { Content, headings } = await render(pageDoc.entry)
+const tocHtml = pageDoc.type === 'about' ? '' : buildTocHtml(headings, { listNumber: theme.toc?.number !== false })
+const isAbout = pageDoc.type === 'about'
+const isFlink = pageDoc.type === 'link'
+const noCardClass = isAbout && pageDoc.card !== true ? 'nc' : ''
+const showAside = pageDoc.aside !== false
+const flinkErrorImg = urlFor(theme.media?.error_img?.flink || '/img/friend_404.gif')
+---
+<BaseLayout
+  lang={lang}
+  pageType="page"
+  title={pageDoc.title}
+  description={pageDoc.description}
+  currentPath={pageDoc.url}
+  translationKey={pageDoc.translationKey}
+  doc={pageDoc}
+  topImg={pageDoc.top_img}
+  tocHtml={tocHtml}
+  showAside={showAside}
+>
+  <div id="page" class={noCardClass || undefined}>
+    {isFlink ? (
+      <div id="article-container" class="container">
+        <div class="flink">
+          {graph.flinkData.length > 0 && graph.flinkData.map((group: any) => (
+            <>
+              {group.class_name && <h2>{group.class_name}</h2>}
+              {group.class_desc && <div class="flink-desc">{group.class_desc}</div>}
+              <div class="flink-list">
+                {(group.link_list || []).map((item: any) => (
+                  <div class="flink-list-item">
+                    <a href={item.link} title={item.name} target="_blank" rel="noopener external nofollow noreferrer">
+                      <div class="flink-item-icon">
+                        <img class="no-lightbox" src={item.avatar} alt={item.name} loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${flinkErrorImg}'`} />
+                      </div>
+                      <div class="flink-item-name">{item.name}</div>
+                      <div class="flink-item-desc" title={item.descr}>{item.descr}</div>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </>
+          ))}
+          <Content />
+        </div>
+      </div>
+    ) : (
+      <div class={isAbout ? 'container about-page' : 'container'} id="article-container">
+        <Content />
+      </div>
+    )}
+  </div>
+</BaseLayout>

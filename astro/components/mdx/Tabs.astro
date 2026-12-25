@@ -1,0 +1,69 @@
+---
+interface Props {
+  name?: string
+  active?: string | number
+}
+const { name = 'tabs', active = 1 } = Astro.props
+const rawHtml = await Astro.slots.render('default')
+
+// 解析子 <Tab> 渲染出的标记（不依赖属性顺序或空属性是否省略）
+const tabRe = /<section\b([^>]*class="df-tab-source"[^>]*)>([\s\S]*?)<\/section>/g
+const tabs: Array<{ title: string; icon: string; content: string }> = []
+let m
+while ((m = tabRe.exec(rawHtml)) !== null) {
+  const attrs = m[1] || ''
+  const titleMatch = attrs.match(/\bdata-title="([^"]*)"/)
+  const iconMatch = attrs.match(/\bdata-icon="([^"]*)"/)
+  tabs.push({
+    title: titleMatch ? titleMatch[1] : `Tab ${tabs.length + 1}`,
+    icon: iconMatch ? iconMatch[1] : '',
+    content: m[2]
+  })
+}
+const activeIdx = Math.max(0, Math.min(tabs.length - 1, (Number(active) || 1) - 1))
+const tabGroupId = `tabs-${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${Math.abs(tabs.length * 31 + activeIdx)}`
+---
+<div class="tabs" id={tabGroupId}>
+  <div class="nav-tabs" role="tablist">
+    {tabs.map((tab, i) => {
+      const isAct = i === activeIdx
+      const tabId = `${tabGroupId}-tab-${i + 1}`
+      const panelId = `${tabGroupId}-panel-${i + 1}`
+      return (
+        <button
+          type="button"
+          class={isAct ? 'tab active' : 'tab'}
+          role="tab"
+          id={tabId}
+          aria-selected={isAct ? 'true' : 'false'}
+          aria-controls={panelId}
+          tabindex={isAct ? '0' : '-1'}
+        >
+          {tab.icon && <i class={tab.icon} aria-hidden="true"></i>}
+          {tab.title}
+        </button>
+      )
+    })}
+  </div>
+  <div class="tab-contents">
+    {tabs.map((tab, i) => {
+      const isAct = i === activeIdx
+      const tabId = `${tabGroupId}-tab-${i + 1}`
+      const panelId = `${tabGroupId}-panel-${i + 1}`
+      return (
+        <div
+          class={isAct ? 'tab-item-content active' : 'tab-item-content'}
+          id={panelId}
+          role="tabpanel"
+          aria-labelledby={tabId}
+          hidden={!isAct}
+        >
+          <Fragment set:html={tab.content} />
+        </div>
+      )
+    })}
+  </div>
+  <div class="tab-to-top">
+    <button type="button" aria-label="scroll to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+  </div>
+</div>

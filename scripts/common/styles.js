@@ -5,8 +5,19 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const esbuild = require('esbuild')
-const { deepMerge } = require('hexo-util')
 const defaultConfig = require('./default_config')
+
+const isPlainObject = v => v && typeof v === 'object' && !Array.isArray(v)
+const deepMerge = (target, source) => {
+  const out = isPlainObject(target) ? { ...target } : {}
+  if (!isPlainObject(source)) return out
+  for (const [k, v] of Object.entries(source)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+    if (isPlainObject(v) && isPlainObject(out[k])) out[k] = deepMerge(out[k], v)
+    else if (v !== undefined) out[k] = v
+  }
+  return out
+}
 const { resolveMotionConfig } = require('./motion')
 const { resolveFaUnicode, toMaskDataUri } = require('./icons')
 

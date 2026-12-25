@@ -1,0 +1,38 @@
+---
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  span?: string | number
+  row?: string | number
+  tone?: string
+}
+const SPAN_ALIASES: Record<string, number> = { full: 12, wide: 8, half: 6, narrow: 4, third: 4, quarter: 3 }
+const parseSpan = (raw: string | number | undefined, fallback = 6) => {
+  if (raw === undefined || raw === null || raw === '') return fallback
+  const lower = String(raw).trim().toLowerCase()
+  if (Object.prototype.hasOwnProperty.call(SPAN_ALIASES, lower)) return SPAN_ALIASES[lower]
+  const n = Number(lower)
+  return Number.isFinite(n) ? Math.min(12, Math.max(1, Math.trunc(n))) : fallback
+}
+
+const { title = '', icon = '', badge = '', span = 'half', row = 1, tone = '' } = Astro.props
+const safeSpan = parseSpan(span, 6)
+const safeRow = Math.min(4, Math.max(1, Math.trunc(Number(row) || 1)))
+const lowerTone = String(tone || '').trim().toLowerCase()
+const toneCls = ['soft', 'accent', 'outline', 'mesh'].includes(lowerTone) ? `tone-${lowerTone}` : ''
+const cls = ['df-bento-card', 'df-about-prose', toneCls].filter(Boolean).join(' ')
+const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--df-span:${safeSpan}`
+---
+<section class={cls} style={styleStr} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || badge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {icon && <span class="df-bento-icon" aria-hidden="true"><i class={icon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {badge && <span class="df-bento-badge">{badge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body"><slot /></div>
+</section>

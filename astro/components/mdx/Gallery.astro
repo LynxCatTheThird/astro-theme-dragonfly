@@ -1,0 +1,26 @@
+---
+interface Props {
+  url?: string
+  images?: Array<{ src: string; alt?: string; title?: string }>
+  limit?: number
+}
+const { url = '', images = [], limit = 10 } = Astro.props
+const data = images.map(img => ({ url: img.src, alt: img.alt || '', title: img.title || '' }))
+---
+{url ? (
+  <div class="gallery-container" data-type="url" data-button="true" data-limit={limit}>
+    <div class="gallery-data">{url}</div>
+    <div class="gallery-items"></div>
+  </div>
+) : (
+  <div class="gallery-container" data-type="data" data-button="false" data-limit={limit}>
+    <div class="gallery-data">{JSON.stringify(data)}</div>
+    <div class="gallery-items">
+      {images.map(img => (
+        <figure class="gallery-item">
+          <img src={img.src} alt={img.alt || ''} title={img.title || undefined} loading="lazy" decoding="async" />
+        </figure>
+      ))}
+    </div>
+  </div>
+)}

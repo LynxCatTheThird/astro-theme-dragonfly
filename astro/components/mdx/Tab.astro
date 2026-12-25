@@ -1,0 +1,8 @@
+---
+interface Props {
+  title?: string
+  icon?: string
+}
+const { title = 'Tab', icon = '' } = Astro.props
+---
+<section class="df-tab-source" data-title={title} data-icon={icon}><slot /></section>

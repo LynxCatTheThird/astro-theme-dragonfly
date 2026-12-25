@@ -1,0 +1,103 @@
+---
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  span?: string | number
+  row?: string | number
+  tone?: string
+  cols?: string | number
+  items?: Array<{
+    name?: string
+    title?: string
+    desc?: string
+    description?: string
+    url?: string
+    repo?: string
+    link?: string
+    demo?: string
+    preview?: string
+    cover?: string
+    image?: string
+    icon?: string
+    status?: string
+    tags?: string[]
+  }>
+}
+const SPAN_ALIASES: Record<string, number> = { full: 12, wide: 8, half: 6, narrow: 4, third: 4, quarter: 3 }
+const parseSpan = (raw: string | number | undefined, fallback = 12) => {
+  if (raw === undefined || raw === null || raw === '') return fallback
+  const lower = String(raw).trim().toLowerCase()
+  if (Object.prototype.hasOwnProperty.call(SPAN_ALIASES, lower)) return SPAN_ALIASES[lower]
+  const n = Number(lower)
+  return Number.isFinite(n) ? Math.min(12, Math.max(1, Math.trunc(n))) : fallback
+}
+
+const { title = '', icon, badge = '', span = 12, row = 1, tone = '', cols = 2, items = [] } = Astro.props
+const resolvedIcon = icon || (title ? 'fas fa-code-branch' : '')
+const safeCols = Math.min(3, Math.max(1, Math.trunc(Number(cols) || 2)))
+const safeSpan = parseSpan(span, 12)
+const safeRow = Math.min(4, Math.max(1, Math.trunc(Number(row) || 1)))
+const lowerTone = String(tone || '').trim().toLowerCase()
+const toneCls = ['soft', 'accent', 'outline', 'mesh'].includes(lowerTone) ? `tone-${lowerTone}` : ''
+const cls = ['df-bento-card', 'df-about-projects', toneCls].filter(Boolean).join(' ')
+const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--df-span:${safeSpan}`
+const list = Array.isArray(items) ? items : []
+---
+<section class={cls} style={styleStr} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || badge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><i class={resolvedIcon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {badge && <span class="df-bento-badge">{badge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body">
+    <div class="df-about-projects-grid" style={`--df-subcols:${safeCols}`}>
+      {list.map(item => {
+        const name = item.name || item.title || ''
+        if (!name) return null
+        const desc = item.desc || item.description || ''
+        const url = item.url || item.repo || item.link || ''
+        const demo = item.demo || item.preview || ''
+        const cover = item.cover || item.image || ''
+        const tags = Array.isArray(item.tags) ? item.tags.map(t => String(t).trim()).filter(Boolean) : []
+        const isExt = /^https?:\/\//i.test(url)
+        const isDemoExt = /^https?:\/\//i.test(demo)
+        return (
+          <article class="df-project-item">
+            <div class="df-project-head">
+              {url ? (
+                <a class="df-project-name df-bento-link" href={url} target={isExt ? '_blank' : undefined} rel={isExt ? 'noopener noreferrer' : undefined}>
+                  {cover ? <img class="df-project-thumb no-lightbox" src={cover} alt="" width="24" height="24" loading="lazy" decoding="async" /> : <i class={item.icon || 'fas fa-cube'} aria-hidden="true"></i>}
+                  <span>{name}</span>
+                </a>
+              ) : (
+                <span class="df-project-name">
+                  {cover ? <img class="df-project-thumb no-lightbox" src={cover} alt="" width="24" height="24" loading="lazy" decoding="async" /> : <i class={item.icon || 'fas fa-cube'} aria-hidden="true"></i>}
+                  <span>{name}</span>
+                </span>
+              )}
+              {item.status && <span class="df-project-status">{item.status}</span>}
+            </div>
+            {desc && <p class="df-project-desc">{desc}</p>}
+            {(tags.length > 0 || demo) && (
+              <div class="df-project-foot">
+                {tags.length > 0 && (
+                  <div class="df-project-tags">
+                    {tags.map(t => <span class="df-project-tag">{t}</span>)}
+                  </div>
+                )}
+                {demo && (
+                  <a class="df-project-demo df-bento-link" href={demo} target={isDemoExt ? '_blank' : undefined} rel={isDemoExt ? 'noopener noreferrer' : undefined}>Demo</a>
+                )}
+              </div>
+            )}
+          </article>
+        )
+      })}
+    </div>
+  </div>
+</section>

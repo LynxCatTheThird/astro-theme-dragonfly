@@ -1,0 +1,15 @@
+---
+interface Props {
+  type?: string
+  style?: string
+  icon?: string
+  noIcon?: boolean | string
+}
+const { type = 'default', style = 'flat', icon = '', noIcon = false } = Astro.props
+const hideIcon = noIcon === true || noIcon === 'true'
+const cls = ['note', type, style !== 'disabled' ? style : '', hideIcon ? 'no-icon' : ''].filter(Boolean).join(' ')
+---
+<div class={cls}>
+  {icon && !hideIcon && <i class={`note-icon ${icon}`} aria-hidden="true"></i>}
+  <slot />
+</div>

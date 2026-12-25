@@ -1,0 +1,136 @@
+---
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+
+interface Props {
+  lang: string
+  pageType?: string
+  postTitle?: string
+  switcherLocales: Array<{ code: string; label: string; hreflang: string; href: string; isCurrent: boolean }>
+}
+
+const { lang, pageType = 'page', postTitle = '', switcherLocales = [] } = Astro.props
+const { site, theme, i18n } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+
+function parseMenuEntry (rawVal: string) {
+  const parts = String(rawVal || '').split('||').map(s => s.trim())
+  return {
+    href: urlFor(parts[0] || '/', lang),
+    icon: parts[1] || ''
+  }
+}
+
+function parseGroupLabel (rawKey: string) {
+  const parts = String(rawKey || '').split('||').map(s => s.trim())
+  return {
+    label: parts[0] || '',
+    icon: parts[1] || ''
+  }
+}
+
+const menuEntries = Object.entries(theme.menu || {})
+const currentLoc = switcherLocales.find(l => l.isCurrent) || switcherLocales[0]
+const showSwitcher = Boolean(i18n.enable && i18n.switcher && switcherLocales.length > 1)
+const homeHref = urlFor('/', lang)
+---
+<nav id="nav">
+  <span id="blog-info">
+    <a class="nav-site-title" href={homeHref}>
+      {theme.nav?.logo && <img class="site-icon" src={theme.nav.logo} alt="Logo" />}
+      {theme.nav?.display_title !== false && <span class="site-name">{site.title}</span>}
+    </a>
+    {pageType === 'post' && theme.nav?.display_post_title !== false && (
+      <a class="nav-page-title" href={homeHref}>
+        <span class="site-name">{postTitle || site.title}</span>
+        <span class="site-name">
+          <i class="fa-solid fa-circle-arrow-left"></i>
+          <span>{'  ' + t('post.back_to_home')}</span>
+        </span>
+      </a>
+    )}
+  </span>
+
+  <div id="menus">
+    {theme.search?.use && (
+      <div id="search-button">
+        <button class="site-page social-icon search" type="button" aria-haspopup="dialog" aria-label={t('search.title')}>
+          <i class="fas fa-search fa-fw"></i>
+          <span> {t('search.title')}</span>
+        </button>
+      </div>
+    )}
+
+    <div class="menus_items">
+      {menuEntries.map(([label, val]) => {
+        if (typeof val === 'object' && val !== null) {
+          const group = parseGroupLabel(label)
+          return (
+            <div class="menus_item">
+              <span class="site-page group" role="button" tabindex="0" aria-expanded="false">
+                {group.icon && <i class={`fa-fw ${group.icon}`}></i>}
+                <span> {group.label}</span>
+                <i class="fas fa-chevron-down"></i>
+              </span>
+              <ul class="menus_item_child">
+                {Object.entries(val as Record<string, string>).map(([subLabel, subVal]) => {
+                  const sub = parseMenuEntry(subVal)
+                  return (
+                    <li>
+                      <a class="site-page child" href={sub.href}>
+                        {sub.icon && <i class={`fa-fw ${sub.icon}`}></i>}
+                        <span> {subLabel}</span>
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )
+        }
+        const item = parseMenuEntry(String(val))
+        return (
+          <div class="menus_item">
+            <a class="site-page" href={item.href}>
+              {item.icon && <i class={`fa-fw ${item.icon}`}></i>}
+              <span> {label}</span>
+            </a>
+          </div>
+        )
+      })}
+    </div>
+
+    {showSwitcher && (
+      <div class="menus_items i18n-switcher">
+        <div class="menus_item">
+          <span class="site-page group" role="button" tabindex="0" aria-label={t('nav.language')} aria-haspopup="true">
+            <i class="fas fa-globe fa-fw"></i>
+            <span> {currentLoc?.label || lang}</span>
+            <i class="fas fa-chevron-down"></i>
+          </span>
+          <ul class="menus_item_child">
+            {switcherLocales.map(loc => (
+              <li class={loc.isCurrent ? 'active' : undefined}>
+                {loc.isCurrent ? (
+                  <span class="site-page child i18n-active" aria-current="page">
+                    <span>{loc.label}</span>
+                    <i class="fas fa-check fa-fw"></i>
+                  </span>
+                ) : (
+                  <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-no-swup>
+                    <span>{loc.label}</span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    )}
+
+    <div id="toggle-menu">
+      <button class="site-page" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidebar-menus">
+        <i class="fas fa-bars fa-fw"></i>
+      </button>
+    </div>
+  </div>
+</nav>

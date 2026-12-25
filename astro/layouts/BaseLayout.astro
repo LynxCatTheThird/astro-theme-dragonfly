@@ -1,0 +1,282 @@
+---
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import 'virtual:dragonfly.css'
+import { getLocaleBundle, getTranslator, getHeadBootstrapJs, THEME_DIR, urlFor, fullUrlFor } from '@dragonfly/core/config.mjs'
+import { getSwitcherLocales, getHreflangLinks } from '@dragonfly/core/content.mjs'
+import Header from '@dragonfly/components/Header.astro'
+import MobileSidebar from '@dragonfly/components/MobileSidebar.astro'
+import Aside from '@dragonfly/components/Aside.astro'
+import Footer from '@dragonfly/components/Footer.astro'
+import Rightside from '@dragonfly/components/Rightside.astro'
+import SearchDialog from '@dragonfly/components/SearchDialog.astro'
+
+const require = createRequire(import.meta.url)
+const { getLocaleSearchPath } = require(path.join(THEME_DIR, 'scripts', 'common', 'i18n.js'))
+const { buildAigcMeta } = require(path.join(THEME_DIR, 'scripts', 'common', 'ai_notice.js'))
+
+interface Props {
+  lang: string
+  pageType: 'home' | 'post' | 'page' | 'archive' | 'category' | 'tag' | '404'
+  title?: string
+  description?: string
+  currentPath: string
+  translationKey?: string | null
+  doc?: any
+  topImg?: string | boolean | null
+  tocHtml?: string
+  showAside?: boolean
+  hasKatex?: boolean
+  hasEncrypt?: boolean
+  hasEcharts?: boolean
+  hasChartjs?: boolean
+  hasMermaid?: boolean
+}
+
+const {
+  lang,
+  pageType,
+  title = '',
+  description = '',
+  currentPath,
+  translationKey = null,
+  doc = null,
+  topImg,
+  tocHtml = '',
+  showAside = true,
+  hasKatex = false,
+  hasEncrypt = false,
+  hasEcharts = false,
+  hasChartjs = false,
+  hasMermaid = false
+} = Astro.props
+
+const { site, theme, i18n } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+
+const fullTitle = pageType === 'home' ? site.title : (title ? `${title} | ${site.title}` : site.title)
+const pageDesc = description || site.description || ''
+const canonicalUrl = fullUrlFor(currentPath)
+const switcherLocales = await getSwitcherLocales({ currentLang: lang, currentPath, translationKey })
+const hreflangs = await getHreflangLinks({ currentLang: lang, currentPath, translationKey })
+const headBootstrapJs = getHeadBootstrapJs(theme)
+
+const searchPath = getLocaleSearchPath(theme.search?.minisearch?.path || 'search.json', lang, i18n)
+const searchLanguages = {
+  retry: t('search.retry'),
+  hits_empty: t('search.hits_empty'),
+  hits_stats: t('search.hits_stats'),
+  clear_input: t('search.clear_input'),
+  recent_searches: t('search.recent_searches'),
+  clear_history: t('search.clear_history'),
+  filter_all: t('search.filter_all')
+}
+
+const globalConfig = {
+  root: site.root || '/',
+  iconMode: theme.icons?.mode === 'font' ? 'font' : 'svg',
+  minisearch: theme.search?.use === 'minisearch'
+    ? {
+        path: urlFor(searchPath),
+        preload: Boolean(theme.search.minisearch?.preload),
+        top_n_per_article: theme.search.minisearch?.top_n_per_article ?? 1,
+        sub_results: theme.search.minisearch?.sub_results ?? 3,
+        fuzzy_distance: theme.search.minisearch?.fuzzy_distance ?? 1,
+        pagination: {
+          enable: Boolean(theme.search.minisearch?.pagination?.enable),
+          hits_per_page: Math.max(1, parseInt(theme.search.minisearch?.pagination?.hits_per_page, 10) || 8)
+        },
+        languages: searchLanguages
+      }
+    : undefined,
+  highlight: {
+    plugin: 'shiki',
+    copy: theme.code_blocks?.copy !== false,
+    language: theme.code_blocks?.language !== false,
+    height_limit: theme.code_blocks?.height_limit || 0,
+    fullpage: theme.code_blocks?.fullpage !== false,
+    mac_style: theme.code_blocks?.mac_style !== false
+  },
+  copy: {
+    tex: Boolean(theme.post?.copy?.enable && theme.math?.katex?.copy_tex),
+    success: t('copy.success'),
+    error: t('copy.error'),
+    noSupport: t('copy.noSupport')
+  },
+  relativeDate: {
+    homepage: theme.post_meta?.page?.date_format === 'relative',
+    post: theme.post_meta?.post?.date_format === 'relative'
+  },
+  runtime: theme.aside?.card_webinfo?.runtime_date ? t('aside.card_webinfo.runtime.unit') : '',
+  dateSuffix: {
+    just: t('date_suffix.just'),
+    min: t('date_suffix.min'),
+    hour: t('date_suffix.hour'),
+    day: t('date_suffix.day'),
+    month: t('date_suffix.month')
+  },
+  lightbox: theme.media?.lightbox?.use || 'null',
+  lightboxSrc: theme.media?.lightbox?.use && theme.asset?.[theme.media.lightbox.use] ? urlFor(theme.asset[theme.media.lightbox.use]) : '',
+  lightboxCoreSrc: theme.media?.lightbox?.use === 'photoswipe' && theme.asset?.photoswipe_core ? urlFor(theme.asset.photoswipe_core) : '',
+  lightboxCssSrc: theme.media?.lightbox?.use === 'photoswipe' && theme.asset?.photoswipe_css ? urlFor(theme.asset.photoswipe_css) : '',
+  lightboxOptions: theme.media?.lightbox?.options || {},
+  infinitegrid: {
+    js: theme.asset?.egjs_infinitegrid ? urlFor(theme.asset.egjs_infinitegrid) : '',
+    buttonText: t('load_more'),
+    errorText: t('gallery_error')
+  },
+  isPhotoFigcaption: Boolean(theme.media?.figcaption),
+  isAnchor: Boolean(theme.post?.anchor?.auto_update),
+  percent: {
+    toc: Boolean(theme.toc?.scroll_percent),
+    rightside: Boolean(theme.rightside?.scroll_percent)
+  }
+}
+
+const showTocFlag = Boolean(tocHtml) && !doc?.encrypted
+const globalConfigSite = {
+  title: fullTitle,
+  code_shrink: theme.code_blocks?.shrink === 'none' ? undefined : Boolean(theme.code_blocks?.shrink),
+  isToc: showTocFlag,
+  pageType
+}
+
+const navConfig = {
+  cache: Boolean(theme.navigation?.cache),
+  preload: Boolean(theme.navigation?.preload),
+  timeout: theme.navigation?.timeout || 0,
+  transition: theme._motion?.page_transition || 'auto',
+  exclude: Array.isArray(theme.navigation?.exclude) ? theme.navigation.exclude : [],
+  assets: {
+    scripts: theme.asset?.swup_scripts ? urlFor(theme.asset.swup_scripts) : '',
+    swup: theme.asset?.swup ? urlFor(theme.asset.swup) : '',
+    head: theme.asset?.swup_head ? urlFor(theme.asset.swup_head) : '',
+    a11y: theme.asset?.swup_a11y ? urlFor(theme.asset.swup_a11y) : '',
+    preload: theme.asset?.swup_preload ? urlFor(theme.asset.swup_preload) : ''
+  }
+}
+
+const echartsConfig = {
+  init_options: theme.charts?.echarts?.init_options || { renderer: 'canvas' },
+  theme: theme.charts?.echarts?.theme || { light: null, dark: 'dragonfly-dark' },
+  legend_position: theme.charts?.echarts?.legend_position || 'bottom',
+  retryText: t('chart_retry')
+}
+
+const chartjsConfig = {
+  font_color: theme.charts?.chartjs?.font_color,
+  border_color: theme.charts?.chartjs?.border_color,
+  scale_ticks_backdrop_color: theme.charts?.chartjs?.scale_ticks_backdrop_color,
+  options: theme.charts?.chartjs?.options || {}
+}
+
+const mermaidConfig = {
+  render: theme.charts?.mermaid?.render || 'server',
+  theme: theme.charts?.mermaid?.theme,
+  open_in_new_tab: Boolean(theme.charts?.mermaid?.open_in_new_tab),
+  zoom_pan: Boolean(theme.charts?.mermaid?.zoom_pan),
+  code_write: Boolean(theme.charts?.mermaid?.code_write),
+  options: theme.charts?.mermaid?.options || {}
+}
+
+const aigcMeta = pageType === 'post' && doc?.aiNotice
+  ? buildAigcMeta(doc.aiNotice, doc, site, theme)
+  : null
+const noIndex = Boolean(doc?.encrypted && theme.encrypt?.noindex !== false)
+const rssUrl = lang === 'en' ? '/en/rss2.xml' : '/rss2.xml'
+const atomUrl = lang === 'en' ? '/en/atom.xml' : '/atom.xml'
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, '\\u003c')
+const bodyWrapClass = pageType === 'post'
+  ? 'post'
+  : (doc?.type ? `page type-${doc.type}` : 'page')
+const htmlHideAside = theme.aside?.enable && theme.aside?.hide ? 'hide-aside' : undefined
+const asideDisabled = !showAside || !theme.aside?.enable || doc?.aside === false
+const layoutClass = asideDisabled ? 'hide-aside' : (theme.aside?.position === 'left' ? 'layout_left' : '')
+const webBgRaw = !Array.isArray(theme.appearance?.background) ? theme.appearance?.background : ''
+const webBgStyle = typeof webBgRaw === 'string' && webBgRaw
+  ? (/^(?:https?:|\/|data:)/i.test(webBgRaw) ? `background-image: url(${webBgRaw});` : `background: ${webBgRaw};`)
+  : undefined
+---
+<!doctype html>
+<html lang={lang} data-theme={theme.darkmode?.default || 'light'} class={htmlHideAside}>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{fullTitle}</title>
+  <meta name="author" content={site.author} />
+  <meta name="description" content={pageDesc} />
+  {noIndex && <meta name="robots" content="noindex, nofollow" />}
+  {aigcMeta && <meta name="AIGC" content={aigcMeta} />}
+  <meta data-swup-theme name="theme-color" content="#ffffff" />
+  <link rel="shortcut icon" href={theme.favicon || '/favicon.ico'} />
+  <link rel="canonical" href={canonicalUrl} />
+  {hreflangs.map(h => <link rel="alternate" hreflang={h.hreflang} href={h.href} />)}
+  <link rel="alternate" type="application/rss+xml" title={`${site.title} RSS`} href={rssUrl} />
+  <link rel="alternate" type="application/atom+xml" title={`${site.title} Atom`} href={atomUrl} />
+  <meta property="og:type" content={pageType === 'post' ? 'article' : 'website'} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:url" content={canonicalUrl} />
+  <meta property="og:site_name" content={site.title} />
+  <meta property="og:description" content={pageDesc} />
+  <meta property="og:locale" content={lang.replace('-', '_')} />
+  {hasKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
+  <script data-swup-theme is:inline set:html={headBootstrapJs} />
+  <script data-swup-theme is:inline set:html={`const GLOBAL_CONFIG = ${safeJson(globalConfig)};`} />
+  <script id="config-diff" data-swup-theme data-swup-reload-script is:inline set:html={`var GLOBAL_CONFIG_SITE = ${safeJson(globalConfigSite)};`} />
+</head>
+<body>
+  {webBgStyle && <div id="web_bg" class="bg-animation" style={webBgStyle}></div>}
+  <MobileSidebar lang={lang} switcherLocales={switcherLocales} />
+  <div class={bodyWrapClass} id="body-wrap">
+    <Header lang={lang} pageType={pageType} title={title} topImg={topImg} doc={doc} switcherLocales={switcherLocales} />
+    <main class={`layout${layoutClass ? ' ' + layoutClass : ''}`} id="content-inner">
+      <slot />
+      {!asideDisabled && (
+        <Aside lang={lang} pageType={pageType} doc={doc} tocHtml={tocHtml} />
+      )}
+    </main>
+    <Footer lang={lang} pageType={pageType} topImg={topImg} doc={doc} />
+  </div>
+  <Rightside lang={lang} isPost={pageType === 'post'} hasToc={showTocFlag || Boolean(doc?.encrypted)} />
+  <SearchDialog lang={lang} />
+
+  <div class="page-scripts">
+    {hasEncrypt && (
+      <script type="application/json" data-dragonfly-module="encrypt_runtime"></script>
+    )}
+    {hasEcharts && (
+      <script
+        type="application/json"
+        data-dragonfly-module="echarts_runtime"
+        data-echarts-src={urlFor(theme.asset.echarts)}
+        data-echarts-config={JSON.stringify(echartsConfig)}
+      ></script>
+    )}
+    {hasChartjs && (
+      <script
+        type="application/json"
+        data-dragonfly-module="chartjs_runtime"
+        data-chartjs-src={urlFor(theme.asset.chartjs)}
+        data-chartjs-config={JSON.stringify(chartjsConfig)}
+      ></script>
+    )}
+    {hasMermaid && (
+      <script
+        type="application/json"
+        data-dragonfly-module="mermaid_runtime"
+        data-mermaid-src={urlFor(theme.asset.mermaid)}
+        data-mermaid-config={JSON.stringify(mermaidConfig)}
+      ></script>
+    )}
+  </div>
+  <div id="dragonfly-scripts">
+    {theme.navigation?.enable && (
+      <script type="application/json" data-navigation={JSON.stringify(navConfig)} data-swup-theme></script>
+    )}
+    <script>
+      import '@dragonfly/client/bootstrap.js'
+    </script>
+  </div>
+</body>
+</html>

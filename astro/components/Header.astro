@@ -1,0 +1,170 @@
+---
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import { formatDate } from '@dragonfly/core/content.mjs'
+import Nav from './Nav.astro'
+
+interface Props {
+  lang: string
+  pageType: 'home' | 'post' | 'page' | 'archive' | 'category' | 'tag' | '404'
+  title: string
+  topImg?: string | boolean | null
+  doc?: any
+  switcherLocales: Array<{ code: string; label: string; hreflang: string; href: string; isCurrent: boolean }>
+}
+
+const { lang, pageType, title, topImg, doc, switcherLocales } = Astro.props
+const { site, theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+
+let bgImg: string | false = false
+if (theme.banner?.enable !== false && topImg !== false) {
+  if (typeof topImg === 'string' && topImg.trim()) bgImg = topImg
+  else if (pageType === 'home') bgImg = theme.banner?.index || theme.banner?.default || false
+  else if (pageType === 'archive') bgImg = theme.banner?.archive || theme.banner?.default || false
+  else if (pageType === 'category') bgImg = theme.banner?.category || theme.banner?.default || false
+  else if (pageType === 'tag') bgImg = theme.banner?.tag || theme.banner?.default || false
+  else if (pageType === 'post') bgImg = (typeof doc?.cover === 'string' ? doc.cover : '') || theme.banner?.default || false
+  else bgImg = theme.banner?.default || false
+}
+
+const isBgUrl = typeof bgImg === 'string' && /^(?:https?:|\/|data:)/i.test(bgImg)
+const bgStyle = bgImg
+  ? (isBgUrl ? `background-image: url(${bgImg});` : `background: ${bgImg};`)
+  : undefined
+
+const useParallax = pageType === 'home' && Boolean(theme._motion?.home_parallax && bgStyle)
+const headerClass = !bgImg
+  ? 'not-top-img'
+  : (pageType === 'home' ? 'full_page' : (pageType === 'post' ? 'post-bg' : 'not-home-page'))
+const fullHeaderClass = `${headerClass}${useParallax ? ' has-parallax' : ''}${theme.nav?.fixed ? ' fixed' : ''}`
+
+const socialEntries = Object.entries(theme.social || {}).map(([icon, rawVal]) => {
+  const parts = String(rawVal || '').split('||').map(s => s.trim())
+  return {
+    icon,
+    href: parts[0] || '#',
+    title: parts[1] || '',
+    color: (parts[2] || '').replace(/^['"]|['"]$/g, '')
+  }
+})
+const rssHref = lang === 'en' ? '/en/rss2.xml' : '/rss2.xml'
+const dateType = theme.post_meta?.post?.date_type || 'both'
+---
+<header class={fullHeaderClass} id="page-header" style={useParallax ? undefined : bgStyle}>
+  {useParallax && (
+    <div class="header-parallax-wrap" aria-hidden="true">
+      <div class="header-parallax-bg" style={bgStyle}></div>
+    </div>
+  )}
+  <Nav lang={lang} pageType={pageType} postTitle={doc?.title || title} switcherLocales={switcherLocales} />
+
+  {pageType === 'home' && bgImg && (
+    <>
+      <div id="site-info">
+        <h1 id="site-title">{site.title}</h1>
+        {(theme.home?.subtitle?.enable || site.subtitle) && (
+          <div id="site-subtitle"><span id="subtitle">{site.subtitle || ''}</span></div>
+        )}
+        {socialEntries.length > 0 && (
+          <div id="site_social_icons">
+            {socialEntries.map(s => (
+              <a
+                class="social-icon"
+                href={s.href === '/rss2.xml' ? rssHref : s.href}
+                target="_blank"
+                title={s.title}
+                rel="external nofollow noreferrer"
+              >
+                <i class={s.icon} style={s.color ? `color: ${s.color};` : undefined}></i>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+      <div id="scroll-down"><i class="fas fa-angle-down scroll-down-effects"></i></div>
+    </>
+  )}
+
+  {pageType === 'post' && doc && bgImg && (
+    <div id="post-info">
+      <h1 class="post-title">{doc.title}</h1>
+      <div id="post-meta">
+        <div class="meta-firstline">
+          {dateType && (
+            <span class="post-meta-date">
+              {dateType === 'both' ? (
+                <>
+                  <i class="fas fa-calendar-alt fa-fw post-meta-icon"></i>
+                  <span class="post-meta-label">{t('post.created')}</span>
+                  <time class="post-meta-date-created" datetime={doc.date.toISOString()} title={`${t('post.created')} ${formatDate(doc.date)}`}>
+                    {formatDate(doc.date)}
+                  </time>
+                  <span class="post-meta-separator">|</span>
+                  <i class="fas fa-history fa-fw post-meta-icon"></i>
+                  <span class="post-meta-label">{t('post.updated')}</span>
+                  <time class="post-meta-date-updated" datetime={doc.updated.toISOString()} title={`${t('post.updated')} ${formatDate(doc.updated)}`}>
+                    {formatDate(doc.updated)}
+                  </time>
+                </>
+              ) : (
+                <>
+                  <i class={`${dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw post-meta-icon`}></i>
+                  <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
+                  <time datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}>
+                    {formatDate(dateType === 'updated' ? doc.updated : doc.date)}
+                  </time>
+                </>
+              )}
+            </span>
+          )}
+          {theme.post_meta?.post?.categories !== false && doc.categories?.length > 0 && (
+            <span class="post-meta-categories">
+              {dateType && <span class="post-meta-separator">|</span>}
+              {doc.categories.map((cat: string, idx: number) => {
+                const catPath = `/categories/${doc.categories.slice(0, idx + 1).join('/')}/`
+                return (
+                  <>
+                    <i class="fas fa-inbox fa-fw post-meta-icon"></i>
+                    <a class="post-meta-categories" href={urlFor(catPath, lang)}>{cat}</a>
+                    {idx < doc.categories.length - 1 && <i class="fas fa-angle-right post-meta-separator"></i>}
+                  </>
+                )
+              })}
+            </span>
+          )}
+        </div>
+        {theme.post?.wordcount?.enable && (theme.post?.wordcount?.post_wordcount !== false || theme.post?.wordcount?.min2read !== false) && (
+          <div class="meta-secondline">
+            <span class="post-meta-separator">|</span>
+            <span class="post-meta-wordcount">
+              {theme.post?.wordcount?.post_wordcount !== false && (
+                <>
+                  <i class="fas fa-file-word fa-fw post-meta-icon"></i>
+                  <span class="post-meta-label">{t('post.wordcount')}:</span>
+                  <span class="word-count">{doc.wordCountText}</span>
+                  {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
+                </>
+              )}
+              {theme.post?.wordcount?.min2read !== false && (
+                <>
+                  <i class="fas fa-clock fa-fw post-meta-icon"></i>
+                  <span class="post-meta-label">{t('post.min2read')}:</span>
+                  <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
+                </>
+              )}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+
+  {pageType !== 'home' && pageType !== 'post' && bgImg && (
+    <div id="page-site-info">
+      <h1 id="site-title">{title}</h1>
+    </div>
+  )}
+  {!bgImg && pageType !== 'post' && (
+    <h1 class="title-seo">{title || site.title}</h1>
+  )}
+</header>

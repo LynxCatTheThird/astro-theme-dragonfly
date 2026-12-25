@@ -1,0 +1,21 @@
+---
+import { encryptRenderedPost } from '@dragonfly/core/content.mjs'
+
+interface Props {
+  doc: any
+  tocHtml: string
+  lang: string
+}
+
+const { doc, tocHtml, lang } = Astro.props
+let rawHtml = await Astro.slots.render('default')
+if (rawHtml.includes('data-df-mermaid-ssr=') || rawHtml.includes('data-df-raw-html=')) {
+  rawHtml = rawHtml.replace(/<div\b[^>]*\bdata-df-(?:mermaid-ssr|raw-html)="([^"]+)"[^>]*><\/div>/g, (_, b64) =>
+    Buffer.from(b64, 'base64').toString('utf8')
+  )
+}
+const outputHtml = doc?.encrypted
+  ? encryptRenderedPost(doc, rawHtml, tocHtml, lang)
+  : rawHtml
+---
+<Fragment set:html={outputHtml} />

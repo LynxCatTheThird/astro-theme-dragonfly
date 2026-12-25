@@ -1,0 +1,74 @@
+---
+import { getTranslator } from '@dragonfly/core/config.mjs'
+import { formatDate } from '@dragonfly/core/content.mjs'
+import BaseLayout from './BaseLayout.astro'
+
+interface Props {
+  lang: string
+  pageType: 'archive' | 'category' | 'tag'
+  title: string
+  heading: string
+  totalCount: number
+  docs: any[]
+  currentPage: number
+  totalPages: number
+  basePath: string
+  currentPath: string
+}
+
+const { lang, pageType, title, heading, totalCount, docs, currentPage, totalPages, basePath, currentPath } = Astro.props
+const t = getTranslator(lang)
+const pageUrl = (n: number) => n <= 1 ? basePath : `${basePath}page/${n}/`
+const idAttr = pageType === 'category' ? 'category' : (pageType === 'tag' ? 'tag' : 'archive')
+let lastYear: number | null = null
+---
+<BaseLayout lang={lang} pageType={pageType} title={title} currentPath={currentPath}>
+  <div id={idAttr}>
+    <div class="article-sort-title">{heading} - {totalCount}</div>
+    <div class="article-sort">
+      {docs.map(post => {
+        const y = post.date.getFullYear()
+        const showYear = y !== lastYear
+        lastYear = y
+        return (
+          <>
+            {showYear && <div class="article-sort-item year">{y}</div>}
+            <div class="article-sort-item no-article-cover">
+              <div class="article-sort-item-info">
+                <div class="article-sort-item-time">
+                  <i class="far fa-calendar-alt"></i>
+                  <time class="post-meta-date-created" datetime={post.date.toISOString()}>
+                    {formatDate(post.date)}
+                  </time>
+                </div>
+                <a class="article-sort-item-title" href={post.url} title={post.title}>{post.title}</a>
+              </div>
+            </div>
+          </>
+        )
+      })}
+    </div>
+
+    {totalPages > 1 && (
+      <nav id="pagination" aria-label="Pagination">
+        <div class="pagination">
+          {currentPage > 1 && (
+            <a class="extend prev" rel="prev" href={pageUrl(currentPage - 1)}>
+              <i class="fas fa-chevron-left fa-fw" aria-hidden="true"></i>
+            </a>
+          )}
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
+            n === currentPage
+              ? <span class="page-number current">{n}</span>
+              : <a class="page-number" href={pageUrl(n)}>{n}</a>
+          ))}
+          {currentPage < totalPages && (
+            <a class="extend next" rel="next" href={pageUrl(currentPage + 1)}>
+              <i class="fas fa-chevron-right fa-fw" aria-hidden="true"></i>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
+  </div>
+</BaseLayout>

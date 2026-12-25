@@ -1,0 +1,89 @@
+---
+import { getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+import BaseLayout from './BaseLayout.astro'
+
+interface Props {
+  lang: string
+  currentPath: string
+}
+
+const { lang, currentPath } = Astro.props
+const { theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+const localeData = await getLocaleData(lang)
+const cfg = theme.home?.tags_page || {}
+const rawStyle = cfg.style || 'pill'
+const tagStyle = ['pill', 'cloud', 'classic'].includes(rawStyle) ? rawStyle : 'pill'
+const showCount = cfg.show_count !== false
+const orderBy = cfg.order_by || 'length'
+const rawOrder = cfg.order !== undefined ? cfg.order : -1
+const dir = (rawOrder === -1 || rawOrder === '-1' || String(rawOrder).toLowerCase() === 'desc') ? -1 : 1
+
+const CURATED_TAG_COLORS = [
+  '#4a89dc', '#3b9c9c', '#5b8c5a', '#7c69ef', '#d97757',
+  '#3e7cb1', '#c96480', '#4f9d69', '#8c6bb1', '#b87d3b',
+  '#2f8f9d', '#6b7fd7', '#b56576', '#5a8f7b', '#8d6e63'
+]
+const hashStr = (str: string) => {
+  let h = 0x811c9dc5
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+const sortedTags = localeData.tags.slice().sort((a: any, b: any) => {
+  if (orderBy === 'random') {
+    const ha = hashStr(a.name), hb = hashStr(b.name)
+    return ha !== hb ? ha - hb : a.name.localeCompare(b.name)
+  }
+  const va = orderBy === 'length' ? a.posts.length : a.name
+  const vb = orderBy === 'length' ? b.posts.length : b.name
+  if (va < vb) return -dir
+  if (va > vb) return dir
+  return a.name.localeCompare(b.name)
+})
+
+const sizes = [...new Set(sortedTags.map((x: any) => x.posts.length))].sort((a: number, b: number) => a - b)
+const sizeMap = new Map(sizes.map((s, i) => [s, i]))
+const span = Math.max(0, sizes.length - 1)
+const minFs = tagStyle === 'cloud' ? 1.05 : 1.15
+const maxFs = tagStyle === 'cloud' ? 1.65 : 1.45
+---
+<BaseLayout lang={lang} pageType="page" title={t('aside.tags')} currentPath={currentPath} doc={{ type: 'tags' }}>
+  <div id="page">
+    <div class={`tag-cloud-list tag-style-${tagStyle}${tagStyle === 'classic' ? ' text-center' : ''}`}>
+      {tagStyle === 'pill' && sortedTags.map((tag: any) => (
+        <a class="tag-pill" href={tag.url}>
+          <span class="tag-pill-hash" aria-hidden="true">#</span>
+          <span class="tag-pill-name">{tag.name}</span>
+          {showCount && <span class="tag-pill-count">{tag.posts.length}</span>}
+        </a>
+      ))}
+      {tagStyle === 'cloud' && sortedTags.map((tag: any) => {
+        const ratio = span ? (sizeMap.get(tag.posts.length) || 0) / span : 0.5
+        const fs = (minFs + (maxFs - minFs) * ratio).toFixed(2)
+        const weight = (0.68 + ratio * 0.32).toFixed(2)
+        return (
+          <a class="tag-word" href={tag.url} style={`font-size: ${fs}em; --tag-weight: ${weight}`}>
+            {tag.name}
+            {showCount && <sup class="tag-word-count">{tag.posts.length}</sup>}
+          </a>
+        )
+      })}
+      {tagStyle === 'classic' && sortedTags.map((tag: any) => {
+        const ratio = span ? (sizeMap.get(tag.posts.length) || 0) / span : 0
+        const fs = (minFs + (maxFs - minFs) * ratio).toFixed(2)
+        const color = CURATED_TAG_COLORS[hashStr(tag.name) % CURATED_TAG_COLORS.length]
+        return (
+          <a href={tag.url} style={`font-size: ${fs}em; background-color: ${color};`}>
+            {tag.name}
+            {showCount && <span class="tag-classic-count">{tag.posts.length}</span>}
+          </a>
+        )
+      })}
+    </div>
+  </div>
+</BaseLayout>

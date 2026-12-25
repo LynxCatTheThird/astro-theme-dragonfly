@@ -1,0 +1,8 @@
+---
+interface Props {
+  color?: string
+}
+const { color = 'default' } = Astro.props
+const cls = ['hl-label', color].filter(Boolean).join(' ')
+---
+<mark class={cls}><slot /></mark>

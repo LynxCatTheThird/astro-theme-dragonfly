@@ -1,0 +1,81 @@
+---
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+
+interface Props {
+  lang: string
+  pageType?: string
+  topImg?: string | boolean | null
+  doc?: any
+}
+const { lang, pageType = 'page', topImg, doc } = Astro.props
+const { site, theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+
+const nowYear = new Date().getFullYear()
+const since = theme.footer?.owner?.since
+const yearText = since && Number(since) !== nowYear ? `${since} - ${nowYear}` : String(nowYear)
+
+let bgVal: string | false = false
+const rawFooterBg = theme.footer?.bg
+if (rawFooterBg === true) {
+  if (theme.banner?.enable !== false && topImg !== false) {
+    if (typeof topImg === 'string' && topImg.trim()) bgVal = topImg
+    else if (pageType === 'home') bgVal = theme.banner?.index || theme.banner?.default || false
+    else if (pageType === 'archive') bgVal = theme.banner?.archive || theme.banner?.default || false
+    else if (pageType === 'category') bgVal = theme.banner?.category || theme.banner?.default || false
+    else if (pageType === 'tag') bgVal = theme.banner?.tag || theme.banner?.default || false
+    else if (pageType === 'post') bgVal = (typeof doc?.cover === 'string' ? doc.cover : '') || theme.banner?.default || false
+    else bgVal = theme.banner?.default || false
+  }
+} else if (typeof rawFooterBg === 'string' && rawFooterBg.trim()) {
+  bgVal = rawFooterBg.trim()
+}
+const footerStyle = bgVal
+  ? (/^(?:https?:|\/|data:)/i.test(bgVal) ? `background-image: url(${bgVal});` : `background: ${bgVal};`)
+  : undefined
+const footerNav = Array.isArray(theme.footer?.nav) ? theme.footer.nav : null
+---
+<footer id="footer" style={footerStyle}>
+  {footerNav && (
+    <div class="footer-flex">
+      {footerNav.map((block: any) => (
+        <div class="footer-flex-items" style={block.width ? `flex-grow:${block.width}` : undefined}>
+          {(block.content || []).map((blockItem: any) => (
+            <div class="footer-flex-item">
+              <div class="footer-flex-title">{blockItem.title}</div>
+              <div class="footer-flex-content">
+                {(blockItem.item || []).map((subitem: any) => (
+                  subitem.html
+                    ? <div set:html={subitem.html} />
+                    : subitem.url
+                      ? <a href={urlFor(subitem.url, lang)} target="_blank" title={subitem.title}>{subitem.title}</a>
+                      : (subitem.title && <div set:html={subitem.title} />)
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )}
+  <div class="footer-other">
+    <div class="footer-copyright">
+      {theme.footer?.owner?.enable !== false && (
+        <span class="copyright">&copy;&nbsp;{yearText} By {site.author}</span>
+      )}
+      {theme.footer?.copyright?.enable !== false && (
+        <span class="framework-info">
+          {theme.footer?.owner?.enable !== false && footerNav && <span class="footer-separator">|</span>}
+          <span>{t('footer.framework') + ' '}</span>
+          <a href="https://astro.build" target="_blank" rel="noopener external nofollow noreferrer">Astro</a>
+          <span class="footer-separator">|</span>
+          <span>{t('footer.theme') + ' '}</span>
+          <a href="https://github.com/LynxCatTheThird/hexo-theme-dragonfly" target="_blank" rel="noopener external nofollow noreferrer">Dragonfly</a>
+        </span>
+      )}
+    </div>
+    {theme.footer?.custom_text && (
+      <div class="footer_custom_text" set:html={theme.footer.custom_text} />
+    )}
+  </div>
+</footer>

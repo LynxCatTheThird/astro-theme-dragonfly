@@ -1,0 +1,253 @@
+---
+import { render } from 'astro:content'
+import { getLocaleBundle, getTranslator, urlFor, fullUrlFor } from '@dragonfly/core/config.mjs'
+import { getPostPagination, getRelatedForPost, formatDate } from '@dragonfly/core/content.mjs'
+import { buildTocHtml } from '@dragonfly/core/toc.mjs'
+import BaseLayout from './BaseLayout.astro'
+import EncryptedGate from '@dragonfly/components/EncryptedGate.astro'
+
+interface Props {
+  doc: any
+  lang: string
+}
+
+const { doc, lang } = Astro.props
+const { site, theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+
+const { Content, headings } = await render(doc.entry)
+const tocHtml = buildTocHtml(headings, { listNumber: theme.toc?.number !== false })
+const pagination = await getPostPagination(doc, lang)
+const relatedPosts = await getRelatedForPost(doc, lang)
+
+const rawBody = doc.entry?.body || ''
+const hasKatex = Boolean(doc.entry?.data?.math || /\$\$|\$[^$\n]+\$/.test(rawBody))
+const hasEcharts = rawBody.includes('```echarts')
+const hasChartjs = rawBody.includes('```chartjs')
+const hasMermaid = rawBody.includes('```mermaid')
+
+// 时效提示条（与 dev:outdate-notice.pug 1:1 一致，由 browser/dates.js 计算并展示）
+const outdateCfg = theme.notice?.outdate || {}
+const outdateStyle = outdateCfg.style || 'flat'
+const outdateEnabled = Boolean(outdateCfg.enable && !doc.encrypted && doc.entry?.data?.outdate !== false)
+const outdateData = JSON.stringify({
+  limitDay: outdateCfg.limit_day || 100,
+  message: t('post.outdate_notice.message'),
+  postUpdate: (doc.updated || doc.date).toISOString()
+})
+
+// AI 透明标识条（与 dev:ai-notice.pug 1:1 一致）
+const aiCfg = theme.notice?.ai || {}
+const aiShowLevels = Array.isArray(aiCfg.show_levels)
+  ? aiCfg.show_levels.map((l: string) => String(l).trim().toUpperCase())
+  : ['A0', 'A1', 'A2', 'A3', 'A4']
+const aiInfo = doc.aiNotice
+const aiLevelKey = aiInfo?.level ? String(aiInfo.level).toUpperCase() : ''
+const showAiNotice = Boolean(aiCfg.enable !== false && aiInfo && !doc.encrypted && aiShowLevels.includes(aiLevelKey))
+const aiStyle = aiCfg.style || 'flat'
+const aiName = aiLevelKey ? t(`post.ai_notice.levels.${aiLevelKey}.name`) : ''
+const aiDesc = aiInfo?.note || (aiLevelKey ? t(`post.ai_notice.levels.${aiLevelKey}.desc`) : '')
+const aiPolicyUrl = aiCfg.policy_url ? urlFor(aiCfg.policy_url, lang) : ''
+
+const postFullUrl = fullUrlFor(doc.url)
+const licenseText = theme.post?.copyright?.license || 'CC BY-NC-SA 4.0'
+const licenseUrl = theme.post?.copyright?.license_url || 'https://creativecommons.org/licenses/by-nc-sa/4.0/'
+const copyrightNoticeHtml = t('post.copyright.copyright_content')
+  .replace('%s', licenseUrl)
+  .replace('%s', licenseText)
+  .replace('%s', site.url)
+  .replace('%s', site.title)
+---
+<BaseLayout
+  lang={lang}
+  pageType="post"
+  title={doc.title}
+  description={doc.description || doc.excerpt}
+  currentPath={doc.url}
+  translationKey={doc.translationKey}
+  doc={doc}
+  topImg={doc.top_img}
+  tocHtml={tocHtml}
+  hasKatex={hasKatex}
+  hasEncrypt={doc.encrypted}
+  hasEcharts={hasEcharts}
+  hasChartjs={hasChartjs}
+  hasMermaid={hasMermaid}
+>
+  <div id="post">
+    <article
+      class="container post-content"
+      id="article-container"
+      data-pagefind-ignore={(doc.encrypted || doc.hidden) ? '' : undefined}
+    >
+      {showAiNotice && (
+        <aside
+          id="post-ai-notice"
+          class={`post-notice ai-level-${aiLevelKey.toLowerCase()} post-notice-style-${aiStyle}`}
+          role="note"
+          aria-label={t('post.ai_notice.aria_label')}
+        >
+          <span class="post-notice-badge">{aiLevelKey}</span>
+          <div class="post-notice-body">
+            <strong class="post-notice-title">{aiName}</strong>
+            <span class="post-notice-desc">{aiDesc}</span>
+            {aiPolicyUrl && <a class="post-notice-link" href={aiPolicyUrl}>{t('post.ai_notice.policy_link')}</a>}
+          </div>
+        </aside>
+      )}
+
+      {outdateEnabled && outdateCfg.position === 'top' && (
+        <aside
+          id="post-outdate-notice"
+          class={`post-notice outdate-notice post-notice-style-${outdateStyle}`}
+          role="note"
+          aria-label={t('post.outdate_notice.aria_label')}
+          data={outdateData}
+          hidden
+        >
+          <span class="post-notice-badge" aria-hidden="true"><i class="fas fa-exclamation-triangle"></i></span>
+          <div class="post-notice-body">
+            <strong class="post-notice-title">{t('post.outdate_notice.title')}</strong>
+            <span class="post-notice-desc"></span>
+          </div>
+        </aside>
+      )}
+
+      <EncryptedGate doc={doc} tocHtml={tocHtml} lang={lang}>
+        <Content />
+      </EncryptedGate>
+
+      {outdateEnabled && outdateCfg.position !== 'top' && (
+        <aside
+          id="post-outdate-notice"
+          class={`post-notice outdate-notice post-notice-style-${outdateStyle}`}
+          role="note"
+          aria-label={t('post.outdate_notice.aria_label')}
+          data={outdateData}
+          hidden
+        >
+          <span class="post-notice-badge" aria-hidden="true"><i class="fas fa-exclamation-triangle"></i></span>
+          <div class="post-notice-body">
+            <strong class="post-notice-title">{t('post.outdate_notice.title')}</strong>
+            <span class="post-notice-desc"></span>
+          </div>
+        </aside>
+      )}
+    </article>
+
+    {theme.post?.copyright?.enable !== false && (
+      <div class="post-copyright">
+        <div class="post-copyright__author">
+          <span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>{t('post.copyright.author') + ': '}</span>
+          <span class="post-copyright-info">
+            <a href={theme.post?.copyright?.author_href || site.url}>{site.author}</a>
+          </span>
+        </div>
+        {doc.coAuthors?.length > 0 && (
+          <div class="post-copyright__coauthors">
+            <span class="post-copyright-meta"><i class="fas fa-users fa-fw"></i>{t('post.copyright.co_authors') + ': '}</span>
+            <span class="post-copyright-info post-coauthors-list">
+              {doc.coAuthors.map((co: any) => (
+                <span class="co-author-item">
+                  {co.url ? (
+                    <a
+                      class="co-author-name"
+                      href={co.url}
+                      target={co.external ? '_blank' : undefined}
+                      rel={co.external ? 'noopener noreferrer' : undefined}
+                    >
+                      {co.name}
+                    </a>
+                  ) : co.email ? (
+                    <a class="co-author-name" href={`mailto:${co.email}`} title={co.email}>{co.name}</a>
+                  ) : (
+                    <span class="co-author-name">{co.name}</span>
+                  )}
+                  {co.type && <span class={`co-author-badge is-${co.type}`}>{t(`post.copyright.author_type.${co.type}`)}</span>}
+                  {co.url && co.email && (
+                    <a class="co-author-contact" href={`mailto:${co.email}`} title={co.email} aria-label={`${co.name} (${co.email})`}>
+                      <i class="fas fa-envelope fa-fw"></i>
+                    </a>
+                  )}
+                </span>
+              ))}
+            </span>
+          </div>
+        )}
+        <div class="post-copyright__type">
+          <span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>{t('post.copyright.link') + ': '}</span>
+          <span class="post-copyright-info"><a href={doc.url}>{theme.post?.copyright?.decode ? decodeURI(postFullUrl) : postFullUrl}</a></span>
+        </div>
+        <div class="post-copyright__notice">
+          <span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>{t('post.copyright.copyright_notice') + ': '}</span>
+          <span class="post-copyright-info" set:html={copyrightNoticeHtml} />
+        </div>
+      </div>
+    )}
+
+    <div class="tag_share">
+      {doc.tags?.length > 0 && theme.post_meta?.post?.tags !== false && (
+        <div class="post-meta__tag-list">
+          {doc.tags.map((tag: string) => (
+            <a class="post-meta__tags" href={urlFor(`/tags/${tag}/`, lang)}>{tag}</a>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {(pagination.prev || pagination.next) && (
+      <nav id="pagination" class="pagination-post" aria-label="Post pagination">
+        {pagination.prev && (
+          <a class={`pagination-related${pagination.next ? '' : ' full-width'}${pagination.prev.description ? '' : ' no-desc'}`} href={pagination.prev.url} title={pagination.prev.title}>
+            <div class="cover" style="background: var(--default-bg-color)"></div>
+            <div class="info">
+              <div class="info-1">
+                <div class="info-item-1">{t('pagination.prev')}</div>
+                <div class="info-item-2">{pagination.prev.title}</div>
+              </div>
+              {pagination.prev.description && <div class="info-2"><div class="info-item-1">{pagination.prev.description}</div></div>}
+            </div>
+          </a>
+        )}
+        {pagination.next && (
+          <a class={`pagination-related${pagination.prev ? '' : ' full-width'}${pagination.next.description ? '' : ' no-desc'}`} href={pagination.next.url} title={pagination.next.title}>
+            <div class="cover" style="background: var(--default-bg-color)"></div>
+            <div class="info text-right">
+              <div class="info-1">
+                <div class="info-item-1">{t('pagination.next')}</div>
+                <div class="info-item-2">{pagination.next.title}</div>
+              </div>
+              {pagination.next.description && <div class="info-2"><div class="info-item-1">{pagination.next.description}</div></div>}
+            </div>
+          </a>
+        )}
+      </nav>
+    )}
+
+    {relatedPosts.length > 0 && (
+      <div class="relatedPosts">
+        <div class="headline">
+          <i class="fas fa-thumbs-up fa-fw"></i>
+          <span>{t('post.recommend')}</span>
+        </div>
+        <div class="relatedPosts-list">
+          {relatedPosts.map((item: any) => {
+            const desc = item.post?.description || ''
+            return (
+              <a class={`pagination-related${desc ? '' : ' no-desc'}`} href={item.post.url} title={item.title}>
+                <div class="cover" style="background: var(--default-bg-color)"></div>
+                <div class="info text-center">
+                  <div class="info-1">
+                    <div class="info-item-1"><i class="fas fa-calendar-alt fa-fw"></i> {formatDate(item.created)}</div>
+                    <div class="info-item-2">{item.title}</div>
+                  </div>
+                  {desc && <div class="info-2"><div class="info-item-1">{desc}</div></div>}
+                </div>
+              </a>
+            )
+          })}
+        </div>
+      </div>
+    )}
+  </div>
+</BaseLayout>

@@ -1,0 +1,64 @@
+---
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+
+interface Props {
+  lang: string
+}
+const { lang } = Astro.props
+const { theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+const provider = theme.search?.use
+---
+{(provider === 'minisearch' || provider === 'fuse' || provider === 'pagefind') && (
+  <div id={`${provider}-search`} data-search-provider={provider}>
+    <dialog class="search-dialog" id={`${provider}-search-dialog`} aria-label={t('search.title')}>
+      <div class="search-header">
+        <div class="search-input">
+          <span class="search-input-icon" aria-hidden="true">
+            <i class="fas fa-search"></i>
+            <span class="df-spinner" id="loading-status" hidden></span>
+          </span>
+          <input
+            placeholder={theme.search?.placeholder || t('search.input_placeholder')}
+            type="search"
+            aria-label={t('search.input_placeholder')}
+            autocomplete="off"
+            spellcheck="false"
+            autofocus
+          />
+          <button class="search-clear-button" type="button" aria-label={t('search.clear_input')} hidden>
+            <i class="fas fa-times-circle"></i>
+          </button>
+        </div>
+        <button class="search-close-button" type="button" aria-label={t('search.close')}>
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div id="loading-database" class="search-loading text-center" role="status" aria-live="polite">
+        <span class="df-spinner" aria-hidden="true"></span>
+        <span>{t('search.load_data')}</span>
+      </div>
+
+      <div class="search-filters" id={`${provider}-filters`} hidden></div>
+
+      <div class="search-body">
+        <div class="search-zero-state" id={`${provider}-zero-state`} hidden></div>
+        <div id={`${provider}-results`}></div>
+        <div class="ais-Pagination" id={`${provider}-pagination`} style="display:none;">
+          <ul class="ais-Pagination-list"></ul>
+        </div>
+      </div>
+
+      <div class="search-footer">
+        <div class="search-footer-stats" id={`${provider}-stats`} role="status" aria-live="polite"></div>
+        <div class="search-shortcuts" aria-hidden="true">
+          <span class="search-shortcut"><kbd>↑</kbd><kbd>↓</kbd><span>{t('search.shortcut_navigate')}</span></span>
+          <span class="search-shortcut"><kbd>↵</kbd><span>{t('search.shortcut_select')}</span></span>
+          <span class="search-shortcut"><kbd>Esc</kbd><span>{t('search.shortcut_close')}</span></span>
+        </div>
+      </div>
+    </dialog>
+    <script type="application/json" data-dragonfly-module={provider}></script>
+  </div>
+)}
