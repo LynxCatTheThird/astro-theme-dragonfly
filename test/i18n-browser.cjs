@@ -139,7 +139,22 @@ async function main () {
     assert.equal(await page.locator('#nav .i18n-switcher a[hreflang="en"]').getAttribute('href'), '/en/')
     assert.equal(await page.locator('link[rel="alternate"][hreflang]').count(), 0)
 
-    // 5. 自动克隆的英文总览页（/en/tags/、/en/categories/）与英文归档页（/en/archives/）均可正常访问
+    // 5. 英文站内 Swup 无刷新导航：验证顶栏链接前缀正确，且切入译文后桌面与移动端抽屉的语言切换链接同步更新
+    await page.goto(`${baseUrl}/en/`, { waitUntil: 'networkidle' })
+    await page.waitForFunction(() => Boolean(window.swup))
+    const enNavHrefs = await page.locator('#nav .menus_items:not(.i18n-switcher) a[href]').evaluateAll(els => els.map(e => e.getAttribute('href')))
+    assert.ok(enNavHrefs.length > 0 && enNavHrefs.every(h => h.startsWith('/en/')), `英文顶栏链接应带 /en/ 前缀: ${JSON.stringify(enNavHrefs)}`)
+    await page.evaluate(() => { window.__i18nSwupDoc = true })
+    await Promise.all([
+      page.waitForURL(`${baseUrl}/en/article/shared/`),
+      page.locator('#recent-posts a[href="/en/article/shared/"]').first().click()
+    ])
+    await page.waitForSelector('h1.post-title')
+    assert.equal(await page.evaluate(() => window.__i18nSwupDoc), true, '同语言站内导航应由 Swup 无刷新接管')
+    assert.equal(await page.locator('#nav .i18n-switcher a[hreflang="zh-CN"]').getAttribute('href'), '/article/shared/')
+    assert.equal(await page.locator('#sidebar .i18n-switcher-mobile a[hreflang="zh-CN"]').getAttribute('href'), '/article/shared/')
+
+    // 自动克隆的英文总览页（/en/tags/、/en/categories/）与英文归档页（/en/archives/）均可正常访问
     for (const route of ['/en/archives/', '/en/tags/', '/en/categories/']) {
       await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle' })
       assert.equal(await page.locator('html').getAttribute('lang'), 'en')

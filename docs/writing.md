@@ -222,3 +222,52 @@ A[开始] --> B[完成]
 ```
 
 参数支持位置形式（`密码 [提示文案]`）或命名键值形式（`password:`、`abstract:`、`message:`、`wrong_pass_message:`、`cache_ttl:`、`lock_button:`、`kdf_iterations:`）；整篇加密与任意文章均支持在 Front matter 中设置 `hidden: true`（仅通过直链访问，不出现在首页/归档/分类/标签列表）与 `kdf_iterations:` 单独覆盖迭代次数。全局默认值与安全模型见[配置指南](configuration.md#内置文章与局部内容加密)。
+
+### 模块化关于页与 Bento 积木
+
+关于页默认保留普通 Markdown 写作；若希望采用模块化卡片布局，可在 `source/about/index.md` 的 Front matter 中设置 `type: about`（无外层大卡片画布，如需恢复外层卡片可设 `card: true`，通常配合 `aside: false` 宽幅展示）。正文可通过 1 个网格容器与 11 个积木标签自由拼装，也可穿插任意原生 Markdown、`{% timeline %}` 或 `{% gallery %}`（所有标签同样可在普通页面或文章中单独使用，纯静态 HTML + CSS，零额外浏览器脚本）：
+
+- `{% bento [cols:12], [gap:16], [style:default|minimal|glass|elevated] %} ... {% endbento %}`：12 列响应式 Bento 网格容器（平板自动 2 列、手机自动单列），支持 4 种整体视觉风格（默认卡片 / 极简无阴影细线 / 轻毛玻璃 / 立体悬浮）。
+- `{% bento_card [标题], [icon:...], [span:half], [row:1], [tone:...], [badge:...] %}`：通用 Markdown 卡片，直接书写任意散文、列表或嵌套标签。
+- `{% about_profile [span:full], [align:left|center], [tone:...] %}`：个人名片（YAML 字段 `avatar`、`cover`、`name`、`role`、`tagline`、`status`、`location`、`timezone`、`tags`、`links`，缺省自动回退站点作者、头像与 `social` 配置）。
+- `{% about_banner [标题], [subtitle:...], [badge:...], [cover:...], [url:...], [cta:...], [height:210] %}`：视觉横幅与焦点封面卡片，带可读性遮罩、角标、副标题与行动按钮。
+- `{% about_items [标题], [layout:pills|facts|now|meters], [updated:...], [data:...] %}`：支持分组胶囊标签（`pills`）、键值信息/工具栈（`facts`）、近况清单（`now`）与克制进度条（`meters`）。
+- `{% about_projects [标题], [cols:2], [data:...] %}`：开源项目与作品卡片（支持 `name`、`desc`、`status`、`tags`、`icon`、`cover`、`url`、`demo`）。
+- `{% about_stats [标题], [items:posts|words|categories|tags|runtime], [since:YYYY-MM-DD] %}`：构建期静态站点统计（自动跳过隐藏与草稿文章，正文可追加自定义 `label`/`value` YAML 项）。
+- `{% about_quote [标题], [author:...], [tone:soft] %}`：座右铭 / 宣言引文卡片。
+- `{% about_media [标题], [layout:grid|list], [cols:2], [data:...] %}`：书影音 / 游戏 / 收藏书架（支持 `title`、`subtitle`、`category`、`note`、`cover`、`icon`、`url`）。
+- `{% about_timeline [标题], [data:...] %}`：紧凑型个人历程 / 教育与工作时间线（支持 `time`、`title`、`org`、`desc`、`current`、`url`）。
+- `{% about_contact [标题], [cols:2], [data:...] %}`：联系与社交行动卡片网格（支持 `name`、`value`、`icon`、`note`、`url`）。
+- `{% about_gallery [标题], [cols:3], [ratio:4/3|1/1|16/9], [data:...] %}`：轻量照片墙拼贴卡片（支持 `src`、`alt`、`caption`、`link`）。
+
+所有卡片均支持 `span`（`full`=12、`wide`=8、`half`=6、`narrow`/`third`=4、`quarter`=3 或数字 `1-12`）、`row`（`1-4`）与 `tone`（`default` / `soft` / `accent` / `outline` / `mesh`）；`about_items`、`about_projects`、`about_media`、`about_timeline`、`about_contact`、`about_gallery` 均支持 `data:名称` 从 `source/_data/名称.yml` 读取数据：
+
+```markdown
+---
+title: 关于我
+type: about
+aside: false
+---
+
+{% bento %}
+{% about_profile span:wide %}
+role: 独立博主 / 开发者
+tagline: 写点记录，做点趁手的小工具。
+status: 稳定运行中
+location: 中国
+{% endabout_profile %}
+
+{% about_items 近况, layout:now, span:narrow, updated:2026-12 %}
+- label: 在学
+  text: 系统设计与生物化学
+- label: 在做
+  text: 维护 Dragonfly 主题
+{% endabout_items %}
+
+{% about_stats 站点一览, span:narrow, items:posts|words|categories|tags|runtime, since:2023-01-01 %}{% endabout_stats %}
+
+{% about_quote 座右铭, span:wide, author: 自己 %}
+保持好奇，务实落地。
+{% endabout_quote %}
+{% endbento %}
+```

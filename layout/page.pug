@@ -3,7 +3,7 @@
 extends includes/layout.pug
 
 block content
-  - const noCardLayout = ['shuoshuo', '404'].includes(page.type) ? 'nc' : ''
+  - const noCardLayout = ['shuoshuo', '404'].includes(page.type) || (page.type === 'about' && page.card !== true) ? 'nc' : ''
   - var commentsJsLoad = false
 
   mixin commentLoad
@@ -16,6 +16,9 @@ block content
       .page-title= page.title
 
     case page.type
+      when 'about'
+        include includes/page/about.pug
+        +commentLoad
       when 'tags'
         include includes/page/tags.pug
         +commentLoad

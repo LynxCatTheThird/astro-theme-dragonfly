@@ -23,6 +23,7 @@ Dragonfly 的诞生与演进受益于众多开源项目、设计实践与社区�
 - **[NProgress](https://github.com/rstacruz/nprogress)**：内置顶部细进度条（`appearance.preloader`）的防闪烁延迟与渐进推进体验参考了这一交互范式。
 - **[山岳库博（kmar.top）](https://kmar.top/)**（空梦）：在 Hexo / Butterfly 性能优化与站点精简方面分享了许多务实的实践经验，本主题在首屏 HTML 瘦身、图标精灵图去重与非关键资源按需延迟加载的复盘与改进过程中受到了其思路启发。
 - **[源计划方舟（hexo-theme-ark）](https://github.com/LynxCatTheThird/hexo-theme-ark)**（原设计 [Akilarlxh](https://akilar.top/)，Apache-2.0）：打赏组件改用无脚本点击弹窗的交互思路参考了其打赏弹窗实践，本主题基于原生 HTML Popover API 独立实现。
+- **[Fluid](https://github.com/fluid-dev/hexo-theme-fluid)**（Apache-2.0）、**[Matery](https://github.com/blinkfox/hexo-theme-matery)**（Apache-2.0）、**[AnZhiYu](https://github.com/anzhiyu-c/hexo-theme-anzhiyu)**（Apache-2.0）、**[Shiro](https://github.com/Innei/Shiro)**（Mix Space，AGPL-3.0）以及 **Bento Grid** 与 **[IndieWeb `/now` & `/uses`](https://nownownow.com/)** 社区实践：模块化关于页（`type: about` 与 Bento 积木标签）在信息组织与排版理念上参考了上述项目的优点（包括克制的名片头部、结构化项目与统计展示、非对称卡片网格及近况/工具栈思路）；本主题的全部标签逻辑、模板与样式均为独立设计编写，未复用任何外部源码。
 - **[Apache Software Foundation](https://www.apache.org/foundation/license-faq.html#LicenseHeader)** 与 **[LLVM Project](https://github.com/llvm/llvm-project)**：源码 SPDX 版权短头与第三方许可归档组织方式参考了其通行规范。
 
 ## 核心引擎与构建工具

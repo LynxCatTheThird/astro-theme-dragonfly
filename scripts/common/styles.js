@@ -648,6 +648,7 @@ function buildImportList ({ merged, hlFlags, hlThemeKey }) {
 
   if (merged.error_404?.enable) imports.push('page/404.css')
   imports.push(
+    'page/about.css',
     'page/archives.css',
     'page/categories.css',
     'page/common.css',

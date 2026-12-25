@@ -1,0 +1,1150 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * Dragonfly 项目文件；来源与署名见 NOTICE。
+ * 模块化 About 页面与 Bento 网格组件样式，纯 CSS 零脚本，统一亮暗色与对比度。
+ */
+
+#page.nc > .about-page {
+  margin-top: 0;
+}
+
+.about-page {
+  & > .df-bento,
+  & > .df-bento-card {
+    margin: 0 0 16px;
+  }
+
+  & > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* 1. 12 列响应式 Bento 网格容器与风格预设（default / minimal / glass / elevated） */
+.df-bento {
+  display: grid;
+  grid-template-columns: repeat(var(--df-bento-cols, 12), minmax(0, 1fr));
+  gap: var(--df-bento-gap, 16px);
+  margin: 0 0 18px;
+  align-items: stretch;
+
+  & > p:empty {
+    display: none;
+  }
+
+  &.style-minimal > .df-bento-card {
+    box-shadow: none;
+    border-color: color-mix(in srgb, var(--font-color) 14%, transparent);
+    &:hover {
+      box-shadow: none;
+      border-color: color-mix(in srgb, var(--theme-color) 48%, transparent);
+    }
+  }
+
+  &.style-glass > .df-bento-card {
+    background: color-mix(in srgb, var(--card-bg) 76%, transparent);
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      -webkit-backdrop-filter: saturate(160%) blur(12px);
+      backdrop-filter: saturate(160%) blur(12px);
+    }
+  }
+
+  &.style-elevated > .df-bento-card {
+    box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
+      }
+    }
+  }
+}
+
+/* 2. 统一卡片视觉语言（所有 About 积木共享） */
+.df-bento-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  grid-column: span var(--df-span, 6);
+  grid-row: span var(--df-row, 1);
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid color-mix(in srgb, var(--font-color) 11%, transparent);
+  border-radius: calc(14px * var(--radius-scale));
+  background: var(--card-bg);
+  box-shadow: var(--card-box-shadow);
+  color: var(--font-color);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--theme-color) 36%, transparent);
+  }
+
+  &.tone-soft {
+    border-color: color-mix(in srgb, var(--theme-color) 20%, transparent);
+    background: color-mix(in srgb, var(--theme-color) 6%, var(--card-bg));
+  }
+
+  &.tone-accent {
+    border-color: color-mix(in srgb, var(--theme-color) 28%, transparent);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--theme-color) 14%, var(--card-bg)),
+      color-mix(in srgb, var(--theme-color) 4%, var(--card-bg))
+    );
+  }
+
+  &.tone-outline {
+    background: transparent;
+    box-shadow: none;
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--font-color) 22%, transparent);
+  }
+
+  &.tone-mesh {
+    border-color: color-mix(in srgb, var(--theme-color) 22%, transparent);
+    background:
+      radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--theme-color) 16%, transparent), transparent 55%),
+      radial-gradient(circle at 88% 82%, color-mix(in srgb, var(--pseudo-hover, var(--theme-color)) 14%, transparent), transparent 58%),
+      var(--card-bg);
+  }
+}
+
+.df-bento-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.df-bento-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.df-bento-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: calc(7px * var(--radius-scale));
+  background: color-mix(in srgb, var(--theme-color) 13%, transparent);
+  color: var(--theme-color);
+  font-size: 0.88em;
+}
+
+#article-container .df-bento-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-highlight-color);
+  font-size: 1.08em;
+  font-weight: 600;
+  line-height: 1.35;
+
+  &:before {
+    display: none;
+    content: none;
+  }
+}
+
+.df-bento-badge {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--font-color) 8%, transparent);
+  color: var(--card-meta);
+  font-size: 0.78em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.df-bento-body {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  & > :first-child { margin-top: 0; }
+  & > :last-child { margin-bottom: 0; }
+}
+
+/* 3. 个人名片（about_profile） */
+.df-about-profile {
+  justify-content: center;
+
+  &.has-cover {
+    overflow: hidden;
+    padding-top: 0;
+
+    & .df-profile-cover {
+      height: 92px;
+      margin: 0 -22px -34px;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+    }
+
+    & .df-profile-avatar {
+      border-width: 3px;
+      border-color: var(--card-bg);
+      background: var(--card-bg);
+    }
+  }
+
+  & .df-profile-inner {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  &.align-center .df-profile-inner {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  & .df-profile-avatar-wrap {
+    flex-shrink: 0;
+  }
+
+  & .df-profile-avatar {
+    display: block;
+    width: 84px;
+    height: 84px;
+    margin: 0;
+    border: 2px solid color-mix(in srgb, var(--theme-color) 28%, transparent);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  &.align-center .df-profile-avatar {
+    width: 96px;
+    height: 96px;
+  }
+
+  & .df-profile-main {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  & .df-profile-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  &.align-center .df-profile-top,
+  &.align-center .df-profile-meta,
+  &.align-center .df-profile-tags,
+  &.align-center .df-profile-links {
+    justify-content: center;
+  }
+
+  & .df-profile-name {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--text-highlight-color);
+    font-size: 1.48em;
+    font-weight: 700;
+    line-height: 1.25;
+
+    &:before {
+      display: none;
+      content: none;
+    }
+  }
+
+  & .df-profile-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border: 1px solid color-mix(in srgb, var(--theme-color) 25%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--theme-color) 10%, transparent);
+    color: var(--font-color);
+    font-size: 0.8em;
+    line-height: 1.5;
+
+    & .df-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #2f9e44;
+      flex-shrink: 0;
+    }
+  }
+
+  & .df-profile-role {
+    margin: 5px 0 0;
+    color: var(--card-meta);
+    font-size: 0.92em;
+    line-height: 1.45;
+  }
+
+  & .df-profile-bio {
+    margin: 8px 0 0;
+    color: var(--font-color);
+    font-size: 0.96em;
+    line-height: 1.65;
+  }
+
+  & .df-profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 10px;
+    color: var(--card-meta);
+    font-size: 0.86em;
+
+    & span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+  }
+
+  & .df-profile-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  & .df-profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  & .df-profile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border: 1px solid color-mix(in srgb, var(--font-color) 14%, transparent);
+    border-radius: calc(8px * var(--radius-scale));
+    background: color-mix(in srgb, var(--font-color) 3%, transparent);
+    color: var(--font-color);
+    font-size: 0.86em;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      border-color: var(--theme-color);
+      background: color-mix(in srgb, var(--theme-color) 10%, transparent);
+      color: var(--theme-color);
+    }
+  }
+}
+
+/* 4. 结构化信息卡（about_items：pills / facts / now / meters） */
+.df-about-pills-group {
+  & + .df-about-pills-group {
+    margin-top: 12px;
+  }
+
+  & .df-about-group-label {
+    margin: 0 0 7px;
+    color: var(--card-meta);
+    font-size: 0.82em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+}
+
+.df-about-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.df-about-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--font-color) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--font-color) 4%, transparent);
+  color: var(--font-color);
+  font-size: 0.86em;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+
+  &:is(a):hover {
+    border-color: var(--theme-color);
+    background: color-mix(in srgb, var(--theme-color) 10%, transparent);
+    color: var(--theme-color);
+  }
+
+  & .df-pill-note {
+    color: var(--card-meta);
+    font-size: 0.88em;
+  }
+}
+
+.df-about-facts,
+.df-about-now,
+.df-about-meters {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.df-about-facts {
+  & .df-fact-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px dashed color-mix(in srgb, var(--font-color) 10%, transparent);
+    font-size: 0.92em;
+
+    &:first-child { padding-top: 0; }
+    &:last-child { padding-bottom: 0; border-bottom: 0; }
+  }
+
+  & .df-fact-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    color: var(--card-meta);
+  }
+
+  & .df-fact-value {
+    color: var(--text-highlight-color);
+    text-align: right;
+    word-break: break-word;
+
+    & a {
+      color: var(--theme-color);
+      text-decoration: none;
+      &:hover { text-decoration: underline; }
+    }
+  }
+}
+
+.df-about-now {
+  & .df-now-item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 0.92em;
+    line-height: 1.55;
+
+    &:first-child { padding-top: 0; }
+    &:last-child { padding-bottom: 0; }
+  }
+
+  & .df-now-label {
+    flex-shrink: 0;
+    padding: 1px 8px;
+    border-radius: calc(5px * var(--radius-scale));
+    background: color-mix(in srgb, var(--theme-color) 12%, transparent);
+    color: var(--text-highlight-color);
+    font-size: 0.82em;
+    font-weight: 600;
+  }
+
+  & .df-now-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--font-color);
+  }
+}
+
+.df-about-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+
+  & .df-meter-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: 0.9em;
+  }
+
+  & .df-meter-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-highlight-color);
+    font-weight: 500;
+  }
+
+  & .df-meter-meta {
+    color: var(--card-meta);
+    font-size: 0.86em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .df-meter-track {
+    overflow: hidden;
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--font-color) 10%, transparent);
+  }
+
+  & .df-meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--theme-color);
+  }
+}
+
+/* 5. 项目 / 作品卡片（about_projects） */
+.df-about-projects-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--df-subcols, 2), minmax(0, 1fr));
+  gap: 12px;
+}
+
+.df-project-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--font-color) 10%, transparent);
+  border-radius: calc(10px * var(--radius-scale));
+  background: color-mix(in srgb, var(--font-color) 2.5%, transparent);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--theme-color) 42%, transparent);
+    background: color-mix(in srgb, var(--theme-color) 5%, transparent);
+    transform: translateY(-1px);
+  }
+
+  & .df-project-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  & .df-project-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    color: var(--text-highlight-color);
+    font-weight: 600;
+    font-size: 0.98em;
+    text-decoration: none;
+
+    &:is(a):hover { color: var(--theme-color); }
+  }
+
+  & .df-project-thumb {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border-radius: calc(5px * var(--radius-scale));
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  & .df-project-status {
+    flex-shrink: 0;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--theme-color) 13%, transparent);
+    color: var(--text-highlight-color);
+    font-size: 0.76em;
+  }
+
+  & .df-project-desc {
+    margin: 0;
+    color: var(--card-meta);
+    font-size: 0.88em;
+    line-height: 1.55;
+    flex: 1 1 auto;
+  }
+
+  & .df-project-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    margin-top: 2px;
+  }
+
+  & .df-project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  & .df-project-tag {
+    padding: 1px 7px;
+    border-radius: calc(4px * var(--radius-scale));
+    background: color-mix(in srgb, var(--font-color) 7%, transparent);
+    color: var(--card-meta);
+    font-size: 0.76em;
+    font-family: var(--code-font-family);
+  }
+
+  & .df-project-demo {
+    color: var(--theme-color);
+    font-size: 0.82em;
+    text-decoration: none;
+    &:hover { text-decoration: underline; }
+  }
+}
+
+/* 6. 站点数据统计卡片（about_stats） */
+.df-about-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 10px;
+}
+
+.df-bento-card[data-span-narrow] .df-about-stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  & .df-stat-cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+}
+
+.df-stat-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--font-color) 9%, transparent);
+  border-radius: calc(10px * var(--radius-scale));
+  background: color-mix(in srgb, var(--font-color) 2.5%, transparent);
+
+  & .df-stat-value {
+    color: var(--text-highlight-color);
+    font-size: 1.32em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  & .df-stat-label {
+    color: var(--card-meta);
+    font-size: 0.82em;
+    line-height: 1.35;
+  }
+}
+
+/* 7. 座右铭 / 格言卡片（about_quote） */
+.df-about-quote {
+  justify-content: center;
+
+  & .df-quote-figure {
+    margin: 0;
+  }
+
+  & .df-quote-text {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-highlight-color);
+    font-size: 1.1em;
+    font-weight: 500;
+    line-height: 1.65;
+
+    & > :first-child { margin-top: 0; }
+    & > :last-child { margin-bottom: 0; }
+  }
+
+  & .df-quote-author {
+    margin-top: 10px;
+    color: var(--card-meta);
+    font-size: 0.86em;
+    text-align: right;
+  }
+}
+
+/* 8. 书影音 / 游戏 / 收藏书架（about_media） */
+.df-about-media-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--df-subcols, 2), minmax(0, 1fr));
+  gap: 12px;
+
+  &.is-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.df-media-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--font-color) 10%, transparent);
+  border-radius: calc(10px * var(--radius-scale));
+  background: color-mix(in srgb, var(--font-color) 2.5%, transparent);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--theme-color) 38%, transparent);
+    background: color-mix(in srgb, var(--theme-color) 4%, transparent);
+  }
+
+  & .df-media-cover {
+    display: block;
+    flex-shrink: 0;
+    width: 52px;
+    aspect-ratio: 3 / 4;
+    margin: 0;
+    border-radius: calc(6px * var(--radius-scale));
+    object-fit: cover;
+  }
+
+  & .df-media-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: calc(8px * var(--radius-scale));
+    background: color-mix(in srgb, var(--theme-color) 12%, transparent);
+    color: var(--theme-color);
+    font-size: 1em;
+  }
+
+  & .df-media-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  & .df-media-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  & .df-media-title {
+    color: var(--text-highlight-color);
+    font-weight: 600;
+    font-size: 0.95em;
+    text-decoration: none;
+
+    &:is(a):hover { color: var(--theme-color); }
+  }
+
+  & .df-media-cat {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--font-color) 8%, transparent);
+    color: var(--card-meta);
+    font-size: 0.74em;
+  }
+
+  & .df-media-sub {
+    margin: 2px 0 0;
+    color: var(--card-meta);
+    font-size: 0.82em;
+  }
+
+  & .df-media-note {
+    margin: 5px 0 0;
+    color: var(--font-color);
+    font-size: 0.88em;
+    line-height: 1.5;
+  }
+}
+
+/* 9. 视觉横幅卡片（about_banner） */
+.df-about-banner {
+  overflow: hidden;
+  padding: 0;
+
+  & .df-bento-body {
+    display: flex;
+  }
+
+  & .df-banner-stage {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    padding: 24px 26px;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+
+    &.has-cover::before {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.68) 100%);
+      content: '';
+    }
+
+    &.has-cover {
+      color: #f8f9fa;
+      & .df-banner-title { color: #ffffff; }
+      & .df-banner-sub,
+      & .df-banner-extra { color: rgba(255, 255, 255, 0.86); }
+      & .df-banner-badge {
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+      }
+      & .df-banner-cta {
+        border-color: rgba(255, 255, 255, 0.36);
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        &:hover {
+          background: rgba(255, 255, 255, 0.28);
+        }
+      }
+    }
+  }
+
+  & .df-banner-content {
+    position: relative;
+    z-index: 1;
+    max-width: 68ch;
+  }
+
+  & .df-banner-badge {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--theme-color) 15%, transparent);
+    color: var(--text-highlight-color);
+    font-size: 0.78em;
+    font-weight: 600;
+  }
+
+  & #article-container .df-banner-title,
+  & .df-banner-title {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--text-highlight-color);
+    font-size: 1.45em;
+    font-weight: 700;
+    line-height: 1.3;
+    &:before { display: none; content: none; }
+  }
+
+  & .df-banner-sub {
+    margin: 6px 0 0;
+    color: var(--card-meta);
+    font-size: 0.94em;
+    line-height: 1.55;
+  }
+
+  & .df-banner-extra {
+    margin-top: 8px;
+    font-size: 0.92em;
+    & > :first-child { margin-top: 0; }
+    & > :last-child { margin-bottom: 0; }
+  }
+
+  & .df-banner-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 6px 14px;
+    border: 1px solid color-mix(in srgb, var(--theme-color) 36%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--theme-color) 12%, transparent);
+    color: var(--text-highlight-color);
+    font-size: 0.86em;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      border-color: var(--theme-color);
+      background: var(--theme-color);
+      color: #ffffff;
+    }
+  }
+}
+
+/* 10. 精简历程时间线卡片（about_timeline） */
+.df-about-tl-list {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+
+  &::before {
+    position: absolute;
+    top: 7px;
+    bottom: 7px;
+    left: 4px;
+    width: 1.5px;
+    background: color-mix(in srgb, var(--font-color) 14%, transparent);
+    content: '';
+  }
+
+  & .df-tl-item {
+    position: relative;
+    padding: 0 0 14px;
+
+    &:last-child { padding-bottom: 0; }
+
+    &.is-current .df-tl-dot {
+      background: var(--theme-color);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-color) 24%, transparent);
+    }
+  }
+
+  & .df-tl-dot {
+    position: absolute;
+    top: 6px;
+    left: -18px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--card-bg);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--font-color) 35%, transparent);
+  }
+
+  & .df-tl-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+  }
+
+  & .df-tl-title {
+    color: var(--text-highlight-color);
+    font-weight: 600;
+    font-size: 0.94em;
+    text-decoration: none;
+    &:is(a):hover { color: var(--theme-color); }
+  }
+
+  & .df-tl-time {
+    color: var(--card-meta);
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .df-tl-org {
+    display: block;
+    margin-top: 1px;
+    color: var(--card-meta);
+    font-size: 0.84em;
+  }
+
+  & .df-tl-desc {
+    margin: 4px 0 0;
+    color: var(--font-color);
+    font-size: 0.88em;
+    line-height: 1.5;
+  }
+}
+
+/* 11. 联系与行动卡片网格（about_contact） */
+.df-about-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--df-subcols, 2), minmax(0, 1fr));
+  gap: 10px;
+}
+
+.df-contact-tile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--font-color) 10%, transparent);
+  border-radius: calc(10px * var(--radius-scale));
+  background: color-mix(in srgb, var(--font-color) 2.5%, transparent);
+  color: var(--font-color);
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+
+  &:is(a):hover {
+    border-color: color-mix(in srgb, var(--theme-color) 42%, transparent);
+    background: color-mix(in srgb, var(--theme-color) 6%, transparent);
+    & .df-contact-name { color: var(--theme-color); }
+  }
+
+  & .df-contact-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: calc(8px * var(--radius-scale));
+    background: color-mix(in srgb, var(--theme-color) 12%, transparent);
+    color: var(--theme-color);
+    font-size: 0.96em;
+  }
+
+  & .df-contact-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  & .df-contact-name {
+    color: var(--text-highlight-color);
+    font-size: 0.9em;
+    font-weight: 600;
+    line-height: 1.3;
+    transition: color 0.2s ease;
+  }
+
+  & .df-contact-val,
+  & .df-contact-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--card-meta);
+    font-size: 0.8em;
+    line-height: 1.4;
+  }
+}
+
+/* 12. 轻量照片墙卡片（about_gallery） */
+.df-about-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--df-subcols, 3), minmax(0, 1fr));
+  gap: 10px;
+}
+
+.df-gallery-link {
+  display: block;
+  text-decoration: none;
+}
+
+.df-gallery-tile {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: calc(9px * var(--radius-scale));
+  background: color-mix(in srgb, var(--font-color) 6%, transparent);
+  aspect-ratio: var(--df-ratio, 4/3);
+
+  & .df-gallery-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+    transition: transform 0.28s ease;
+  }
+
+  &:hover .df-gallery-img {
+    transform: scale(1.03);
+  }
+
+  & .df-gallery-cap {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    padding: 18px 10px 6px;
+    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.65));
+    color: #ffffff;
+    font-size: 0.78em;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* 13. 响应式断点 */
+@media screen and (max-width: 900px) {
+  .df-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .df-bento-card {
+    grid-column: span 2;
+    grid-row: span 1;
+  }
+
+  .df-bento-card[data-span-narrow] {
+    grid-column: span 1;
+  }
+
+  .df-about-projects-grid,
+  .df-about-media-grid,
+  .df-about-contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .df-about-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .df-bento {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .df-bento-card,
+  .df-bento-card[data-span-narrow] {
+    grid-column: span 1;
+    padding: 16px 18px;
+  }
+
+  .df-about-profile .df-profile-inner {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .df-about-profile .df-profile-top,
+  .df-about-profile .df-profile-meta,
+  .df-about-profile .df-profile-tags,
+  .df-about-profile .df-profile-links {
+    justify-content: center;
+  }
+}
+
+/* 10. 暗色模式微调（确保细边框与状态圆点柔和耐看） */
+[data-theme='dark'] {
+  & .df-bento-card {
+    border-color: rgba(255, 255, 255, 0.08);
+    &:hover {
+      border-color: color-mix(in srgb, var(--theme-color) 42%, transparent);
+    }
+  }
+
+  & .df-about-profile .df-profile-status .df-status-dot {
+    background: #40c057;
+  }
+
+  & .df-project-item,
+  & .df-stat-cell,
+  & .df-media-item,
+  & .df-contact-tile {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.025);
+  }
+}
