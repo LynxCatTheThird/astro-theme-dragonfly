@@ -402,6 +402,12 @@ const sortBySeriesConfig = (posts, seriesConfig = {}) => {
   const orderBy = seriesConfig.order_by || 'title'
   const order = seriesConfig.order === -1 ? -1 : 1
   return posts.slice().sort((a, b) => {
+    const hasOrdA = typeof a._content_order === 'number'
+    const hasOrdB = typeof b._content_order === 'number'
+    if (hasOrdA && hasOrdB && a._content_order !== b._content_order) {
+      return a._content_order - b._content_order
+    }
+    if (hasOrdA !== hasOrdB) return hasOrdA ? -1 : 1
     let cmp = 0
     if (orderBy === 'date') {
       cmp = getPostTimestamp(a) - getPostTimestamp(b)
@@ -430,11 +436,15 @@ const resolvePostPagination = (page, sitePosts, themeConfig = {}) => {
   }
 
   const curLang = themeConfig?.i18n?.enable && page.lang ? String(page.lang).toLowerCase() : null
+  const curSeries = typeof page.series === 'string' ? page.series.trim() : ''
+  const curEncrypted = isEncryptedPost(page)
+  const curContentMode = page._content_mode || 'post'
   const eligible = []
   const seen = new Set()
   for (const post of rawPosts) {
     if (!post || !post.path || seen.has(post.path)) continue
-    if (post.path !== page.path && !isEligiblePost(post, hideEncrypted)) continue
+    const sameSeriesEncrypted = Boolean(curSeries && curEncrypted && typeof post.series === 'string' && post.series.trim() === curSeries)
+    if (post.path !== page.path && !isEligiblePost(post, sameSeriesEncrypted ? false : hideEncrypted)) continue
     if (curLang && post.path !== page.path && post.lang && String(post.lang).toLowerCase() !== curLang) continue
     seen.add(post.path)
     eligible.push(post)
@@ -442,7 +452,6 @@ const resolvePostPagination = (page, sitePosts, themeConfig = {}) => {
   if (!seen.has(page.path) && page.path) eligible.push(page)
 
   // 1. 同系列文章优先按系列阅读顺序串联上一篇 / 下一篇。
-  const curSeries = typeof page.series === 'string' ? page.series.trim() : ''
   if (curSeries) {
     const seriesPool = eligible.filter(post => typeof post.series === 'string' && post.series.trim() === curSeries)
     if (seriesPool.length > 1) {
@@ -457,13 +466,13 @@ const resolvePostPagination = (page, sitePosts, themeConfig = {}) => {
     }
   }
 
-  // 2. 作用域筛选：all（默认）或 category（匹配当前文章最深层分类）。
-  let pool = eligible
+  // 2. 作用域筛选：按内容模式隔离（post / novel / docs），并支持 all 或 category 作用域。
+  let pool = eligible.filter(post => post.path === page.path || (post._content_mode || 'post') === curContentMode)
   if (scope === 'category') {
     const curCats = extractCategoryPath(page)
     if (curCats.length > 0) {
       const leaf = curCats[curCats.length - 1]
-      pool = eligible.filter(post => post.path === page.path || extractCategoryPath(post).includes(leaf))
+      pool = pool.filter(post => post.path === page.path || extractCategoryPath(post).includes(leaf))
     }
   }
 

@@ -5,8 +5,7 @@ module.exports = {
   // 1. 站点与导航
   favicon: '/img/favicon.svg',
   avatar: {
-    img: '/img/dragonfly.svg',
-    effect: false
+    img: '/img/dragonfly.svg'
   },
   nav: {
     logo: null,
@@ -29,6 +28,13 @@ module.exports = {
     switcher: true,
     locales: {}
   },
+  content: {
+    default_mode: 'post',
+    leaf_bundle: true,
+    strip_date_prefix: false,
+    root_category: null,
+    rules: []
+  },
 
   // 2. 外观与布局
   darkmode: {
@@ -37,8 +43,7 @@ module.exports = {
     button: true,
     auto_change: false,
     start: null,
-    end: null,
-    transition: 'fade'
+    end: null
   },
   theme_color: {
     enable: false,
@@ -73,8 +78,15 @@ module.exports = {
     background: null,
     rounded_corners: true,
     text_align_justify: false,
-    enter_transitions: true,
     preloader: false,
+    motion: {
+      preset: 'full',
+      enter: null,
+      page_transition: null,
+      theme_transition: null,
+      home_parallax: null,
+      micro: null
+    },
     mask: {
       header: true,
       footer: true
@@ -109,7 +121,6 @@ module.exports = {
   home: {
     site_info_top: null,
     top_img_height: null,
-    parallax: true,
     layout: 3,
     excerpt: {
       method: 3,
@@ -238,7 +249,6 @@ module.exports = {
   rightside: {
     bottom: null,
     scroll_percent: false,
-    config_animation: true,
     item_order: {
       enable: false,
       hide: null,

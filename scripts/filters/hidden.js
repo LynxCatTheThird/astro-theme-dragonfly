@@ -23,19 +23,35 @@ function buildFilteredTaxonomyQuery (origQuery) {
   return new origQuery.constructor(visibleItems)
 }
 
+function resetHiddenLocals (hexo) {
+  if (!hexo?._dragonflyHiddenActive || !hexo._dragonflyOrigLocals || !hexo?.locals) return
+  const orig = hexo._dragonflyOrigLocals
+  if (typeof orig.posts === 'function') hexo.locals.set('posts', orig.posts)
+  if (typeof orig.categories === 'function') hexo.locals.set('categories', orig.categories)
+  if (typeof orig.tags === 'function') hexo.locals.set('tags', orig.tags)
+  hexo._dragonflyHiddenActive = false
+}
+
 function applyHiddenPosts (hexo) {
   if (!hexo?.locals?.getters) return
   if (!hexo._dragonflyOrigLocals) {
+    const base = hexo._dragonflyBaseLocals || hexo.locals.getters
     hexo._dragonflyOrigLocals = {
-      posts: hexo.locals.getters.posts,
-      categories: hexo.locals.getters.categories,
-      tags: hexo.locals.getters.tags
+      posts: base.posts,
+      categories: base.categories,
+      tags: base.tags
     }
+  }
+
+  if (hexo._dragonflyHiddenActive) {
+    resetHiddenLocals(hexo)
   }
 
   const orig = hexo._dragonflyOrigLocals
   const themeConfig = hexo.theme?.config || {}
-  const allPosts = typeof orig.posts === 'function' ? orig.posts() : hexo.locals.get('posts')
+  const allPosts = typeof hexo.locals.get === 'function'
+    ? hexo.locals.get('posts')
+    : (typeof orig.posts === 'function' ? orig.posts() : null)
   if (!allPosts || typeof allPosts.forEach !== 'function') return
 
   const visibleList = []
@@ -52,9 +68,6 @@ function applyHiddenPosts (hexo) {
   })
 
   if (!hiddenList.length) {
-    if (typeof orig.posts === 'function') hexo.locals.set('posts', orig.posts)
-    if (typeof orig.categories === 'function') hexo.locals.set('categories', orig.categories)
-    if (typeof orig.tags === 'function') hexo.locals.set('tags', orig.tags)
     hexo.locals.set('hidden_posts', () => [])
     return
   }
@@ -63,6 +76,7 @@ function applyHiddenPosts (hexo) {
     ? new allPosts.constructor(visibleList)
     : visibleList
 
+  hexo._dragonflyHiddenActive = true
   hexo.locals.set('posts', () => visibleQuery)
   hexo.locals.set('hidden_posts', () => hiddenList)
 
@@ -97,7 +111,9 @@ function generateHiddenPosts (locals) {
 }
 
 if (typeof hexo !== 'undefined' && hexo?.extend?.filter && hexo?.extend?.generator) {
-  hexo.extend.filter.register('before_generate', () => applyHiddenPosts(hexo), 5)
+  hexo.extend.filter.register('before_generate', () => resetHiddenLocals(hexo), 1)
+  // priority 15：在 render_post (10)、content (12) 与 i18n (13) 之后执行，确保 encrypt.unlisted 也能在首次清理构建生效。
+  hexo.extend.filter.register('before_generate', () => applyHiddenPosts(hexo), 15)
   hexo.extend.generator.register('dragonfly_hidden_posts', generateHiddenPosts)
 }
 
@@ -105,5 +121,6 @@ module.exports = {
   applyHiddenPosts,
   buildFilteredTaxonomyQuery,
   generateHiddenPosts,
-  isHiddenPost
+  isHiddenPost,
+  resetHiddenLocals
 }

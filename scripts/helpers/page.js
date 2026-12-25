@@ -242,11 +242,31 @@ hexo.extend.helper.register('renderCategories', function (categories, options = 
     const ts = toTimestamp(d)
     return ts ? new Date(ts).toISOString().slice(0, 10) : ''
   }
+  const orderByPath = new Map()
+  const sitePosts = env?.site?.posts
+  if (sitePosts && typeof sitePosts.forEach === 'function') {
+    sitePosts.forEach(p => {
+      if (p && p.path && typeof p._content_order === 'number') {
+        orderByPath.set(p.path, p._content_order)
+      }
+    })
+  }
+  const getPostOrder = p => {
+    if (typeof p?._content_order === 'number') return p._content_order
+    if (p?.path && orderByPath.has(p.path)) return orderByPath.get(p.path)
+    return null
+  }
   const getVisiblePosts = cat => {
     const rawPosts = typeof cat?.posts?.toArray === 'function' ? cat.posts.toArray() : Array.from(cat?.posts || [])
     return rawPosts
       .filter(p => p && p.published !== false && p.hidden !== true)
       .sort((a, b) => {
+        const ordA = getPostOrder(a)
+        const ordB = getPostOrder(b)
+        const hasOrdA = ordA !== null
+        const hasOrdB = ordB !== null
+        if (hasOrdA && hasOrdB && ordA !== ordB) return ordA - ordB
+        if (hasOrdA !== hasOrdB) return hasOrdA ? -1 : 1
         const diff = toTimestamp(b.date) - toTimestamp(a.date)
         return diff !== 0 ? diff : String(a.title || '').localeCompare(String(b.title || ''))
       })

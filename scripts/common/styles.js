@@ -7,6 +7,7 @@ const path = require('node:path')
 const esbuild = require('esbuild')
 const { deepMerge } = require('hexo-util')
 const defaultConfig = require('./default_config')
+const { resolveMotionConfig } = require('./motion')
 const { resolveFaUnicode, toMaskDataUri } = require('./icons')
 
 const DEFAULT_STYLES_DIR = path.resolve(__dirname, '../../styles')
@@ -401,7 +402,8 @@ function buildDynamicRules ({ merged, hlFlags }) {
 ${hrHoverBefore} { left: calc(95% - 20px); }
 ${hrBefore} { position: absolute; top: var(--hr-icon-top); left: 5%; z-index: 1; color: var(--hr-before-color); font-size: 20px; line-height: 1; transition: all 1s ease-in-out; display: inline-block; ${hrGlyph} }`)
   }
-  if (merged.appearance?.enter_transitions) {
+  const motion = resolveMotionConfig(merged)
+  if (motion.enter) {
     rules.push(`#content-inner, #footer { animation: bottom-top 1s; }
 #page-header:not(.full_page), #page-header.full_page #nav.show { animation: header-effect 1s; }
 #site-title, #site-subtitle { animation: titleScale 1s; }
@@ -410,9 +412,6 @@ ${hrBefore} { position: absolute; top: var(--hr-icon-top); left: 5%; z-index: 1;
 #sidebar-menus.open > :nth-child(2) { animation: sidebarItem 0.4s; }
 #sidebar-menus.open > :nth-child(3) { animation: sidebarItem 0.6s; }
 #sidebar-menus.open > :nth-child(4) { animation: sidebarItem 0.8s; }`)
-  }
-  if (merged.avatar?.effect === true) {
-    rules.push('.avatar-img { animation: avatar_turn_around 2s linear infinite; }')
   }
 
   // 主布局宽度与侧栏位置。

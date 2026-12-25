@@ -49,7 +49,7 @@ mixin rightsideItem(array)
   #rightside-config-show
     if needCogBtn
       button#rightside-config(type="button" title=_p("rightside.setting") aria-label=_p("rightside.setting") aria-expanded="false" aria-controls="rightside-config-hide")
-        i.fas.fa-cog(class=theme.rightside.config_animation ? 'fa-spin' : '')
+        i.fas.fa-cog(class=(theme.appearance && theme.appearance.motion && theme.appearance.motion.micro) ? 'fa-spin' : '')
 
     if showArray.length
       +rightsideItem(showArray)

@@ -553,11 +553,12 @@ test('inject_head_js 在 meta[name="theme-color"] 被替换后仍能通过 syncT
   assert.equal(meta.attrs.content, '#ffffff')
 })
 
-test('inject_head_js 支持 darkmode.transition 三种模式并在减少动态效果或无 View Transitions 时安全回退', async () => {
-  const runSwitch = (transitionMode, { hasVt = true, reduced = false } = {}) => {
+test('inject_head_js 支持 appearance.motion.theme_transition 三种模式与 preset 级联回退', async () => {
+  const runSwitch = (transitionMode, { hasVt = true, reduced = false, preset = 'full' } = {}) => {
     let helper
     const theme = structuredClone(require('../scripts/common/default_config'))
-    theme.darkmode = { enable: true, button: true, auto_change: false, transition: transitionMode }
+    theme.darkmode = { enable: true, button: true, auto_change: false }
+    theme.appearance.motion = { preset, theme_transition: transitionMode }
     load('scripts/helpers/inject_head_js.js', {
       theme: { config: theme },
       extend: { helper: { register: (_, fn) => { helper = fn } } }
@@ -895,9 +896,9 @@ test('aside_categories、findArchivesTitle、aside_archives、navigation、代�
       post: { readmode: true },
       darkmode: { enable: false, button: false },
       aside: { enable: false, button: false },
+      appearance: { motion: { micro: false } },
       rightside: {
-        item_order: { enable: true, hide: ' readmode ', show: ' toc ' },
-        config_animation: false
+        item_order: { enable: true, hide: ' readmode ', show: ' toc ' }
       }
     },
     page: {},

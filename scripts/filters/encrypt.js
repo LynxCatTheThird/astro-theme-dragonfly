@@ -12,6 +12,7 @@ const {
   resolveLabels
 } = require('../common/encrypt')
 const { BLOCK_END_PREFIX, BLOCK_START_PREFIX, pendingBlocks } = require('../tag/encrypt')
+const { isI18nEnabled, normalizeI18nConfig, detectDocLocale, resolveLocaleTheme } = require('../common/i18n')
 
 const BLOCK_REGEX = new RegExp(
   `${BLOCK_START_PREFIX}([a-f0-9]+)--\\>([\\s\\S]*?)${BLOCK_END_PREFIX}\\1--\\>`,
@@ -49,7 +50,11 @@ function buildTocHtml (hexo, html, data) {
 
 function processEncryptedPost (data, hexo) {
   if (!data || typeof data.content !== 'string') return data
-  const themeConfig = hexo?.theme?.config || {}
+  const rawThemeConfig = hexo?.theme?.config || {}
+  const i18nActive = isI18nEnabled(rawThemeConfig)
+  const i18nCfg = i18nActive ? normalizeI18nConfig(rawThemeConfig, hexo?.config) : null
+  const effectiveLang = i18nCfg ? detectDocLocale(data, i18nCfg).lang : data.lang
+  const themeConfig = i18nCfg ? resolveLocaleTheme(rawThemeConfig, effectiveLang, i18nCfg) : rawThemeConfig
   const cfg = themeConfig.encrypt || {}
   const postKey = String(data.path || data.slug || data.source || data.title || 'post')
 
@@ -76,7 +81,7 @@ function processEncryptedPost (data, hexo) {
         abstract: opts.abstract ?? cfg.abstract,
         message: opts.message ?? cfg.message,
         wrong_pass_message: opts.wrong_pass_message ?? cfg.wrong_pass_message
-      }, data.lang)
+      }, effectiveLang)
       const cacheTtl = normalizeCacheTtl(opts.cache_ttl !== undefined ? opts.cache_ttl : cfg.cache_ttl)
       const lockButton = opts.lock_button !== undefined ? opts.lock_button : (cfg.lock_button !== false)
       data._hasEncryptBlock = true
@@ -123,7 +128,7 @@ function processEncryptedPost (data, hexo) {
     abstract: data.abstract ?? cfg.abstract,
     message: data.message ?? cfg.message,
     wrong_pass_message: data.wrong_pass_message ?? cfg.wrong_pass_message
-  }, data.lang)
+  }, effectiveLang)
   const cacheTtl = normalizeCacheTtl(data.cache_ttl !== undefined ? data.cache_ttl : cfg.cache_ttl)
   const lockButton = data.lock_button !== undefined ? Boolean(data.lock_button) : (cfg.lock_button !== false)
 

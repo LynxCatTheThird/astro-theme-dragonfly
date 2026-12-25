@@ -129,7 +129,8 @@ import { createPageScriptsPlugin } from './page-scripts.js'
         return result
       }
 
-      const vt = visit.animation?.animate ? dragonfly.runViewTransition?.('page', apply) : null
+      const allowVt = settings.transition !== 'none' && visit.animation?.animate
+      const vt = allowVt ? dragonfly.runViewTransition?.('page', apply) : null
       return vt ? vt.done : apply()
     })
     swup.hooks.before('scroll:top', (_visit, args) => {

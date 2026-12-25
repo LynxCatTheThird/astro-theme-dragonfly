@@ -2,6 +2,7 @@
 // Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
 const { deepMerge } = require('hexo-util')
 const defaultConfig = require('../common/default_config')
+const { resolveMotionConfig } = require('../common/motion')
 
 /**
  * 检查 Hexo 版本与配置。
@@ -61,6 +62,7 @@ hexo.extend.filter.register('before_generate', () => {
   checkHexoEnvironment(hexo)
 
   hexo.theme.config = deepMerge(defaultConfig, hexo.theme.config)
+  hexo.theme.config.appearance.motion = resolveMotionConfig(hexo.theme.config)
 
   processCommentConfig(hexo.theme.config)
 }, 1)

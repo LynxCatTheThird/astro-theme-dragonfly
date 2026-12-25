@@ -19,6 +19,7 @@ const THEME_OVERRIDE_KEYS = [
   'notice',
   'encrypt',
   'search',
+  'content',
   'error_404'
 ]
 const REPLACE_WHOLE_KEYS = new Set(['menu', 'social'])
@@ -456,6 +457,7 @@ const createQueryCollection = (sourceCollection, items) => {
     col.data = col
     col.toArray = () => col.slice()
     col.each = fn => { col.forEach(fn); return col }
+    col.filter = fn => wrap(Array.prototype.filter.call(col, fn))
     col.sort = (field, order = 1) => {
       if (typeof field === 'function') return wrap(col.slice().sort(field))
       let key = String(field || 'date')

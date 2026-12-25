@@ -73,6 +73,15 @@ function prepareI18nDocuments (hexo) {
 
   applyUiOverrides(hexo, i18nCfg)
 
+  if (hexo?.locals?.getters && !hexo._dragonflyBaseLocals) {
+    hexo._dragonflyBaseLocals = {
+      posts: hexo.locals.getters.posts,
+      pages: hexo.locals.getters.pages,
+      categories: hexo.locals.getters.categories,
+      tags: hexo.locals.getters.tags
+    }
+  }
+
   const posts = hexo.locals?.get ? hexo.locals.get('posts') : null
   const pages = hexo.locals?.get ? hexo.locals.get('pages') : null
 
@@ -86,6 +95,10 @@ function prepareI18nDocuments (hexo) {
 
   tagCollectionWithLocale(posts, i18nCfg, false)
   tagCollectionWithLocale(pages, i18nCfg, true)
+  if (typeof hexo.locals?.set === 'function') {
+    if (posts) hexo.locals.set('posts', () => posts)
+    if (pages) hexo.locals.set('pages', () => pages)
+  }
   hexo._dragonflyI18nThemeCache = new Map()
   hexo._dragonflyI18nConfigCache = new Map()
 }
@@ -198,14 +211,21 @@ function wrapFragmentCache (hexo) {
 }
 
 if (typeof hexo !== 'undefined' && hexo?.extend?.filter) {
-  // priority 3：在 init.js (1) 之后、hidden.js (5) 之前为文档标注语言并应用 UI 文案覆写
-  hexo.extend.filter.register('before_generate', () => prepareI18nDocuments(hexo), 3)
+  // priority 3：在 render_post (10) 之前先应用语言文案覆写，确保标签插件渲染期即可读取覆写字典。
+  hexo.extend.filter.register('before_generate', () => {
+    const i18nCfg = normalizeI18nConfig(hexo.theme?.config, hexo.config)
+    hexo._dragonflyI18nCache = { raw: hexo.theme?.config?.i18n, cfg: i18nCfg }
+    applyUiOverrides(hexo, i18nCfg)
+  }, 3)
 
-  // priority 8：在 hidden.js (5) 之后构建分语言索引，自动继承隐藏文章过滤结果
+  // priority 13：在 render_post (10) 与 content.js (12) 之后为已渲染文档标注语言并固化 locals 引用。
+  hexo.extend.filter.register('before_generate', () => prepareI18nDocuments(hexo), 13)
+
+  // priority 18：在 hidden.js (15) 之后构建分语言索引，自动继承隐藏文章过滤结果。
   hexo.extend.filter.register('before_generate', () => {
     wrapFragmentCache(hexo)
     buildI18nLocalsIndex(hexo)
-  }, 8)
+  }, 18)
 
   // priority 5 / 20：Hexo post_permalink 先传 Post 对象给 10 级默认滤波器，再把生成的字符串传给后续滤波器
   let activePermalinkPost = null

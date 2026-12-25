@@ -10,7 +10,7 @@
 if top_img !== false
   - bg_img = getBgPath(top_img)
   - headerClassName = globalPageType === 'home' ? 'full_page' : globalPageType === 'post' ? 'post-bg' : 'not-home-page'
-  - useParallax = globalPageType === 'home' && Boolean(theme.home && theme.home.parallax && bg_img)
+  - useParallax = globalPageType === 'home' && Boolean(theme.appearance && theme.appearance.motion && theme.appearance.motion.home_parallax && bg_img)
 
 header#page-header(class=`${headerClassName + (useParallax ? ' has-parallax' : '') + isFixedClass}` style=useParallax ? '' : bg_img)
   if useParallax

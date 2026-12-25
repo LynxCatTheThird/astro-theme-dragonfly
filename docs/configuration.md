@@ -130,11 +130,11 @@ social:
 
 自定义配色的完整 `theme_color` 示例位于配置文件的“外观与布局”部分。需要时取消整个配置块的注释，设置 `enable: true`；十六进制颜色保留引号，并同时填写浅色和深色的浏览器栏颜色。
 
-`darkmode.default` 指定初始配色（`light` / `dark`）。`darkmode.auto_change: 1` 跟随系统，`2` 根据页面初始化时的浏览器本地时间判断日夜。`start`、`end` 表示日间起止小时，默认 6 与 18，`0` 表示午夜 0 点。手动选择的配色会优先使用。`darkmode.transition` 控制深浅色切换动效，可选 `fade`（默认，基于 View Transitions API 的 220ms 整屏淡入淡出）、`ripple`（基于 View Transitions API 与 `clip-path` 的 380ms 按钮坐标圆形扩散）或 `none`（无过渡直接切换）；不支持 View Transitions 或系统开启减少动态效果时自动回退为无过渡切换。
+`darkmode.default` 指定初始配色（`light` / `dark`）。`darkmode.auto_change: 1` 跟随系统，`2` 根据页面初始化时的浏览器本地时间判断日夜。`start`、`end` 表示日间起止小时，默认 6 与 18，`0` 表示午夜 0 点。手动选择的配色会优先使用。深浅色切换动效统一归口在 `appearance.motion.theme_transition`（`fade` / `ripple` / `none`），不支持 View Transitions 或系统开启减少动态效果时自动回退为无过渡切换。
 
 `layout.max_width` 控制页面主容器的最大宽度（默认 `1200px`，隐藏侧栏时仍保持 `1000px`）。`article_style.link.enable` 可选开启正文与版权区链接增强样式（双层底线左向右划过、柔和背景与亮暗色自适应，不引起行高抖动也不遮挡相邻文字），`article_style.link.external_icon` 仅为 `http://`/`https://` 外链渲染前置纯 CSS SVG 外链图标并在悬停时微推，同时自动排除图片、锚点、按钮、脚注、文章提示块、黑幕、相册与友链卡片。
 
-`appearance.preloader` 开启内置顶部细进度条，自带防闪烁延迟阈值（快速切页或首屏不闪现），在 Swup 切页与慢速首屏时均自动生效。`home.parallax` 控制首页全屏头图的视差滚动（基于 CSS 滚动驱动动画实现，避免 `background-attachment: fixed` 带来的重绘开销；在不支持该特性或开启减少动态效果时自动回退为普通滚动）。
+`appearance.preloader` 开启内置顶部细进度条，自带防闪烁延迟阈值（快速切页或首屏不闪现），在 Swup 切页与慢速首屏时均自动生效。`appearance.motion` 统一管理站内轻动效与过渡：可通过 `preset`（`full` / `reduced` / `none`）一键控制全局动效等级，也可按需单独覆写 `enter`（首屏入场）、`page_transition`（Swup 切页 View Transitions：`auto` / `none`）、`theme_transition`（深浅色切换：`fade` / `ripple` / `none`）、`home_parallax`（首页全屏头图 CSS 滚动驱动视差）与 `micro`（细微装饰动效）。
 
 侧栏卡片通过各自的 `enable` 开关控制。`aside.card_categories.expand` 为 `none` 时显示完整层级，为 `true` 或 `false` 时提供默认展开或折叠的分组。`sort_order` 对应侧栏粘性容器内的 CSS flex `order` 整数，数值越小越靠前，留空则按模板默认顺序排列。
 
@@ -203,6 +203,15 @@ i18n:
 - **跨语言切换**：语言切换器链接附带 `data-no-swup`，切换语言时执行完整页面加载，以便同步更新 `<html lang>`、搜索索引地址与界面语言配置。
 
 文章语言识别与多语言配对规则见[文章写作](writing.md#多语言文章)。
+
+## 内容目录排布模式（content）
+
+Dragonfly 支持按 `source/_posts/` 下的子目录前缀同时启用多种排布与索引模式（默认未命中规则的文件沿用经典 `post` 模式，并支持 Hugo 风格 Leaf Bundle `目录/index.md` 同级相对资源自动发布与路径重写）：
+
+- **`post`（经典博客模式）**：保留 Front matter 填分类与默认 `permalink`，可选 `root_category` 统一包入顶层分类（如 `博文`），可选 `strip_date_prefix` 剥离文件名前置日期。
+- **`novel`（目录即分类与 URL 模式）**：按子目录结构自动生成多级分类与路由路径，自动读取目录内 `_meta.yml` 或 Hugo `_index.md`（支持 `title`、`slug`、`order`、`weight`）并兼容 Hugo `lastmod` 字段；支持按阿拉伯数字、中文章节序（`第一章`..`第一百章`）、`序章`/`番外` 或 `weight`/`order` 自动排序与同卷 `series` 上下章串联，默认 `show_in_home: false` 不干扰博客首页时间流。
+- **`docs`（文档/知识库模式）**：与 `novel` 同样按目录驱动，默认 `show_in_home: false`、`show_in_archives: false`、`show_in_feed: false`，但仍保留在分类、搜索与 Sitemap 中。
+- 每条规则均可细粒度控制 `show_in_home`、`show_in_archives`、`show_in_feed`、`show_in_sitemap` 与 `show_in_search`，并与 `i18n` 语言目录前缀自动协同。
 
 ## 封面、正文图片与灯箱
 

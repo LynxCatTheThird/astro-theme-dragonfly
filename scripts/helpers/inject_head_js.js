@@ -100,7 +100,9 @@ hexo.extend.helper.register('inject_head_js', function () {
   const createDarkmodeJs = () => {
     if (!darkmode.enable) return ''
 
-    const transitionMode = ['fade', 'ripple', 'none'].includes(darkmode.transition) ? darkmode.transition : 'fade'
+    const motionRaw = this.theme?.appearance?.motion || {}
+    const presetDefault = motionRaw.preset === 'none' ? 'none' : 'fade'
+    const transitionMode = ['fade', 'ripple', 'none'].includes(motionRaw.theme_transition) ? motionRaw.theme_transition : presetDefault
     const timeFallback = `
       const hour = new Date().getHours()
       const isNight = ${start} < ${end}

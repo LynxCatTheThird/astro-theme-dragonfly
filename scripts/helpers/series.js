@@ -15,6 +15,7 @@ hexo.extend.helper.register('groupPosts', function () {
         title: p.title,
         path: p.path,
         date: p.date ? p.date.valueOf() : 0,
+        order: typeof p._content_order === 'number' ? p._content_order : null,
         cover: p.cover,
         cover_type: p.cover_type
       })
@@ -28,14 +29,17 @@ hexo.extend.helper.register('groupPosts', function () {
   const result = Object.create(null)
   Object.keys(groups).forEach(key => {
     const arr = groups[key].slice() // 复制后操作，保留共享分组的顺序。
-    if (orderBy === 'title') {
-      arr.sort((a, b) => {
+    arr.sort((a, b) => {
+      const hasOrdA = typeof a.order === 'number'
+      const hasOrdB = typeof b.order === 'number'
+      if (hasOrdA && hasOrdB && a.order !== b.order) return a.order - b.order
+      if (hasOrdA !== hasOrdB) return hasOrdA ? -1 : 1
+      if (orderBy === 'title') {
         const cmp = (a.title || '').toUpperCase().localeCompare((b.title || '').toUpperCase())
         return order === 1 ? cmp : -cmp
-      })
-    } else {
-      arr.sort((a, b) => order === 1 ? a.date - b.date : b.date - a.date)
-    }
+      }
+      return order === 1 ? a.date - b.date : b.date - a.date
+    })
     result[key] = arr
   })
 

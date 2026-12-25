@@ -11,8 +11,6 @@ favicon: /img/favicon.svg
 # 侧栏与作者卡片头像。
 avatar:
   img: /img/dragonfly.svg
-  # 悬停旋转头像。
-  effect: false
 
 # 顶部导航栏。
 nav:
@@ -80,6 +78,31 @@ i18n:
     #     aside:
     #       articles: Posts
 
+# 内容目录排布与索引模式（支持按子目录同时启用 post / novel / docs 与 Leaf Bundle）。
+content:
+  # 未命中 rules 时的默认模式：post 经典博客 / novel 目录即分类与路径。
+  default_mode: post
+  # 启用类似 Hugo Leaf Bundle 的目录文章（如 _posts/my-post/index.md）并自动重写同级相对资源路径。
+  leaf_bundle: true
+  # 是否在生成 URL 时剥离文件名前置日期（YYYY-MM-DD-）。
+  strip_date_prefix: false
+  # 可选默认顶层分类名（留空不包装）。
+  root_category: null
+  # 按 source/_posts/ 下子目录前缀分路径配置不同排布模式（支持自动剥离 i18n 语言前缀）。
+  rules: []
+    # - path: novels
+    #   mode: novel
+    #   url_prefix: novels
+    #   root_category: 小说
+    #   category_strategy: replace
+    #   order_by: filename
+    #   auto_series: true
+    #   show_in_home: false
+    #   show_in_archives: true
+    #   show_in_feed: true
+    #   show_in_sitemap: true
+    #   show_in_search: true
+
 # 2. 外观与布局
 # ────────────────────────────────
 
@@ -95,8 +118,6 @@ darkmode:
   # auto_change 为 2 时的亮色时段起止小时，0~24。
   start: null
   end: null
-  # 切换过渡效果：fade 整屏淡入淡出，ripple 从按钮处圆形扩散，none 无过渡直接切换。
-  transition: fade
 
 # 主题配色覆写，enable 为 true 时以下颜色生效。
 theme_color:
@@ -155,10 +176,23 @@ appearance:
   rounded_corners: true
   # 正文两端对齐。
   text_align_justify: false
-  # 页面进入动画，遵循系统减少动态效果偏好。
-  enter_transitions: true
   # 顶部加载进度条，带防闪烁延迟，Swup 切页与首屏均生效。
   preloader: false
+  # 轻动效与过渡总控，均遵循系统减少动态效果偏好。
+  motion:
+    # 预设：full 完整轻动效 / reduced 仅保留必要过渡 / none 关闭全部装饰动效。
+    preset: full
+    # 以下细项留空时跟随 preset，按需单独覆写。
+    # 页面首屏入场动画：true / false。
+    enter: null
+    # Swup 切页过渡：auto（原生 View Transitions）/ none。
+    page_transition: null
+    # 深浅色切换过渡：fade 整屏淡入淡出 / ripple 从按钮处圆形扩散 / none 无过渡。
+    theme_transition: null
+    # 首页全屏头图视差滚动（基于 CSS 滚动驱动动画）：true / false。
+    home_parallax: null
+    # 细微装饰动效（如右下角设置齿轮旋转）：true / false。
+    micro: null
   # 头图与页脚背景暗色遮罩。
   mask:
     header: true
@@ -214,8 +248,6 @@ home:
   site_info_top: null
   # 首页头图高度，默认 100vh。
   top_img_height: null
-  # 首页全屏头图视差滚动，基于 CSS 滚动驱动动画；不支持该特性的浏览器自动回退为普通滚动。
-  parallax: true
   # 首页文章卡片布局：1 封面在左，2 封面在右，3 左右交替，4~7 网格排布。
   layout: 3
   # 首页文章摘要来源：1 仅 description，2 优先 description 否则截取正文，3 仅截取正文，false 关闭。
@@ -399,8 +431,6 @@ rightside:
   bottom: null
   # 在返回顶部按钮上显示阅读百分比。
   scroll_percent: false
-  # 设置齿轮图标旋转动画。
-  config_animation: true
   # 自定义按钮分组顺序，逗号分隔：readmode, darkmode, hide_aside, toc, comment。
   item_order:
     enable: false

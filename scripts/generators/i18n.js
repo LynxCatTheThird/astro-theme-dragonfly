@@ -18,6 +18,20 @@ const fmtNum = num => String(num).padStart(2, '0')
 
 const trimSlashes = value => String(value || '').trim().replace(/^\/+|\/+$/g, '')
 
+function cloneDocWithOverrides (doc, overrides = {}) {
+  if (!doc || typeof doc !== 'object') return { ...overrides }
+  const proto = Object.getPrototypeOf(doc)
+  const cloned = Object.create(proto)
+  for (const key in doc) {
+    if (key === '__proto__') continue
+    try {
+      const val = doc[key]
+      if (typeof val !== 'function') cloned[key] = val
+    } catch {}
+  }
+  return Object.assign(cloned, doc, overrides)
+}
+
 function generateI18nIndex (locals) {
   const index = locals?.dragonfly_i18n
   if (!index?.config?.enable) return []
@@ -32,7 +46,8 @@ function generateI18nIndex (locals) {
   const routes = []
   for (const locale of index.config.locales) {
     const data = index.localeData.get(locale.code)
-    const rawPosts = data ? data.homePosts : createQueryCollection(null, [])
+    const baseHome = data ? data.homePosts : createQueryCollection(null, [])
+    const rawPosts = typeof baseHome.filter === 'function' ? baseHome.filter(p => !p._exclude_home) : baseHome
     const sorted = typeof rawPosts.sort === 'function' ? rawPosts.sort(orderBy) : rawPosts
     if (Array.isArray(sorted.data)) {
       sorted.data.sort((a, b) => (b.sticky || b.top || 0) - (a.sticky || a.top || 0))
@@ -72,7 +87,10 @@ function generateI18nArchive (locals) {
 
   for (const locale of index.config.locales) {
     const data = index.localeData.get(locale.code)
-    const localePosts = data?.posts
+    const rawLocalePosts = data?.posts
+    const localePosts = rawLocalePosts && typeof rawLocalePosts.filter === 'function'
+      ? rawLocalePosts.filter(p => !p._exclude_archives)
+      : rawLocalePosts
     if (!localePosts || !localePosts.length) continue
 
     const allPosts = typeof localePosts.sort === 'function' ? localePosts.sort(orderBy) : localePosts
@@ -253,11 +271,11 @@ function generateI18nExtras (locals) {
       const localizedTitle = this.theme?.i18n?._p
         ? this.theme.i18n._p([locale.code, 'default'])(i18nTitleKey)
         : (tplPage.title || '')
-      const cloned = Object.create(tplPage, {
-        path: { value: `${targetDir}index.html`, enumerable: true, configurable: true },
-        lang: { value: locale.code, enumerable: true, configurable: true },
-        title: { value: localizedTitle, enumerable: true, configurable: true },
-        __page: { value: true, enumerable: true, configurable: true }
+      const cloned = cloneDocWithOverrides(tplPage, {
+        path: `${targetDir}index.html`,
+        lang: locale.code,
+        title: localizedTitle,
+        __page: true
       })
       routes.push({
         path: `${targetDir}index.html`,
@@ -293,13 +311,13 @@ function generateI18nExtras (locals) {
         if (!index.fallbackPostPaths.has(key)) index.fallbackPostPaths.set(key, new Map())
         index.fallbackPostPaths.get(key).set(locale.code, fallbackPath)
 
-        const fallbackPost = Object.create(post, {
-          path: { value: fallbackPath, enumerable: true, configurable: true },
-          lang: { value: locale.code, enumerable: true, configurable: true },
-          _i18n_fallback: { value: true, enumerable: true, configurable: true },
-          _i18n_source_lang: { value: i18nCfg.defaultLang, enumerable: true, configurable: true },
-          _i18n_canonical_path: { value: post.path, enumerable: true, configurable: true },
-          __post: { value: true, enumerable: true, configurable: true }
+        const fallbackPost = cloneDocWithOverrides(post, {
+          path: fallbackPath,
+          lang: locale.code,
+          _i18n_fallback: true,
+          _i18n_source_lang: i18nCfg.defaultLang,
+          _i18n_canonical_path: post.path,
+          __post: true
         })
         const layouts = ['post', 'page', 'index']
         if (post.layout && post.layout !== 'post') layouts.unshift(post.layout)
@@ -330,10 +348,10 @@ function generateI18nPage (locals) {
     const layouts = ['page', 'post', 'index']
     if (layout !== 'page') layouts.unshift(layout)
     const localizedPage = outPath !== page.path || !page.lang
-      ? Object.create(page, {
-        path: { value: outPath, enumerable: true, configurable: true },
-        lang: { value: detected.lang, enumerable: true, configurable: true },
-        __page: { value: true, enumerable: true, configurable: true }
+      ? cloneDocWithOverrides(page, {
+        path: outPath,
+        lang: detected.lang,
+        __page: true
       })
       : Object.assign(page, { __page: true })
     return {
@@ -374,8 +392,8 @@ function syncI18nGenerators (hexo) {
 }
 
 if (typeof hexo !== 'undefined' && hexo?.extend?.filter && hexo?.extend?.generator) {
-  // priority 9：在 i18n 索引就绪 (8) 之后按需切换列表生成器
-  hexo.extend.filter.register('before_generate', () => syncI18nGenerators(hexo), 9)
+  // priority 19：在 i18n 索引就绪 (18) 之后按需切换列表生成器
+  hexo.extend.filter.register('before_generate', () => syncI18nGenerators(hexo), 19)
   hexo.extend.generator.register('dragonfly_i18n_extras', generateI18nExtras)
 }
 

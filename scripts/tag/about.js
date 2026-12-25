@@ -459,12 +459,22 @@ function createAboutModule (ctx) {
       return Array.from(col)
     }
 
-    const posts = toArray(getLocals('posts')).filter(p => p && p.published !== false && p.hidden !== true)
-    const categories = toArray(getLocals('categories')).filter(c => c && c.length > 0)
-    const tags = toArray(getLocals('tags')).filter(t => t && t.length > 0)
+    const htmlLangMatch = html.match(/<html\b[^>]*\blang=["']([^"']+)["']/i)
+    const fallbackLang = Array.isArray(ctx.config?.language) ? ctx.config.language[0] : (ctx.config?.language || 'en')
+    const pageLang = (htmlLangMatch?.[1] || fallbackLang || 'en').trim()
+    const i18nIndex = getLocals('dragonfly_i18n')
+    let localeBucket = null
+    if (i18nIndex?.config?.enable && i18nIndex.localeData) {
+      localeBucket = i18nIndex.localeData.get(pageLang) ||
+        Array.from(i18nIndex.localeData.entries()).find(([k]) => k.toLowerCase() === pageLang.toLowerCase())?.[1] ||
+        null
+    }
 
-    const langRaw = Array.isArray(ctx.config?.language) ? ctx.config.language[0] : (ctx.config?.language || 'en')
-    const isZh = /^zh/i.test(String(langRaw))
+    const posts = toArray(localeBucket ? localeBucket.posts : getLocals('posts')).filter(p => p && p.published !== false && p.hidden !== true)
+    const categories = toArray(localeBucket ? localeBucket.categories : getLocals('categories')).filter(c => c && c.length > 0)
+    const tags = toArray(localeBucket ? localeBucket.tags : getLocals('tags')).filter(t => t && t.length > 0)
+
+    const isZh = /^zh/i.test(String(pageLang))
     const labels = isZh
       ? { posts: '文章', words: '总字数', categories: '分类', tags: '标签', runtime: '已运行', dayUnit: ' 天' }
       : { posts: 'Posts', words: 'Words', categories: 'Categories', tags: 'Tags', runtime: 'Online', dayUnit: ' d' }
