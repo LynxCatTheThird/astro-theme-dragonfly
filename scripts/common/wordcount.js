@@ -9,9 +9,7 @@ const SKIP_TAGS = new Set([
   'math',
   'textarea',
   'noscript',
-  'template',
-  'mjx-container',
-  'mjx-assistive-mml'
+  'template'
 ])
 
 const SKIP_CLASSES = new Set([
@@ -94,7 +92,7 @@ const hasSkipAttr = (src, attrStart, attrEnd) => {
 }
 
 /**
- * 零分配单遍扫描 HTML，跳过代码行号、图表/公式噪音与纯标点，
+ * 单遍扫描 HTML，跳过代码行号、图表/公式噪音与纯标点，
  * 分别统计 CJK 字符数与非 CJK 词数。
  */
 function analyzeHtmlWords (html) {

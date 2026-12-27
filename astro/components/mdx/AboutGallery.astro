@@ -1,0 +1,71 @@
+---
+import { parseSpan, clampInt, toneClass, cardStyle, isExternalUrl } from './_bento'
+
+interface GalleryEntry {
+  src?: string
+  url?: string
+  image?: string
+  alt?: string
+  caption?: string
+  title?: string
+  link?: string
+}
+
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  cols?: string | number
+  ratio?: string
+  span?: string | number
+  row?: string | number
+  tone?: string
+  data?: Array<string | GalleryEntry>
+}
+
+const { title = '', icon, badge = '', cols = 3, ratio = '4/3', span = 6, row = 1, tone = '', data = [] } = Astro.props
+const list = (Array.isArray(data) ? data : [])
+  .map(item => (typeof item === 'string' ? { src: item } : item))
+  .filter((item): item is GalleryEntry => Boolean(item && (item.src || item.url || item.image)))
+const safeCols = clampInt(cols, 1, 4, 3)
+const safeRatio = /^\d+\s*\/\s*\d+$/.test(String(ratio)) ? String(ratio).replace(/\s+/g, '') : '4/3'
+const safeSpan = parseSpan(span, 6)
+const safeRow = clampInt(row, 1, 4, 1)
+const resolvedIcon = icon || (title ? 'fas fa-images' : '')
+const cls = ['df-bento-card', 'df-about-gallery', toneClass(tone)].filter(Boolean).join(' ')
+---
+<section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || badge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><i class={resolvedIcon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {badge && <span class="df-bento-badge">{badge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body">
+    <div class="df-about-gallery-grid" style={`--df-subcols:${safeCols}`}>
+      {list.map(item => {
+        const src = String(item.src || item.url || item.image || '')
+        const caption = item.caption || item.title || ''
+        const alt = item.alt || caption || ''
+        const href = item.link || ''
+        const ext = isExternalUrl(href)
+        return href ? (
+          <a class="df-gallery-link df-bento-link" href={href} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>
+            <figure class="df-gallery-tile" style={`--df-ratio:${safeRatio}`}>
+              <img class="df-gallery-img" src={src} alt={alt} loading="lazy" decoding="async" />
+              {caption && <figcaption class="df-gallery-cap">{caption}</figcaption>}
+            </figure>
+          </a>
+        ) : (
+          <figure class="df-gallery-tile" style={`--df-ratio:${safeRatio}`}>
+            <img class="df-gallery-img" src={src} alt={alt} loading="lazy" decoding="async" />
+            {caption && <figcaption class="df-gallery-cap">{caption}</figcaption>}
+          </figure>
+        )
+      })}
+    </div>
+  </div>
+</section>

@@ -15,21 +15,22 @@
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   transform: scale(0.8);
 }
-#rightside #go-up i {
+#rightside #go-up :is(i, svg) {
   position: relative;
   z-index: 1;
-  width: 100%;
   opacity: 1;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   transform: scale(1);
 }
 #rightside #go-up.show-percent .scroll-percent {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 1;
   transform: scale(1);
   animation: fadeInScale 0.4s ease-out;
 }
-#rightside #go-up.show-percent i {
+#rightside #go-up.show-percent :is(i, svg) {
   opacity: 0;
   transform: scale(0.8);
 }
@@ -37,7 +38,7 @@
   opacity: 0;
   transform: scale(0.8);
 }
-#rightside #go-up:hover.show-percent i {
+#rightside #go-up:hover.show-percent :is(i, svg) {
   opacity: 1 !important;
   transform: scale(1) !important;
 }

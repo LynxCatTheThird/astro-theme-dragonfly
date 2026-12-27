@@ -1,4 +1,6 @@
 ---
+import crypto from 'node:crypto'
+
 interface Props {
   name?: string
   active?: string | number
@@ -6,22 +8,47 @@ interface Props {
 const { name = 'tabs', active = 1 } = Astro.props
 const rawHtml = await Astro.slots.render('default')
 
-// 解析子 <Tab> 渲染出的标记（不依赖属性顺序或空属性是否省略）
-const tabRe = /<section\b([^>]*class="df-tab-source"[^>]*)>([\s\S]*?)<\/section>/g
+const decodeEntities = (s: string) => s
+  .replace(/&quot;/g, '"')
+  .replace(/&#39;/g, "'")
+  .replace(/&lt;/g, '<')
+  .replace(/&gt;/g, '>')
+  .replace(/&amp;/g, '&')
+
+// 平衡扫描 <section class="df-tab-source">，避免内部嵌套 <section> 时提前截断
 const tabs: Array<{ title: string; icon: string; content: string }> = []
+const openRe = /<section\b([^>]*\bclass="[^"]*\bdf-tab-source\b[^"]*"[^>]*)>/g
+const tagRe = /<(\/?)section\b[^>]*>/gi
 let m
-while ((m = tabRe.exec(rawHtml)) !== null) {
+while ((m = openRe.exec(rawHtml)) !== null) {
   const attrs = m[1] || ''
+  const contentStart = openRe.lastIndex
+  tagRe.lastIndex = contentStart
+  let depth = 1
+  let endIdx = rawHtml.length
+  let nextOpen = rawHtml.length
+  let tm
+  while ((tm = tagRe.exec(rawHtml)) !== null) {
+    if (tm[1] === '/') depth--
+    else depth++
+    if (depth === 0) {
+      endIdx = tm.index
+      nextOpen = tagRe.lastIndex
+      break
+    }
+  }
   const titleMatch = attrs.match(/\bdata-title="([^"]*)"/)
   const iconMatch = attrs.match(/\bdata-icon="([^"]*)"/)
   tabs.push({
-    title: titleMatch ? titleMatch[1] : `Tab ${tabs.length + 1}`,
-    icon: iconMatch ? iconMatch[1] : '',
-    content: m[2]
+    title: titleMatch ? decodeEntities(titleMatch[1]) : `Tab ${tabs.length + 1}`,
+    icon: iconMatch ? decodeEntities(iconMatch[1]) : '',
+    content: rawHtml.slice(contentStart, endIdx)
   })
+  openRe.lastIndex = nextOpen
 }
 const activeIdx = Math.max(0, Math.min(tabs.length - 1, (Number(active) || 1) - 1))
-const tabGroupId = `tabs-${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${Math.abs(tabs.length * 31 + activeIdx)}`
+const hash = crypto.createHash('sha1').update(`${name}:${activeIdx}:${rawHtml}`).digest('hex').slice(0, 6)
+const tabGroupId = `tabs-${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${hash}`
 ---
 <div class="tabs" id={tabGroupId}>
   <div class="nav-tabs" role="tablist">

@@ -1,4 +1,5 @@
 ---
+import 'virtual:dragonfly-chunk/categories.css'
 import { getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 import { getLocaleData, formatDate } from '@dragonfly/core/content.mjs'
 import BaseLayout from './BaseLayout.astro'
@@ -28,8 +29,16 @@ else if (rawExpandDepth !== undefined && rawExpandDepth !== null && rawExpandDep
   const n = Number(rawExpandDepth)
   if (Number.isFinite(n)) expandDepth = Math.trunc(n)
 }
+const renderClassicList = (nodes: any[]): string => {
+  if (!nodes?.length) return ''
+  return nodes.map(cat => {
+    const childHtml = cat.children?.length ? `<ul class="category-list-child">${renderClassicList(cat.children)}</ul>` : ''
+    const countHtml = showCount ? `<span class="category-list-count">${cat.posts.length}</span>` : ''
+    return `<li class="category-list-item"><a class="category-list-link" href="${cat.url}">${cat.name}</a>${countHtml}${childHtml}</li>`
+  }).join('')
+}
 ---
-<BaseLayout lang={lang} pageType="page" title={t('aside.categories')} currentPath={currentPath} doc={{ type: 'categories' }}>
+<BaseLayout lang={lang} pageType="category" title={t('aside.categories')} currentPath={currentPath} doc={{ type: 'categories' }}>
   <div id="page">
     <div class={`category-lists cat-style-${catStyle}`}>
       {catStyle === 'tree' && (
@@ -84,14 +93,7 @@ else if (rawExpandDepth !== undefined && rawExpandDepth !== null && rawExpandDep
         </div>
       )}
       {catStyle === 'classic' && (
-        <ul class="category-list">
-          {localeData.catRoots.map((cat: any) => (
-            <li class="category-list-item">
-              <a class="category-list-link" href={cat.url}>{cat.name}</a>
-              {showCount && <span class="category-list-count">{cat.posts.length}</span>}
-            </li>
-          ))}
-        </ul>
+        <ul class="category-list" set:html={renderClassicList(localeData.catRoots)} />
       )}
     </div>
   </div>

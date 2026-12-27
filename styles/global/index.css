@@ -4,6 +4,7 @@
 html {
   overflow-y: scroll;
   scrollbar-gutter: stable;
+  background-color: var(--global-bg);
 }
 
 body {
@@ -16,10 +17,9 @@ body {
   line-height: var(--text-line-height);
   text-autospace: normal;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-  scroll-behavior: smooth;
 }
 
-pre, code, kbd, samp, .katex, mjx-container {
+pre, code, kbd, samp, .katex {
   text-autospace: no-autospace;
 }
 

@@ -67,3 +67,20 @@
 #post-comment.move .comment-wrap > div:last-child {
   display: block;
 }
+.twikoo .tk-content p {
+  margin: 3px 0;
+}
+[data-theme='dark'] {
+  & #post-comment .comment-switch #switch-btn { filter: brightness(0.8); }
+  & :is(.artalk, .atk-layer-wrap).atk-dark-mode {
+    --at-color-font: rgba(255, 255, 255, 0.7);
+    --at-color-meta: rgba(255, 255, 255, 0.7);
+    --at-color-grey: rgba(255, 255, 255, 0.7);
+  }
+  & :is(.atk-send-btn, .atk-badge) { color: rgba(255, 255, 255, 0.7) !important; }
+  & #waline-wrap {
+    --waline-color: rgba(255, 255, 255, 0.7);
+    --waline-dark-grey: rgba(255, 255, 255, 0.7);
+    --waline-info-color: rgba(255, 255, 255, 0.5);
+  }
+}

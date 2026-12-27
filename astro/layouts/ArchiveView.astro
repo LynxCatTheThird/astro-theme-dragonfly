@@ -1,4 +1,5 @@
 ---
+import 'virtual:dragonfly-chunk/archives.css'
 import { getTranslator } from '@dragonfly/core/config.mjs'
 import { formatDate } from '@dragonfly/core/content.mjs'
 import BaseLayout from './BaseLayout.astro'
@@ -50,11 +51,12 @@ let lastYear: number | null = null
     </div>
 
     {totalPages > 1 && (
-      <nav id="pagination" aria-label="Pagination">
+      <nav id="pagination" aria-label={t('pagination.prev') + ' / ' + t('pagination.next')}>
         <div class="pagination">
           {currentPage > 1 && (
-            <a class="extend prev" rel="prev" href={pageUrl(currentPage - 1)}>
+            <a class="extend prev" rel="prev" href={pageUrl(currentPage - 1)} aria-label={t('pagination.prev')}>
               <i class="fas fa-chevron-left fa-fw" aria-hidden="true"></i>
+              <span class="sr-only">{t('pagination.prev')}</span>
             </a>
           )}
           {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
@@ -63,8 +65,9 @@ let lastYear: number | null = null
               : <a class="page-number" href={pageUrl(n)}>{n}</a>
           ))}
           {currentPage < totalPages && (
-            <a class="extend next" rel="next" href={pageUrl(currentPage + 1)}>
+            <a class="extend next" rel="next" href={pageUrl(currentPage + 1)} aria-label={t('pagination.next')}>
               <i class="fas fa-chevron-right fa-fw" aria-hidden="true"></i>
+              <span class="sr-only">{t('pagination.next')}</span>
             </a>
           )}
         </div>

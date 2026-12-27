@@ -1,6 +1,7 @@
 ---
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { ClientRouter } from 'astro:transitions'
 import 'virtual:dragonfly.css'
 import { getLocaleBundle, getTranslator, getHeadBootstrapJs, THEME_DIR, urlFor, fullUrlFor } from '@dragonfly/core/config.mjs'
 import { getSwitcherLocales, getHreflangLinks } from '@dragonfly/core/content.mjs'
@@ -26,6 +27,8 @@ interface Props {
   topImg?: string | boolean | null
   tocHtml?: string
   showAside?: boolean
+  noIndex?: boolean
+  hasComments?: boolean
   hasKatex?: boolean
   hasEncrypt?: boolean
   hasEcharts?: boolean
@@ -44,6 +47,8 @@ const {
   topImg,
   tocHtml = '',
   showAside = true,
+  noIndex: noIndexProp = false,
+  hasComments = false,
   hasKatex = false,
   hasEncrypt = false,
   hasEcharts = false,
@@ -51,10 +56,12 @@ const {
   hasMermaid = false
 } = Astro.props
 
-const { site, theme, i18n } = getLocaleBundle(lang)
+const { site, theme, i18n, prefix } = getLocaleBundle(lang)
 const t = getTranslator(lang)
 
-const fullTitle = pageType === 'home' ? site.title : (title ? `${title} | ${site.title}` : site.title)
+const fullTitle = pageType === 'home'
+  ? (site.subtitle ? `${site.title} - ${site.subtitle}` : site.title)
+  : (title ? `${title} | ${site.title}` : site.title)
 const pageDesc = description || site.description || ''
 const canonicalUrl = fullUrlFor(currentPath)
 const switcherLocales = await getSwitcherLocales({ currentLang: lang, currentPath, translationKey })
@@ -62,6 +69,8 @@ const hreflangs = await getHreflangLinks({ currentLang: lang, currentPath, trans
 const headBootstrapJs = getHeadBootstrapJs(theme)
 
 const searchPath = getLocaleSearchPath(theme.search?.minisearch?.path || 'search.json', lang, i18n)
+const fuseSearchPath = getLocaleSearchPath(theme.search?.fuse?.path || 'search.json', lang, i18n)
+const pagefindBundlePath = String(theme.search?.pagefind?.bundle_path || 'pagefind').replace(/^\/+|\/+$/g, '') || 'pagefind'
 const searchLanguages = {
   retry: t('search.retry'),
   hits_empty: t('search.hits_empty'),
@@ -77,7 +86,7 @@ const globalConfig = {
   iconMode: theme.icons?.mode === 'font' ? 'font' : 'svg',
   minisearch: theme.search?.use === 'minisearch'
     ? {
-        path: urlFor(searchPath),
+        path: theme.search.minisearch?.cdn || urlFor(searchPath),
         preload: Boolean(theme.search.minisearch?.preload),
         top_n_per_article: theme.search.minisearch?.top_n_per_article ?? 1,
         sub_results: theme.search.minisearch?.sub_results ?? 3,
@@ -85,6 +94,34 @@ const globalConfig = {
         pagination: {
           enable: Boolean(theme.search.minisearch?.pagination?.enable),
           hits_per_page: Math.max(1, parseInt(theme.search.minisearch?.pagination?.hits_per_page, 10) || 8)
+        },
+        languages: searchLanguages
+      }
+    : undefined,
+  fuse: theme.search?.use === 'fuse'
+    ? {
+        path: theme.search.fuse?.cdn || urlFor(fuseSearchPath),
+        preload: Boolean(theme.search.fuse?.preload),
+        top_n_per_article: theme.search.fuse?.top_n_per_article ?? 1,
+        sub_results: theme.search.fuse?.sub_results ?? 3,
+        threshold: theme.search.fuse?.threshold ?? 0.35,
+        min_match_char_length: theme.search.fuse?.min_match_char_length ?? 1,
+        use_extended_search: theme.search.fuse?.use_extended_search !== false,
+        pagination: {
+          enable: Boolean(theme.search.fuse?.pagination?.enable),
+          hits_per_page: Math.max(1, parseInt(theme.search.fuse?.pagination?.hits_per_page, 10) || 8)
+        },
+        languages: searchLanguages
+      }
+    : undefined,
+  pagefind: theme.search?.use === 'pagefind'
+    ? {
+        bundlePath: urlFor(pagefindBundlePath),
+        sub_results: theme.search.pagefind?.sub_results ?? 3,
+        preload: Boolean(theme.search.pagefind?.preload),
+        pagination: {
+          enable: Boolean(theme.search.pagefind?.pagination?.enable),
+          hits_per_page: Math.max(1, parseInt(theme.search.pagefind?.pagination?.hits_per_page, 10) || 8)
         },
         languages: searchLanguages
       }
@@ -103,6 +140,17 @@ const globalConfig = {
     error: t('copy.error'),
     noSupport: t('copy.noSupport')
   },
+  copyright: theme.post?.copy?.enable && theme.post?.copy?.copyright?.enable
+    ? {
+        limitCount: Math.max(0, Number(theme.post.copy.copyright.limit_count) || 50),
+        languages: {
+          author: `${t('copy_copyright.author')}: ${site.author}`,
+          link: `${t('copy_copyright.link')}: `,
+          source: `${t('copy_copyright.source')}: ${site.title}`,
+          info: t('copy_copyright.info')
+        }
+      }
+    : undefined,
   relativeDate: {
     homepage: theme.post_meta?.page?.date_format === 'relative',
     post: theme.post_meta?.post?.date_format === 'relative'
@@ -142,18 +190,8 @@ const globalConfigSite = {
 }
 
 const navConfig = {
-  cache: Boolean(theme.navigation?.cache),
-  preload: Boolean(theme.navigation?.preload),
-  timeout: theme.navigation?.timeout || 0,
-  transition: theme._motion?.page_transition || 'auto',
-  exclude: Array.isArray(theme.navigation?.exclude) ? theme.navigation.exclude : [],
-  assets: {
-    scripts: theme.asset?.swup_scripts ? urlFor(theme.asset.swup_scripts) : '',
-    swup: theme.asset?.swup ? urlFor(theme.asset.swup) : '',
-    head: theme.asset?.swup_head ? urlFor(theme.asset.swup_head) : '',
-    a11y: theme.asset?.swup_a11y ? urlFor(theme.asset.swup_a11y) : '',
-    preload: theme.asset?.swup_preload ? urlFor(theme.asset.swup_preload) : ''
-  }
+  transition: theme._motion?.page_transition || 'fade',
+  exclude: Array.isArray(theme.navigation?.exclude) ? theme.navigation.exclude : []
 }
 
 const echartsConfig = {
@@ -170,6 +208,30 @@ const chartjsConfig = {
   options: theme.charts?.chartjs?.options || {}
 }
 
+const subtitleCfg = pageType === 'home' && theme.home?.subtitle?.enable
+  ? {
+      effect: theme.home.subtitle.effect !== false,
+      source: theme.home.subtitle.source || false,
+      sub: theme.home.subtitle.sub || (site.subtitle ? [site.subtitle] : []),
+      option: theme.home.subtitle.typed_option || {}
+    }
+  : null
+
+const counterCfg = theme.visitor_counter || {}
+const counterIds: Record<string, string> = {}
+for (const key of ['site_uv', 'site_pv', 'page_pv']) {
+  if (counterCfg[key]) {
+    counterIds[key] = (counterCfg.element_id && counterCfg.element_id[key]) || `vercount_value_${key}`
+  }
+}
+const vercountConfig = Object.keys(counterIds).length > 0
+  ? {
+      api_url: counterCfg.api_url || 'https://events.vercount.one/api/v2/log',
+      timeout: counterCfg.timeout || 5000,
+      ids: counterIds
+    }
+  : null
+
 const mermaidConfig = {
   render: theme.charts?.mermaid?.render || 'server',
   theme: theme.charts?.mermaid?.theme,
@@ -179,12 +241,25 @@ const mermaidConfig = {
   options: theme.charts?.mermaid?.options || {}
 }
 
-const aigcMeta = pageType === 'post' && doc?.aiNotice
-  ? buildAigcMeta(doc.aiNotice, doc, site, theme)
+const aiCfg = theme.notice?.ai || {}
+const aiMetaEnabled = aiCfg.enable !== false && aiCfg.meta?.enable !== false
+const aigcMeta = pageType === 'post' && doc?.aiNotice && aiMetaEnabled && !doc?.encrypted
+  ? buildAigcMeta(doc.aiNotice, doc, aiCfg, site, fullUrlFor)
   : null
-const noIndex = Boolean(doc?.encrypted && theme.encrypt?.noindex !== false)
-const rssUrl = lang === 'en' ? '/en/rss2.xml' : '/rss2.xml'
-const atomUrl = lang === 'en' ? '/en/atom.xml' : '/atom.xml'
+const aiDisclosureLevel = pageType === 'post' && doc?.aiNotice && aiMetaEnabled && !doc?.encrypted
+  ? doc.aiNotice.level
+  : null
+const aiPolicyHref = aiDisclosureLevel && aiCfg.policy_url ? fullUrlFor(urlFor(aiCfg.policy_url, lang)) : ''
+const noIndex = Boolean(noIndexProp || doc?.hidden || (doc?.encrypted && theme.encrypt?.noindex !== false))
+const rssUrl = urlFor('/rss2.xml', lang)
+const atomUrl = urlFor('/atom.xml', lang)
+const authorMeta = [site.author, ...((doc?.coAuthors || []).map((c: any) => c.name))].filter(Boolean).join(', ')
+const injectHead = Array.isArray(theme.inject?.head) ? theme.inject.head : []
+const injectBottom = Array.isArray(theme.inject?.bottom) ? theme.inject.bottom : []
+const ogImageRaw = (typeof doc?.cover === 'string' && doc.cover) || theme.avatar?.img || ''
+const ogImage = ogImageRaw ? fullUrlFor(ogImageRaw) : ''
+const twitterId = theme.seo?.open_graph?.twitter_id || ''
+const defaultThemeColor = theme.darkmode?.default === 'dark' ? '#0d0d0d' : '#ffffff'
 const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, '\\u003c')
 const bodyWrapClass = pageType === 'post'
   ? 'post'
@@ -192,10 +267,127 @@ const bodyWrapClass = pageType === 'post'
 const htmlHideAside = theme.aside?.enable && theme.aside?.hide ? 'hide-aside' : undefined
 const asideDisabled = !showAside || !theme.aside?.enable || doc?.aside === false
 const layoutClass = asideDisabled ? 'hide-aside' : (theme.aside?.position === 'left' ? 'layout_left' : '')
+const siteVerifications = Array.isArray(theme.seo?.site_verification) ? theme.seo.site_verification : []
+const commentsUseList = Array.isArray(theme.comments?.use)
+  ? theme.comments.use
+  : (typeof theme.comments?.use === 'string' && theme.comments.use.trim() ? [theme.comments.use.trim()] : [])
+let newestCommentsConfig: Record<string, any> | null = null
+if (!asideDisabled && pageType !== 'post' && theme.aside?.card_newest_comments?.enable && commentsUseList.length > 0) {
+  const ncCfg = theme.aside.card_newest_comments
+  let ncLimit = Number(ncCfg.limit) || 6
+  if (ncLimit > 10 || ncLimit < 1) ncLimit = 6
+  const primaryProvider = commentsUseList[0]
+  let providerConfig: Record<string, any> | null = null
+  if (primaryProvider === 'Waline') {
+    providerConfig = { type: 'waline', serverURL: String(theme.comments?.waline?.server_url || '').replace(/\/$/, '') }
+  } else if (primaryProvider === 'Twikoo') {
+    providerConfig = {
+      type: 'twikoo',
+      envId: theme.comments?.twikoo?.env_id || '',
+      region: theme.comments?.twikoo?.region || '',
+      scriptSrc: urlFor(theme.asset?.twikoo || '')
+    }
+  } else if (primaryProvider === 'Artalk') {
+    const opt = theme.comments?.artalk?.option || {}
+    providerConfig = {
+      type: 'artalk',
+      server: String(theme.comments?.artalk?.server || '').replace(/\/$/, ''),
+      site: theme.comments?.artalk?.site || '',
+      avatarCdn: opt?.gravatar?.mirror || '',
+      avatarDefault: opt?.gravatar?.params || opt?.gravatar?.default || ''
+    }
+  }
+  if (providerConfig) {
+    newestCommentsConfig = {
+      provider: providerConfig,
+      limit: ncLimit,
+      storage: ncCfg.storage ?? 10,
+      avatar: Boolean(ncCfg.avatar),
+      lazyload: Boolean(theme.media?.lazyload?.enable),
+      labels: {
+        image: t('aside.card_newest_comments.image'),
+        code: t('aside.card_newest_comments.code'),
+        link: t('aside.card_newest_comments.link'),
+        zero: t('aside.card_newest_comments.zero'),
+        error: t('aside.card_newest_comments.error')
+      }
+    }
+  }
+}
 const webBgRaw = !Array.isArray(theme.appearance?.background) ? theme.appearance?.background : ''
 const webBgStyle = typeof webBgRaw === 'string' && webBgRaw
   ? (/^(?:https?:|\/|data:)/i.test(webBgRaw) ? `background-image: url(${webBgRaw});` : `background: ${webBgRaw};`)
   : undefined
+
+// 首屏头图 URL（用于 <link rel="preload" as="image" fetchpriority="high"> 加速 LCP）
+let heroBannerUrl = ''
+if (theme.banner?.enable !== false && topImg !== false) {
+  let candidate: any = false
+  if (typeof topImg === 'string' && topImg.trim()) candidate = topImg
+  else if (pageType === 'home') candidate = theme.banner?.index || theme.banner?.default || false
+  else if (pageType === 'archive') candidate = theme.banner?.archive || theme.banner?.default || false
+  else if (pageType === 'category') candidate = theme.banner?.category || theme.banner?.default || false
+  else if (pageType === 'tag') candidate = theme.banner?.tag || theme.banner?.default || false
+  else if (pageType === 'post') candidate = (typeof doc?.cover === 'string' ? doc.cover : '') || theme.banner?.default || false
+  else candidate = theme.banner?.default || false
+  if (typeof candidate === 'string' && /^(?:https?:|\/)/i.test(candidate.trim())) {
+    heroBannerUrl = candidate.trim()
+  }
+}
+
+// 预连接外部静态资源域名（最多 3 个，避免无效建连开销）
+const preconnectOrigins: string[] = []
+const addOrigin = (raw?: string) => {
+  if (!raw || !/^https?:\/\//i.test(raw)) return
+  try {
+    const o = new URL(raw).origin
+    if (o && !preconnectOrigins.includes(o) && preconnectOrigins.length < 3) preconnectOrigins.push(o)
+  } catch {}
+}
+addOrigin(heroBannerUrl)
+addOrigin(theme.avatar?.img)
+if (vercountConfig?.api_url) addOrigin(vercountConfig.api_url)
+
+// JSON-LD 结构化数据（WebSite / BlogPosting）
+let jsonLd: Record<string, any> | null = null
+const homeRootPath = `/${prefix}`
+if (theme.seo?.structured_data?.enable !== false) {
+  if (pageType === 'post' && doc && !noIndex && !doc.hidden) {
+    const authors: Array<Record<string, any>> = [{
+      '@type': 'Person',
+      name: site.author,
+      url: fullUrlFor(theme.post?.copyright?.author_href || '/')
+    }]
+    for (const co of (doc.coAuthors || [])) {
+      const entry: Record<string, any> = { '@type': co.type === 'ai' ? 'SoftwareApplication' : 'Person', name: co.name }
+      if (co.url) entry.url = fullUrlFor(co.url)
+      if (co.email && co.type !== 'ai') entry.email = `mailto:${co.email}`
+      authors.push(entry)
+    }
+    jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: doc.title,
+      url: canonicalUrl,
+      image: ogImage || undefined,
+      datePublished: doc.date?.toISOString?.(),
+      dateModified: (doc.updated || doc.date)?.toISOString?.(),
+      author: authors
+    }
+  } else if (pageType === 'home' && currentPath === homeRootPath) {
+    const altNames = [
+      ...(Array.isArray(theme.seo?.structured_data?.alternate_name) ? theme.seo.structured_data.alternate_name : []),
+      site.subtitle
+    ].filter(Boolean)
+    jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: site.title,
+      ...(altNames.length ? { alternateName: altNames } : {}),
+      url: canonicalUrl
+    }
+  }
+}
 ---
 <!doctype html>
 <html lang={lang} data-theme={theme.darkmode?.default || 'light'} class={htmlHideAside}>
@@ -204,13 +396,19 @@ const webBgStyle = typeof webBgRaw === 'string' && webBgRaw
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{fullTitle}</title>
-  <meta name="author" content={site.author} />
+  <meta name="author" content={authorMeta} />
   <meta name="description" content={pageDesc} />
+  <meta name="format-detection" content="telephone=no" />
   {noIndex && <meta name="robots" content="noindex, nofollow" />}
+  {siteVerifications.map((item: any) => item?.name && item?.content && <meta name={item.name} content={item.content} />)}
+  {aiDisclosureLevel && <meta name="ai-disclosure" content={aiDisclosureLevel} />}
+  {aiPolicyHref && <link rel="ai-policy" href={aiPolicyHref} />}
   {aigcMeta && <meta name="AIGC" content={aigcMeta} />}
-  <meta data-swup-theme name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content={defaultThemeColor} />
   <link rel="shortcut icon" href={theme.favicon || '/favicon.ico'} />
-  <link rel="canonical" href={canonicalUrl} />
+  {preconnectOrigins.map(origin => <link rel="preconnect" href={origin} crossorigin />)}
+  {heroBannerUrl && <link rel="preload" as="image" href={heroBannerUrl} fetchpriority="high" />}
+  {pageType !== '404' && <link rel="canonical" href={canonicalUrl} />}
   {hreflangs.map(h => <link rel="alternate" hreflang={h.hreflang} href={h.href} />)}
   <link rel="alternate" type="application/rss+xml" title={`${site.title} RSS`} href={rssUrl} />
   <link rel="alternate" type="application/atom+xml" title={`${site.title} Atom`} href={atomUrl} />
@@ -220,12 +418,64 @@ const webBgStyle = typeof webBgRaw === 'string' && webBgRaw
   <meta property="og:site_name" content={site.title} />
   <meta property="og:description" content={pageDesc} />
   <meta property="og:locale" content={lang.replace('-', '_')} />
+  {ogImage && <meta property="og:image" content={ogImage} />}
+  {pageType === 'post' && doc?.date && <meta property="article:published_time" content={doc.date.toISOString()} />}
+  {pageType === 'post' && (doc?.updated || doc?.date) && <meta property="article:modified_time" content={(doc.updated || doc.date).toISOString()} />}
+  <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+  {twitterId && <meta name="twitter:site" content={twitterId} />}
+  {twitterId && <meta name="twitter:creator" content={twitterId} />}
+  {jsonLd && <script type="application/ld+json" set:html={safeJson(jsonLd)} />}
   {hasKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
-  <script data-swup-theme is:inline set:html={headBootstrapJs} />
-  <script data-swup-theme is:inline set:html={`const GLOBAL_CONFIG = ${safeJson(globalConfig)};`} />
-  <script id="config-diff" data-swup-theme data-swup-reload-script is:inline set:html={`var GLOBAL_CONFIG_SITE = ${safeJson(globalConfigSite)};`} />
+  {injectHead.map((html: string) => <Fragment set:html={html} />)}
+  {theme.navigation?.enable && <ClientRouter fallback="swap" />}
+  <script is:inline set:html={headBootstrapJs} />
+  <script is:inline set:html={`const GLOBAL_CONFIG = ${safeJson(globalConfig)};`} />
+  <script id="config-diff" is:inline data-astro-rerun set:html={`var GLOBAL_CONFIG_SITE = ${safeJson(globalConfigSite)};`} />
 </head>
 <body>
+  {theme.appearance?.preloader && (
+    <>
+      <div id="dragonfly-progress" aria-hidden="true"></div>
+      <script is:inline>{`(() => {
+        if (window.__dfProgressBound) return;
+        window.__dfProgressBound = true;
+        const DELAY = 150;
+        let delayTimer = null, trickleTimer = null, hideTimer = null, rafId = null, active = false, value = 0;
+        const getBar = () => document.getElementById('dragonfly-progress');
+        const setProgress = next => { const b = getBar(); value = next; if (b) b.style.transform = 'scaleX(' + value + ')'; };
+        const stopPending = () => { clearTimeout(delayTimer); clearInterval(trickleTimer); cancelAnimationFrame(rafId); delayTimer = trickleTimer = rafId = null; };
+        const show = () => {
+          const b = getBar(); if (!b) return;
+          active = true; b.classList.remove('is-done'); b.classList.add('is-active');
+          rafId = requestAnimationFrame(() => { rafId = null; if (active) setProgress(0.18); });
+          trickleTimer = setInterval(() => {
+            const step = value < 0.5 ? 0.09 : value < 0.8 ? 0.035 : 0.008;
+            setProgress(Math.min(0.92, value + step));
+          }, 220);
+        };
+        const start = () => {
+          stopPending(); clearTimeout(hideTimer); hideTimer = null;
+          if (active) { show(); return; }
+          const b = getBar();
+          if (b) { b.classList.remove('is-active', 'is-done'); b.style.transform = ''; }
+          value = 0; delayTimer = setTimeout(show, DELAY);
+        };
+        const done = () => {
+          stopPending(); if (!active) return; active = false; clearTimeout(hideTimer);
+          const b = getBar();
+          if (b) b.classList.add('is-done');
+          setProgress(1);
+          hideTimer = setTimeout(() => {
+            const cur = getBar();
+            if (cur) { cur.classList.remove('is-active', 'is-done'); cur.style.transform = ''; }
+            value = 0; hideTimer = null;
+          }, 280);
+        };
+        document.addEventListener('astro:before-preparation', start);
+        document.addEventListener('astro:page-load', done);
+      })();`}</script>
+    </>
+  )}
   {webBgStyle && <div id="web_bg" class="bg-animation" style={webBgStyle}></div>}
   <MobileSidebar lang={lang} switcherLocales={switcherLocales} />
   <div class={bodyWrapClass} id="body-wrap">
@@ -238,10 +488,31 @@ const webBgStyle = typeof webBgRaw === 'string' && webBgRaw
     </main>
     <Footer lang={lang} pageType={pageType} topImg={topImg} doc={doc} />
   </div>
-  <Rightside lang={lang} isPost={pageType === 'post'} hasToc={showTocFlag || Boolean(doc?.encrypted)} />
+  <Rightside lang={lang} isPost={pageType === 'post'} hasToc={showTocFlag || Boolean(doc?.encrypted)} hasComments={hasComments} />
   <SearchDialog lang={lang} />
 
   <div class="page-scripts">
+    {subtitleCfg && (
+      <script
+        type="application/json"
+        data-dragonfly-module="subtitle_runtime"
+        data-subtitle-config={JSON.stringify(subtitleCfg)}
+      ></script>
+    )}
+    {vercountConfig && (
+      <script
+        type="application/json"
+        data-dragonfly-module="vercount_runtime"
+        data-vercount-config={JSON.stringify(vercountConfig)}
+      ></script>
+    )}
+    {newestCommentsConfig && (
+      <script
+        type="application/json"
+        data-dragonfly-module="newest_comments"
+        data-newest-comments-config={JSON.stringify(newestCommentsConfig)}
+      ></script>
+    )}
     {hasEncrypt && (
       <script type="application/json" data-dragonfly-module="encrypt_runtime"></script>
     )}
@@ -272,11 +543,12 @@ const webBgStyle = typeof webBgRaw === 'string' && webBgRaw
   </div>
   <div id="dragonfly-scripts">
     {theme.navigation?.enable && (
-      <script type="application/json" data-navigation={JSON.stringify(navConfig)} data-swup-theme></script>
+      <script type="application/json" data-navigation={JSON.stringify(navConfig)}></script>
     )}
     <script>
       import '@dragonfly/client/bootstrap.js'
     </script>
   </div>
+  {injectBottom.map((html: string) => <Fragment set:html={html} />)}
 </body>
 </html>

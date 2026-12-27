@@ -1,6 +1,6 @@
 ---
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
-import { getLocaleData, formatDate } from '@dragonfly/core/content.mjs'
+import { getContentGraph, getLocaleData, formatDate } from '@dragonfly/core/content.mjs'
 
 interface Props {
   lang: string
@@ -12,7 +12,14 @@ interface Props {
 const { lang, pageType, doc = null, tocHtml = '' } = Astro.props
 const { site, theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
+const graph = await getContentGraph()
 const localeData = await getLocaleData(lang)
+const topWidgets = Array.isArray(graph.widgetData?.top) ? graph.widgetData.top : []
+const bottomWidgets = Array.isArray(graph.widgetData?.bottom) ? graph.widgetData.bottom : []
+const commentsUseList = Array.isArray(theme.comments?.use)
+  ? theme.comments.use
+  : (typeof theme.comments?.use === 'string' && theme.comments.use.trim() ? [theme.comments.use.trim()] : [])
+const showNewestComments = Boolean(pageType !== 'post' && theme.aside?.card_newest_comments?.enable && commentsUseList.length > 0)
 
 const showToc = Boolean(tocHtml) && !doc?.encrypted
 const tocStyleSimple = Boolean(theme.toc?.style_simple)
@@ -35,9 +42,18 @@ const socialEntries = Object.entries(theme.social || {}).map(([icon, rawVal]) =>
     color: (parts[2] || '').replace(/^['"]|['"]$/g, '')
   }
 })
-const rssHref = lang === 'en' ? '/en/rss2.xml' : '/rss2.xml'
+const rssHref = urlFor('/rss2.xml', lang)
+const counterCfg = theme.visitor_counter || {}
+const counterId = (key: string, fallback: string) => (counterCfg.element_id && counterCfg.element_id[key]) || fallback
+const counterClass = (key: string) => (counterCfg.element_class && counterCfg.element_class[key]) || undefined
+const latestPushTs = localeData.docs.reduce((max: number, p: any) => {
+  const raw = p.updated || p.date
+  const ts = raw instanceof Date ? raw.valueOf() : Date.parse(raw)
+  return Number.isFinite(ts) && ts > max ? ts : max
+}, 0)
+const lastPushDate = latestPushTs > 0 ? new Date(latestPushTs) : new Date()
 
-// 侧栏嵌套分类列表（与 dev:aside_categories.js 完全一致）
+// 侧栏嵌套分类列表
 const catCfg = theme.aside?.card_categories || {}
 const catLimit = catCfg.limit === 0 ? localeData.categories.length : (catCfg.limit || 8)
 const catExpand = catCfg.expand !== 'none'
@@ -146,6 +162,16 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     </div>
   )}
 
+  {!simplePostToc && topWidgets.map((item: any) => (
+    <div class:list={['card-widget', item.class_name]} id={item.id_name || undefined}>
+      <div class="item-headline">
+        {item.icon && <i class={item.icon}></i>}
+        <span>{item.name}</span>
+      </div>
+      <div class="item-content" set:html={item.html} />
+    </div>
+  ))}
+
   <div class="sticky_layout">
     {showToc && (
       <div class="card-widget" id="card-toc">
@@ -203,6 +229,28 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    )}
+
+    {showNewestComments && (
+      <div class="card-widget" id="card-newest-comments">
+        <div class="item-headline">
+          <i class="fas fa-comment-dots"></i>
+          <span>{t('aside.card_newest_comments.headline')}</span>
+        </div>
+        <div class="aside-list">
+          <div class="aside-skeleton" role="status" aria-label={t('aside.card_newest_comments.loading_text')}>
+            {[1, 2, 3].map(() => (
+              <div class="aside-skeleton-item" aria-hidden="true">
+                <span class="df-skeleton aside-skeleton-avatar"></span>
+                <div class="aside-skeleton-body">
+                  <span class="df-skeleton df-skeleton-line" style="width:85%"></span>
+                  <span class="df-skeleton df-skeleton-line" style="width:55%"></span>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     )}
@@ -285,16 +333,42 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
               <div class="item-count">{localeData.totalWordsText}</div>
             </div>
           )}
+          {counterCfg.site_uv && (
+            <div class="webinfo-item">
+              <div class="item-name">{t('aside.card_webinfo.site_uv_name')} :</div>
+              <div class="item-count" id={counterId('site_uv', 'vercount_value_site_uv')} class:list={[counterClass('site_uv')]}>
+                <span class="df-spinner df-spinner-sm" aria-hidden="true"></span>
+              </div>
+            </div>
+          )}
+          {counterCfg.site_pv && (
+            <div class="webinfo-item">
+              <div class="item-name">{t('aside.card_webinfo.site_pv_name')} :</div>
+              <div class="item-count" id={counterId('site_pv', 'vercount_value_site_pv')} class:list={[counterClass('site_pv')]}>
+                <span class="df-spinner df-spinner-sm" aria-hidden="true"></span>
+              </div>
+            </div>
+          )}
           {theme.aside.card_webinfo.last_push_date && (
             <div class="webinfo-item">
               <div class="item-name">{t('aside.card_webinfo.last_push_date.name')} :</div>
-              <div class="item-count" id="last-push-date" data-lastPushDate={new Date().toISOString()}>
-                {formatDate(new Date())}
+              <div class="item-count" id="last-push-date" data-lastPushDate={lastPushDate.toISOString()}>
+                {formatDate(lastPushDate)}
               </div>
             </div>
           )}
         </div>
       </div>
     )}
+
+    {!simplePostToc && bottomWidgets.map((item: any) => (
+      <div class:list={['card-widget', item.class_name]} id={item.id_name || undefined} style={item.order ? `order: ${item.order}` : undefined}>
+        <div class="item-headline">
+          {item.icon && <i class={item.icon}></i>}
+          <span>{item.name}</span>
+        </div>
+        <div class="item-content" set:html={item.html} />
+      </div>
+    ))}
   </div>
 </div>

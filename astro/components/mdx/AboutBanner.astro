@@ -1,0 +1,58 @@
+---
+import { parseSpan, clampInt, toneClass, cardStyle, isExternalUrl } from './_bento'
+
+interface Props {
+  title?: string
+  subtitle?: string
+  badge?: string
+  cover?: string
+  url?: string
+  cta?: string
+  height?: string | number
+  span?: string | number
+  row?: string | number
+  tone?: string
+}
+
+const {
+  title = '',
+  subtitle = '',
+  badge = '',
+  cover = '',
+  url = '',
+  cta = 'Learn more',
+  height = 210,
+  span = 12,
+  row = 1,
+  tone
+} = Astro.props
+
+const safeSpan = parseSpan(span, 12)
+const safeRow = clampInt(row, 1, 4, 1)
+const minH = clampInt(height, 140, 480, 210)
+const effectiveTone = tone !== undefined ? tone : (cover ? '' : 'mesh')
+const cls = ['df-bento-card', 'df-about-banner', toneClass(effectiveTone)].filter(Boolean).join(' ')
+const bgStyle = cover
+  ? `background-image:url('${cover.replace(/'/g, "\\'")}');min-height:${minH}px`
+  : `min-height:${minH}px`
+const ext = isExternalUrl(url)
+const hasSlot = Astro.slots.has('default')
+---
+<section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  <div class="df-bento-body">
+    <div class={`df-banner-stage${cover ? ' has-cover' : ''}`} style={bgStyle}>
+      <div class="df-banner-content">
+        {badge && <span class="df-banner-badge">{badge}</span>}
+        {title && <h2 class="df-banner-title">{title}</h2>}
+        {subtitle && <p class="df-banner-sub">{subtitle}</p>}
+        {hasSlot && <div class="df-banner-extra"><slot /></div>}
+        {url && (
+          <a class="df-banner-cta df-bento-link" href={url} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>
+            <span>{cta}</span>
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+</section>

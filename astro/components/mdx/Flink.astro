@@ -1,0 +1,59 @@
+---
+import 'virtual:dragonfly-chunk/flink.css'
+import { getBaseConfig, urlFor } from '@dragonfly/core/config.mjs'
+
+interface LinkItem {
+  name: string
+  link: string
+  avatar: string
+  descr?: string
+}
+
+interface LinkGroup {
+  class_name?: string
+  class_desc?: string
+  link_list: LinkItem[]
+}
+
+interface Props {
+  groups?: LinkGroup[]
+  items?: LinkItem[]
+  title?: string
+  desc?: string
+}
+
+const { groups, items, title, desc } = Astro.props
+const { theme } = getBaseConfig()
+const fallbackImg = urlFor(theme.media?.error_img?.flink || '/img/friend_404.gif').replace(/'/g, "\\'")
+const normalized: LinkGroup[] = Array.isArray(groups) && groups.length > 0
+  ? groups
+  : (Array.isArray(items) && items.length > 0 ? [{ class_name: title, class_desc: desc, link_list: items }] : [])
+---
+<div class="flink">
+  {normalized.map(group => (
+    <>
+      {group.class_name && <div class="flink-name">{group.class_name}</div>}
+      {group.class_desc && <div class="flink-desc">{group.class_desc}</div>}
+      <div class="flink-list">
+        {(group.link_list || []).map(item => (
+          <div class="flink-list-item">
+            <a href={item.link} title={item.name} target="_blank" rel="noopener external nofollow noreferrer">
+              <div class="flink-item-icon">
+                <img
+                  class="no-lightbox"
+                  src={item.avatar}
+                  alt={item.name}
+                  loading="lazy"
+                  decoding="async"
+                  onerror={`this.onerror=null;this.src='${fallbackImg}'`}
+                />
+              </div>
+              <div class="flink-item-name">{item.name}</div>
+              <div class="flink-item-desc" title={item.descr || ''}>{item.descr || ''}</div>
+            </a>
+          </div>
+        ))}
+      </div>
+    </>
+  ))}
+</div>

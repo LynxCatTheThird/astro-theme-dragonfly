@@ -1,0 +1,92 @@
+---
+import crypto from 'node:crypto'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { getLocaleBundle, getTranslator, THEME_DIR } from '@dragonfly/core/config.mjs'
+
+const require = createRequire(import.meta.url)
+const {
+  encryptPayload,
+  normalizeCacheTtl,
+  normalizeIterations,
+  renderLockBox
+} = require(path.join(THEME_DIR, 'scripts', 'common', 'encrypt.js'))
+const { transformIconsHtml } = require(path.join(THEME_DIR, 'scripts', 'common', 'icons.js'))
+
+interface Props {
+  password: string
+  lang?: string
+  abstract?: string
+  message?: string
+  wrongPassMessage?: string
+  cacheTtl?: number | string
+  lockButton?: boolean
+  kdfIterations?: number
+  blockId?: string
+}
+
+const {
+  password,
+  lang = 'zh-CN',
+  abstract,
+  message,
+  wrongPassMessage,
+  cacheTtl,
+  lockButton,
+  kdfIterations,
+  blockId
+} = Astro.props
+
+const { theme } = getLocaleBundle(lang)
+const cfg = theme.encrypt || {}
+const t = getTranslator(lang)
+let outputHtml = ''
+const rawHtml = await Astro.slots.render('default')
+
+if (cfg.enable === false || !password) {
+  outputHtml = rawHtml
+} else {
+  let cleanHtml = rawHtml
+  if (cleanHtml.includes('data-df-mermaid-ssr=') || cleanHtml.includes('data-df-raw-html=')) {
+    cleanHtml = cleanHtml.replace(/<div\b[^>]*\bdata-df-(?:mermaid-ssr|raw-html)="([^"]+)"[^>]*><\/div>/g, (_, b64) =>
+      Buffer.from(b64, 'base64').toString('utf8')
+    )
+  }
+  if (theme.icons?.mode !== 'font') {
+    cleanHtml = transformIconsHtml(cleanHtml, theme)
+  }
+  const digest = crypto.createHash('sha256').update(`${Astro.url.pathname}:${cleanHtml}`).digest('hex').slice(0, 10)
+  const resolvedBlockId = blockId || `block-${digest}`
+  const envelope = encryptPayload(
+    { v: 1, html: cleanHtml, toc: '' },
+    {
+      password: String(password),
+      scope: 'block',
+      canonicalId: `${Astro.url.pathname}#${resolvedBlockId}`,
+      stableSalt: Boolean(cfg.stable_salt),
+      iterations: normalizeIterations(kdfIterations ?? cfg.kdf_iterations)
+    }
+  )
+  outputHtml = renderLockBox({
+    envelope,
+    scope: 'block',
+    blockId: resolvedBlockId,
+    cacheTtl: normalizeCacheTtl(cacheTtl !== undefined ? cacheTtl : cfg.cache_ttl),
+    lockButton: lockButton !== undefined ? lockButton : cfg.lock_button !== false,
+    labels: {
+      abstract: abstract || t('encrypt.abstract'),
+      message: message || t('encrypt.message'),
+      wrong_pass_message: wrongPassMessage || t('encrypt.wrong_pass_message'),
+      submit: t('encrypt.submit'),
+      unlocking: t('encrypt.unlocking'),
+      lock: t('encrypt.lock'),
+      locked_notice: t('encrypt.locked_notice'),
+      show_password: t('encrypt.show_password'),
+      hide_password: t('encrypt.hide_password'),
+      no_crypto: t('encrypt.no_crypto'),
+      empty_password: t('encrypt.empty_password')
+    }
+  })
+}
+---
+<Fragment set:html={outputHtml} />

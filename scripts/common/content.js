@@ -20,7 +20,8 @@ const MODE_DEFAULTS = {
     show_in_archives: true,
     show_in_feed: true,
     show_in_sitemap: true,
-    show_in_search: true
+    show_in_search: true,
+    search_excerpt_length: 0
   },
   novel: {
     category_strategy: 'replace',
@@ -30,7 +31,8 @@ const MODE_DEFAULTS = {
     show_in_archives: true,
     show_in_feed: true,
     show_in_sitemap: true,
-    show_in_search: true
+    show_in_search: true,
+    search_excerpt_length: 300
   },
   docs: {
     category_strategy: 'replace',
@@ -40,7 +42,8 @@ const MODE_DEFAULTS = {
     show_in_archives: false,
     show_in_feed: false,
     show_in_sitemap: true,
-    show_in_search: true
+    show_in_search: true,
+    search_excerpt_length: 0
   }
 }
 
@@ -132,7 +135,10 @@ function normalizeRule (rawRule = {}) {
     show_in_archives: pickBool(rawRule.show_in_archives, defaults.show_in_archives),
     show_in_feed: pickBool(rawRule.show_in_feed, defaults.show_in_feed),
     show_in_sitemap: pickBool(rawRule.show_in_sitemap, defaults.show_in_sitemap),
-    show_in_search: pickBool(rawRule.show_in_search, defaults.show_in_search)
+    show_in_search: pickBool(rawRule.show_in_search, defaults.show_in_search),
+    search_excerpt_length: (rawRule.search_excerpt_length === undefined || rawRule.search_excerpt_length === null)
+      ? defaults.search_excerpt_length
+      : Math.max(0, Math.floor(Number(rawRule.search_excerpt_length) || 0))
   }
 }
 
@@ -156,7 +162,8 @@ function normalizeContentConfig (themeConfig = {}) {
     show_in_archives: raw.show_in_archives,
     show_in_feed: raw.show_in_feed,
     show_in_sitemap: raw.show_in_sitemap,
-    show_in_search: raw.show_in_search
+    show_in_search: raw.show_in_search,
+    search_excerpt_length: raw.search_excerpt_length
   })
 
   return {
@@ -205,12 +212,13 @@ function readDirectoryMeta (absDir, cache) {
 
   try {
     if (fs.existsSync(metaYml)) {
-      const parsed = yaml.load(fs.readFileSync(metaYml, 'utf8'))
+      const raw = fs.readFileSync(metaYml, 'utf8')
+      const parsed = raw.trim() ? yaml.load(raw) : null
       if (parsed && typeof parsed === 'object') meta = parsed
     } else if (fs.existsSync(indexMd)) {
       const raw = fs.readFileSync(indexMd, 'utf8')
       const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)
-      if (fmMatch) {
+      if (fmMatch && fmMatch[1].trim()) {
         const parsed = yaml.load(fmMatch[1])
         if (parsed && typeof parsed === 'object') meta = parsed
       }
@@ -332,6 +340,34 @@ function rewriteBundleRelativeUrls (html, postPath, assetRelSet) {
   })
 }
 
+function cleanMarkdownForSearch (raw) {
+  return String(raw || '')
+    .replace(/^import\s+[\s\S]*?;?\s*$/gm, '')
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/:::[^\r\n]*/g, ' ')
+    .replace(/[*_`~>#|\[\]()]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * 解析搜索索引正文：
+ * - maxLen === 0：输出清洗后的完整正文；
+ * - maxLen > 0：若作者在 Front Matter 配置了 description，优先使用清洗后的 description；否则截取清洗后正文前 maxLen 字。
+ */
+function resolveSearchText (rawBody, description = '', maxLen = 0) {
+  const limit = Math.max(0, Math.floor(Number(maxLen) || 0))
+  if (limit > 0) {
+    const descClean = cleanMarkdownForSearch(description)
+    if (descClean) return descClean
+    const bodyClean = cleanMarkdownForSearch(rawBody)
+    return bodyClean.length <= limit ? bodyClean : bodyClean.slice(0, limit).trimEnd()
+  }
+  return cleanMarkdownForSearch(rawBody)
+}
+
 module.exports = {
   MODE_DEFAULTS,
   parseChineseNumeral,
@@ -340,5 +376,7 @@ module.exports = {
   matchContentRule,
   resolvePostStructure,
   collectBundleAssets,
-  rewriteBundleRelativeUrls
+  rewriteBundleRelativeUrls,
+  cleanMarkdownForSearch,
+  resolveSearchText
 }

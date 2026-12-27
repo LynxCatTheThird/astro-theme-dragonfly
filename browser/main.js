@@ -4,7 +4,7 @@ import { addRuntime, addLastPushDate, relativeDate, addPostOutdateNotice } from 
 import { renderIcon } from './shared/icons.js'
 import { ICON_SIGN_OUT } from './shared/ui-icons.js'
 
-document.addEventListener('DOMContentLoaded', () => {
+const initMain = () => {
   let headerContentWidth, $nav
   let mobileSidebarOpen = false
 
@@ -214,9 +214,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const measureDocHeight = () => {
       const wasShort = isShortDoc
       const winHeight = window.innerHeight
-      const docHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)
+      const bodyHeight = document.body.scrollHeight
+      const docHeight = Math.max(bodyHeight, document.documentElement.scrollHeight)
       docScrollable = Math.max(docHeight - winHeight, 1)
-      isShortDoc = document.body.scrollHeight <= winHeight + 56
+      isShortDoc = bodyHeight <= winHeight + 56
       if (isShortDoc) {
         scrollAccum = 0
         scrollDir = 0
@@ -356,7 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
       target?.setAttribute('aria-expanded', expanded ? 'true' : 'false')
     },
     'go-up': () => { // 返回顶部。
-      dragonfly.scrollToDest(0, 500)
+      dragonfly.scrollToDest(0)
     },
     'hide-aside-btn': () => { // 切换侧栏可见性。
       const $htmlDom = document.documentElement.classList
@@ -391,10 +392,12 @@ document.addEventListener('DOMContentLoaded', () => {
     },
   }
 
-  dragonfly.addAppEventListener(document.getElementById('rightside'), 'click', e => {
+  dragonfly.addAppEventListener(document, 'click', e => {
+    const rightside = e.target?.closest?.('#rightside')
+    if (!rightside) return
     const $target = e.target.closest('[id]')
     if ($target && rightSideFn[$target.id]) {
-      rightSideFn[$target.id](e.currentTarget, $target, e)
+      rightSideFn[$target.id](rightside, $target, e)
     }
   })
 
@@ -404,23 +407,20 @@ document.addEventListener('DOMContentLoaded', () => {
       target.setAttribute('aria-expanded', hidden ? 'false' : 'true')
     }
     const handleClickOfSubMenu = e => {
-      const target = e.target.closest('.site-page.group')
+      const target = e.target?.closest?.('#sidebar-menus .menus_items .site-page.group')
       if (!target) return
       toggleGroup(target)
     }
     const handleKeyOfSubMenu = e => {
       if (e.key !== 'Enter' && e.key !== ' ') return
-      const target = e.target.closest('.site-page.group')
+      const target = e.target?.closest?.('#sidebar-menus .menus_items .site-page.group')
       if (!target) return
       e.preventDefault()
       toggleGroup(target)
     }
 
-    const menusItems = document.querySelector('#sidebar-menus .menus_items')
-    if (menusItems) {
-      dragonfly.addAppEventListener(menusItems, 'click', handleClickOfSubMenu)
-      dragonfly.addAppEventListener(menusItems, 'keydown', handleKeyOfSubMenu)
-    }
+    dragonfly.addAppEventListener(document, 'click', handleClickOfSubMenu)
+    dragonfly.addAppEventListener(document, 'keydown', handleKeyOfSubMenu)
   }
 
   const openMobileMenu = () => {
@@ -452,8 +452,9 @@ document.addEventListener('DOMContentLoaded', () => {
     })
     dragonfly.addAppEventListener(window, 'resize', resizeHandler, { passive: true })
 
-    const menuMask = document.getElementById('menu-mask')
-    menuMask && dragonfly.addAppEventListener(menuMask, 'click', () => { sidebarFn.close() })
+    dragonfly.addAppEventListener(document, 'click', e => {
+      if (e.target?.id === 'menu-mask') sidebarFn.close()
+    })
     dragonfly.addAppEventListener(document, 'keydown', e => {
       if (e.key !== 'Escape') return
       if (mobileSidebarOpen) {
@@ -569,8 +570,8 @@ document.addEventListener('DOMContentLoaded', () => {
     mermaid_runtime: () => Boolean(document.querySelector('#article-container .mermaid-wrap, #article-container pre > code.mermaid, #article-container pre > code.language-mermaid')),
     chartjs_runtime: () => Boolean(document.querySelector('#article-container .chartjs-container')),
     subtitle_runtime: () => Boolean(document.getElementById('subtitle')),
-    shuoshuo_runtime: () => GLOBAL_CONFIG_SITE.pageType === 'shuoshuo',
-    newest_comments: () => Boolean(document.querySelector('#card-newest-comments .aside-list'))
+    comments_runtime: () => Boolean(document.getElementById('post-comment')),
+    vercount_runtime: () => Boolean(document.querySelector('script[data-vercount-config]'))
   }
 
   const loadedModules = new Set()
@@ -637,18 +638,14 @@ document.addEventListener('DOMContentLoaded', () => {
     GLOBAL_CONFIG_SITE.pageType === 'home' && scrollDownInIndex()
     scrollFn(isSwup)
 
-    let articleReady
-    if (GLOBAL_CONFIG_SITE.pageType !== 'shuoshuo') {
-      articleReady = forPostFn()
-      dragonfly.switchComments(document)
-    }
+    const articleReady = forPostFn()
 
     openMobileMenu()
     return articleReady
   }
 
   dragonfly.addGlobalFn('pageLoad', () => refreshFn(true), 'refreshFn')
-  // Swup 开始拉取目标页 HTML 时并行预热 article.js，消除切页完成后的二次串行 RTT。
+  // ClientRouter 拉取目标页 HTML 时并行预热 article.js，减少切页后的串行等待。
   let articlePrefetched = false
   dragonfly.addGlobalFn('navigationStart', () => {
     if (articlePrefetched) return
@@ -669,9 +666,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof fn === 'function') fn()
     })
   })
+}
 
-  dragonfly.addAppEventListener(document, 'shuoshuo:rendered', () => {
-    forPostFn(true)
-    loadOptionalModules()
-  })
-})
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initMain, { once: true })
+} else {
+  initMain()
+}

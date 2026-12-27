@@ -7,8 +7,9 @@ interface Props {
 }
 const { href, text = '', icon = '', class: extraClass = '' } = Astro.props
 const cls = ['btn-beautify', extraClass].filter(Boolean).join(' ')
+const isExt = /^https?:\/\//i.test(href || '')
 ---
-<a class={cls} href={href} title={text} target="_blank" rel="noopener external nofollow noreferrer">
+<a class={cls} href={href} title={text} target={isExt ? '_blank' : undefined} rel={isExt ? 'noopener external nofollow noreferrer' : undefined}>
   {icon && <i class={icon} aria-hidden="true"></i>}
   {text && <span>{text}</span>}
 </a>

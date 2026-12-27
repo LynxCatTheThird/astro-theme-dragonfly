@@ -92,23 +92,6 @@
       return dateSuffix.just
     },
 
-    loadComment: (dom, callback, options = {}) => {
-      const signal = dragonfly.pageSignal
-      if (!dom || signal.aborted) return
-      if ('IntersectionObserver' in window) {
-        const observerItem = new IntersectionObserver(entries => {
-          if (!signal.aborted && dom.isConnected && entries.some(entry => entry.isIntersecting)) {
-            callback()
-            observerItem.disconnect()
-          }
-        }, { rootMargin: '300px 0px', threshold: [0], ...options })
-        observerItem.observe(dom)
-        signal.addEventListener('abort', () => observerItem.disconnect(), { once: true })
-      } else {
-        callback()
-      }
-    },
-
     scrollToDest: pos => {
       const currentPos = window.scrollY
       const isNavFixed = document.getElementById('page-header')?.classList.contains('fixed')
@@ -119,17 +102,29 @@
     },
 
     animateIn: (ele, animation) => {
+      if (!ele) return
+      if (ele._dfAnimOutHandler) {
+        ele.removeEventListener('animationend', ele._dfAnimOutHandler)
+        ele._dfAnimOutHandler = null
+      }
       ele.style.display = 'block'
       ele.style.animation = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : animation
     },
 
     animateOut: (ele, animation) => {
+      if (!ele) return
+      if (ele._dfAnimOutHandler) {
+        ele.removeEventListener('animationend', ele._dfAnimOutHandler)
+        ele._dfAnimOutHandler = null
+      }
       const handleAnimationEnd = () => {
         ele.style.display = ''
         ele.style.animation = ''
         ele.removeEventListener('animationend', handleAnimationEnd)
+        ele._dfAnimOutHandler = null
       }
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return handleAnimationEnd()
+      ele._dfAnimOutHandler = handleAnimationEnd
       ele.addEventListener('animationend', handleAnimationEnd)
       ele.style.animation = animation
     },
@@ -211,7 +206,8 @@
             dragonfly.wrap(target, 'a', {
               href: dataSrc,
               'data-pswp-lightbox': 'gallery',
-              'data-pswp-caption': dataCaption
+              'data-pswp-caption': dataCaption,
+              'aria-label': dataCaption || 'Preview image'
             })
             anchor = target.parentNode
           }
@@ -225,7 +221,7 @@
         window.__dfPswpBoundSignal = signal
         let pswpInitPromise = null
 
-        const ensurePhotoSwipe = () => {
+        const ensurePhotoSwipe = (silent = false) => {
           if (window.photoswipeLightbox) return Promise.resolve(window.photoswipeLightbox)
           if (pswpInitPromise) return pswpInitPromise
           pswpInitPromise = (async () => {
@@ -304,7 +300,7 @@
             return lightbox
           })().catch(error => {
             pswpInitPromise = null
-            if (!signal.aborted) console.error('[lightbox]', error)
+            if (!signal.aborted && !silent) console.error('[lightbox]', error)
             return null
           })
           return pswpInitPromise
@@ -312,7 +308,7 @@
 
         dragonfly.addPageEventListener(document, 'pointerenter', e => {
           if (window.photoswipeLightbox || pswpInitPromise) return
-          if (e.target?.closest?.('a[data-pswp-lightbox]')) ensurePhotoSwipe()
+          if (e.target?.closest?.('a[data-pswp-lightbox]')) ensurePhotoSwipe(true)
         }, { capture: true, passive: true })
 
         dragonfly.addPageEventListener(document, 'click', async e => {
@@ -320,12 +316,13 @@
           const anchor = e.target?.closest?.('a[data-pswp-lightbox]')
           if (!anchor) return
           e.preventDefault()
+          e.stopPropagation()
           const lightbox = await ensurePhotoSwipe()
           if (!lightbox || signal.aborted || !anchor.isConnected) return
           const anchors = [...document.querySelectorAll('a[data-pswp-lightbox]')]
           const idx = anchors.indexOf(anchor)
           if (idx >= 0) lightbox.loadAndOpen(idx)
-        })
+        }, { capture: true })
       }
     },
 

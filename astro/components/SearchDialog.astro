@@ -1,5 +1,5 @@
 ---
-import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import { getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 
 interface Props {
   lang: string
@@ -10,7 +10,7 @@ const t = getTranslator(lang)
 const provider = theme.search?.use
 ---
 {(provider === 'minisearch' || provider === 'fuse' || provider === 'pagefind') && (
-  <div id={`${provider}-search`} data-search-provider={provider}>
+  <div id={`${provider}-search`} data-search-provider={provider} transition:persist="df-search">
     <dialog class="search-dialog" id={`${provider}-search-dialog`} aria-label={t('search.title')}>
       <div class="search-header">
         <div class="search-input">

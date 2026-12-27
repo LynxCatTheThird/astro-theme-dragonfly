@@ -1,0 +1,76 @@
+---
+import { parseSpan, clampInt, toneClass, cardStyle, isExternalUrl } from './_bento'
+
+interface TimelineEntry {
+  title?: string
+  name?: string
+  time?: string
+  date?: string
+  period?: string
+  org?: string
+  place?: string
+  subtitle?: string
+  desc?: string
+  note?: string
+  url?: string
+  link?: string
+  current?: boolean
+}
+
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  span?: string | number
+  row?: string | number
+  tone?: string
+  data?: TimelineEntry[]
+}
+
+const { title = '', icon, badge = '', span = 6, row = 1, tone = '', data = [] } = Astro.props
+const list = Array.isArray(data) ? data.filter(item => item && (item.title || item.name)) : []
+const safeSpan = parseSpan(span, 6)
+const safeRow = clampInt(row, 1, 4, 1)
+const resolvedIcon = icon || (title ? 'fas fa-clock-rotate-left' : '')
+const cls = ['df-bento-card', 'df-about-timeline', toneClass(tone)].filter(Boolean).join(' ')
+---
+<section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || badge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><i class={resolvedIcon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {badge && <span class="df-bento-badge">{badge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body">
+    <ol class="df-about-tl-list">
+      {list.map(item => {
+        const itemTitle = String(item.title || item.name || '')
+        const time = item.time || item.date || item.period || ''
+        const org = item.org || item.place || item.subtitle || ''
+        const desc = item.desc || item.note || ''
+        const href = item.url || item.link || ''
+        const ext = isExternalUrl(href)
+        return (
+          <li class={`df-tl-item${item.current ? ' is-current' : ''}`}>
+            <span class="df-tl-dot" aria-hidden="true"></span>
+            <div class="df-tl-content">
+              <div class="df-tl-head">
+                {href ? (
+                  <a class="df-tl-title df-bento-link" href={href} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>{itemTitle}</a>
+                ) : (
+                  <span class="df-tl-title">{itemTitle}</span>
+                )}
+                {time && <span class="df-tl-time">{time}</span>}
+              </div>
+              {org && <span class="df-tl-org">{org}</span>}
+              {desc && <p class="df-tl-desc">{desc}</p>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  </div>
+</section>

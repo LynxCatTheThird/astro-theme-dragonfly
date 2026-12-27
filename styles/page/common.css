@@ -6,17 +6,17 @@ html[data-vt-mode='layout']::view-transition-new(root) {
   animation-duration: 260ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
-html[data-vt-mode='page']::view-transition-old(root),
-html[data-vt-mode='page']::view-transition-new(root) {
-  animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
+#recent-posts .recent-post-item,
+#aside-content .card-widget,
 .layout > div:first-child:not(.nc) {
+  border: none;
   background: var(--card-bg);
   box-shadow: var(--card-box-shadow);
   transition: box-shadow 0.3s;
-  border-radius: calc(8px * var(--radius-scale));
+  border-radius: calc(12px * var(--radius-scale));
 }
+#recent-posts .recent-post-item:hover,
+#aside-content .card-widget:hover,
 .layout > div:first-child:not(.nc):hover {
   box-shadow: var(--card-hover-box-shadow);
 }
@@ -70,12 +70,4 @@ html[data-vt-mode='page']::view-transition-new(root) {
 }
 .layout.hide-aside > div {
   width: 100% !important;
-}
-.apple #page-header.full_page {
-  background-attachment: scroll !important;
-}
-.apple .recent-post-item,
-.apple .avatar-img,
-.apple .flink-item-icon {
-  transform: translateZ(0);
 }

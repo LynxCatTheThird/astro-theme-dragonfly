@@ -1,6 +1,142 @@
 /* SPDX-License-Identifier: Apache-2.0
  * Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
+ * 统一动画曲线、Swup View Transitions 切页动效与入场关键帧。
  */
+
+/* 1. View Transitions 多模式切页动画（过渡期间不拦截点击，底色锁定 --global-bg 防暗色白闪） */
+::view-transition {
+  pointer-events: none;
+  background: var(--global-bg);
+}
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* SPA 切页正在执行整页 ViewTransition 时，暂停局部 df-enter-* 避免新帧截屏捕到 opacity:0 造成切完闪现 */
+html.df-vt-swap :is(
+  #site-title,
+  #site-subtitle,
+  #post-info .post-title,
+  #post-info #post-meta,
+  #recent-posts .recent-post-item,
+  #aside-content .card-widget,
+  .df-bento > .df-bento-card,
+  #post,
+  #page,
+  #archive,
+  #category,
+  #tag,
+  #content-inner,
+  #footer
+) {
+  animation: none !important;
+}
+
+html[data-vt-mode='page-fade']::view-transition-old(root),
+html[data-vt-mode='page']::view-transition-old(root) {
+  animation: df-vt-fade-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+html[data-vt-mode='page-fade']::view-transition-new(root),
+html[data-vt-mode='page']::view-transition-new(root) {
+  animation: df-vt-fade-in var(--df-dur-base, 240ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+html[data-vt-mode='page-slide-up']::view-transition-old(root) {
+  animation: df-vt-slide-up-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+html[data-vt-mode='page-slide-up']::view-transition-new(root) {
+  animation: df-vt-slide-up-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+html[data-vt-mode='page-slide-back']::view-transition-old(root) {
+  animation: df-vt-slide-down-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+html[data-vt-mode='page-slide-back']::view-transition-new(root) {
+  animation: df-vt-slide-down-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+html[data-vt-mode='page-scale-fade']::view-transition-old(root) {
+  animation: df-vt-scale-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+html[data-vt-mode='page-scale-fade']::view-transition-new(root) {
+  animation: df-vt-scale-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+html[data-vt-mode='page-blur-fade']::view-transition-old(root) {
+  animation: df-vt-blur-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+html[data-vt-mode='page-blur-fade']::view-transition-new(root) {
+  animation: df-vt-blur-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes df-vt-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes df-vt-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes df-vt-slide-up-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0; transform: translate3d(0, -10px, 0); }
+}
+@keyframes df-vt-slide-up-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes df-vt-slide-down-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0; transform: translate3d(0, 10px, 0); }
+}
+@keyframes df-vt-slide-down-in {
+  from { opacity: 0; transform: translate3d(0, -14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes df-vt-scale-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.986); }
+}
+@keyframes df-vt-scale-in {
+  from { opacity: 0; transform: scale(1.014); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes df-vt-blur-out {
+  from { opacity: 1; filter: blur(0); }
+  to { opacity: 0; filter: blur(4px); }
+}
+@keyframes df-vt-blur-in {
+  from { opacity: 0; filter: blur(5px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+/* 2. 现代入场动画关键帧（仅动画化 GPU 合成属性 transform / opacity，且保持 LCP 元素首帧可见） */
+@keyframes df-enter-hero {
+  from { opacity: 0.92; transform: translate3d(0, 10px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes df-enter-lift {
+  from { opacity: 0.96; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes df-enter-fade-up {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes df-enter-scale-up {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes df-enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -9,5 +145,9 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
   }
 }

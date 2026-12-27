@@ -1,10 +1,14 @@
 ---
+import 'virtual:dragonfly-chunk/post-core.css'
+import 'virtual:dragonfly-chunk/post-extras.css'
 import { render } from 'astro:content'
 import { getLocaleBundle, getTranslator, urlFor, fullUrlFor } from '@dragonfly/core/config.mjs'
 import { getPostPagination, getRelatedForPost, formatDate } from '@dragonfly/core/content.mjs'
 import { buildTocHtml } from '@dragonfly/core/toc.mjs'
 import BaseLayout from './BaseLayout.astro'
 import EncryptedGate from '@dragonfly/components/EncryptedGate.astro'
+import Reward from '@dragonfly/components/Reward.astro'
+import Comments from '@dragonfly/components/Comments.astro'
 
 interface Props {
   doc: any
@@ -16,27 +20,63 @@ const { site, theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
 
 const { Content, headings } = await render(doc.entry)
-const tocHtml = buildTocHtml(headings, { listNumber: theme.toc?.number !== false })
-const pagination = await getPostPagination(doc, lang)
-const relatedPosts = await getRelatedForPost(doc, lang)
+const tocEnabled = theme.toc?.post !== false && doc.entry?.data?.toc !== false
+const tocNumber = doc.entry?.data?.toc_number !== undefined ? Boolean(doc.entry.data.toc_number) : theme.toc?.number !== false
+const tocHtml = tocEnabled ? buildTocHtml(headings, { listNumber: tocNumber }) : ''
+const pagination = theme.post?.pagination !== false ? await getPostPagination(doc, lang) : { prev: null, next: null }
+const relatedPosts = theme.post?.related?.enable !== false ? await getRelatedForPost(doc, lang) : []
 
 const rawBody = doc.entry?.body || ''
 const hasKatex = Boolean(doc.entry?.data?.math || /\$\$|\$[^$\n]+\$/.test(rawBody))
-const hasEcharts = rawBody.includes('```echarts')
-const hasChartjs = rawBody.includes('```chartjs')
-const hasMermaid = rawBody.includes('```mermaid')
+const hasEcharts = /(?:`{3,}|~{3,})\s*echarts\b|<ECharts\b/i.test(rawBody)
+const hasChartjs = /(?:`{3,}|~{3,})\s*chartjs\b|<ChartJs\b/i.test(rawBody)
+const hasMermaid = /(?:`{3,}|~{3,})\s*mermaid\b|<Mermaid\b/i.test(rawBody)
+const hasInlineEncrypt = /<Encrypt\b/.test(rawBody)
+const pagefindField = theme.search?.pagefind?.field || 'post'
+const pagefindIndexable = Boolean(
+  theme.search?.use === 'pagefind' &&
+  (pagefindField === 'post' || pagefindField === 'all') &&
+  doc.showInSearch &&
+  !doc.hidden &&
+  !doc.encrypted
+)
+const showInlinePostInfo = theme.banner?.enable === false || doc.top_img === false
+const dateType = theme.post_meta?.post?.date_type || 'both'
+const commentsUse = Array.isArray(theme.comments?.use)
+  ? theme.comments.use
+  : (typeof theme.comments?.use === 'string' && theme.comments.use.trim() ? [theme.comments.use.trim()] : [])
+const commentsEnabled = Boolean(commentsUse.length > 0 && doc.entry?.data?.comments !== false && !doc.encrypted)
+const counterCfg = theme.visitor_counter || {}
+const counterId = (key: string, fallback: string) => (counterCfg.element_id && counterCfg.element_id[key]) || fallback
+const counterClass = (key: string) => (counterCfg.element_class && counterCfg.element_class[key]) || undefined
+const activePrimaryComment = commentsEnabled && !theme.comments?.lazyload ? commentsUse[0] : null
+const commentViews = activePrimaryComment === 'Waline' && theme.comments?.waline?.pageview
+  ? 'Waline'
+  : (activePrimaryComment === 'Twikoo' && theme.comments?.twikoo?.visitor
+      ? 'Twikoo'
+      : (activePrimaryComment === 'Artalk' && theme.comments?.artalk?.visitor ? 'Artalk' : null))
+const showPagePv = Boolean(commentViews || counterCfg.page_pv)
+const showCommentCount = Boolean(theme.comments?.count && !theme.comments?.lazyload && commentsEnabled)
+const coverStyle = (cover: any) => (typeof cover === 'string' && cover.trim())
+  ? (/^(?:https?:|\/|data:)/i.test(cover.trim()) ? `background-image: url(${cover.trim()})` : `background: ${cover.trim()}`)
+  : 'background: var(--default-bg-color)'
 
-// 时效提示条（与 dev:outdate-notice.pug 1:1 一致，由 browser/dates.js 计算并展示）
+// 时效提示条（由 browser/dates.js 计算并展示）
 const outdateCfg = theme.notice?.outdate || {}
 const outdateStyle = outdateCfg.style || 'flat'
-const outdateEnabled = Boolean(outdateCfg.enable && !doc.encrypted && doc.entry?.data?.outdate !== false)
+const outdateEnabled = Boolean(
+  outdateCfg.enable &&
+  !doc.encrypted &&
+  doc.entry?.data?.outdate !== false &&
+  doc.entry?.data?.noticeOutdate !== false
+)
 const outdateData = JSON.stringify({
   limitDay: outdateCfg.limit_day || 100,
   message: t('post.outdate_notice.message'),
   postUpdate: (doc.updated || doc.date).toISOString()
 })
 
-// AI 透明标识条（与 dev:ai-notice.pug 1:1 一致）
+// AI 透明标识条
 const aiCfg = theme.notice?.ai || {}
 const aiShowLevels = Array.isArray(aiCfg.show_levels)
   ? aiCfg.show_levels.map((l: string) => String(l).trim().toUpperCase())
@@ -68,18 +108,144 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
   doc={doc}
   topImg={doc.top_img}
   tocHtml={tocHtml}
+  hasComments={commentsEnabled}
   hasKatex={hasKatex}
-  hasEncrypt={doc.encrypted}
+  hasEncrypt={doc.encrypted || hasInlineEncrypt}
   hasEcharts={hasEcharts}
   hasChartjs={hasChartjs}
   hasMermaid={hasMermaid}
 >
   <div id="post">
+    {showInlinePostInfo && (
+      <div id="post-info">
+        <h1 class="post-title">{doc.title}</h1>
+        <div id="post-meta">
+          <div class="meta-firstline">
+            {dateType && (
+              <span class="post-meta-date">
+                {dateType === 'both' ? (
+                  <>
+                    <i class="fas fa-calendar-alt fa-fw post-meta-icon"></i>
+                    <span class="post-meta-label">{t('post.created')}</span>
+                    <time class="post-meta-date-created" datetime={doc.date.toISOString()} title={`${t('post.created')} ${formatDate(doc.date)}`}>
+                      {formatDate(doc.date)}
+                    </time>
+                    <span class="post-meta-separator">|</span>
+                    <i class="fas fa-history fa-fw post-meta-icon"></i>
+                    <span class="post-meta-label">{t('post.updated')}</span>
+                    <time class="post-meta-date-updated" datetime={doc.updated.toISOString()} title={`${t('post.updated')} ${formatDate(doc.updated)}`}>
+                      {formatDate(doc.updated)}
+                    </time>
+                  </>
+                ) : (
+                  <>
+                    <i class={`${dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw post-meta-icon`}></i>
+                    <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
+                    <time datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}>
+                      {formatDate(dateType === 'updated' ? doc.updated : doc.date)}
+                    </time>
+                  </>
+                )}
+              </span>
+            )}
+            {theme.post_meta?.post?.categories !== false && doc.categories?.length > 0 && (
+              <span class="post-meta-categories">
+                {dateType && <span class="post-meta-separator">|</span>}
+                {doc.categories.map((cat: string, idx: number) => {
+                  const catPath = `/categories/${doc.categories.slice(0, idx + 1).join('/')}/`
+                  return (
+                    <>
+                      <i class="fas fa-inbox fa-fw post-meta-icon"></i>
+                      <a class="post-meta-categories" href={urlFor(catPath, lang)}>{cat}</a>
+                      {idx < doc.categories.length - 1 && <i class="fas fa-angle-right post-meta-separator"></i>}
+                    </>
+                  )
+                })}
+              </span>
+            )}
+          </div>
+          {((theme.post?.wordcount?.enable && (theme.post?.wordcount?.post_wordcount !== false || theme.post?.wordcount?.min2read !== false)) || showPagePv || showCommentCount) && (
+            <div class="meta-secondline">
+              {theme.post?.wordcount?.enable && (theme.post?.wordcount?.post_wordcount !== false || theme.post?.wordcount?.min2read !== false) && (
+                <>
+                  <span class="post-meta-separator">|</span>
+                  <span class="post-meta-wordcount">
+                    {theme.post?.wordcount?.post_wordcount !== false && (
+                      <>
+                        <i class="fas fa-file-word fa-fw post-meta-icon"></i>
+                        <span class="post-meta-label">{t('post.wordcount')}:</span>
+                        <span class="word-count">{doc.wordCountText}</span>
+                        {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
+                      </>
+                    )}
+                  {theme.post?.wordcount?.min2read !== false && (
+                    <>
+                      <i class="fas fa-clock fa-fw post-meta-icon"></i>
+                      <span class="post-meta-label">{t('post.min2read')}:</span>
+                      <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
+                    </>
+                  )}
+                  </span>
+                </>
+              )}
+              {showPagePv && (
+                <>
+                  <span class="post-meta-separator">|</span>
+                  <span class="post-meta-pv-cv">
+                    <i class="fas fa-eye fa-fw post-meta-icon"></i>
+                    <span class="post-meta-label">{t('post.page_pv')}:</span>
+                    {commentViews === 'Waline' ? (
+                      <span class="waline-pageview-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                    ) : commentViews === 'Twikoo' ? (
+                      <span id="twikoo_visitors"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                    ) : commentViews === 'Artalk' ? (
+                      <span id="ArtalkPV"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                    ) : (
+                      <span id={counterId('page_pv', 'vercount_value_page_pv')} class={counterClass('page_pv')}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                    )}
+                  </span>
+                </>
+              )}
+              {showCommentCount && (
+                <>
+                  <span class="post-meta-separator">|</span>
+                  <span class="post-meta-commentcount">
+                    <i class="fas fa-comments fa-fw post-meta-icon"></i>
+                    <span class="post-meta-label">{t('post.comments')}:</span>
+                    <a href={`${doc.url}#post-comment`}>
+                      {commentsUse[0] === 'Waline' ? (
+                        <span class="waline-comment-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                      ) : commentsUse[0] === 'Twikoo' ? (
+                        <span id="twikoo-count"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                      ) : (
+                        <span id="ArtalkCount"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                      )}
+                    </a>
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    )}
     <article
       class="container post-content"
       id="article-container"
-      data-pagefind-ignore={(doc.encrypted || doc.hidden) ? '' : undefined}
+      data-pagefind-body={pagefindIndexable ? '' : undefined}
+      data-pagefind-ignore={(!pagefindIndexable && (doc.encrypted || doc.hidden || !doc.showInSearch)) ? '' : undefined}
     >
+      {pagefindIndexable && (
+        <>
+          <span data-pagefind-meta="title" hidden>{doc.title}</span>
+          {(doc.categories || []).map((cat: string) => (
+            <span data-pagefind-filter={`category:${cat}`} hidden></span>
+          ))}
+          {(doc.tags || []).map((tag: string) => (
+            <span data-pagefind-filter={`tag:${tag}`} hidden></span>
+          ))}
+        </>
+      )}
       {showAiNotice && (
         <aside
           id="post-ai-notice"
@@ -195,11 +361,13 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
       )}
     </div>
 
+    {!doc.encrypted && <Reward lang={lang} />}
+
     {(pagination.prev || pagination.next) && (
-      <nav id="pagination" class="pagination-post" aria-label="Post pagination">
+      <nav id="pagination" class="pagination-post" aria-label={t('pagination.prev') + ' / ' + t('pagination.next')}>
         {pagination.prev && (
           <a class={`pagination-related${pagination.next ? '' : ' full-width'}${pagination.prev.description ? '' : ' no-desc'}`} href={pagination.prev.url} title={pagination.prev.title}>
-            <div class="cover" style="background: var(--default-bg-color)"></div>
+            <div class="cover" style={coverStyle(pagination.prev.cover)}></div>
             <div class="info">
               <div class="info-1">
                 <div class="info-item-1">{t('pagination.prev')}</div>
@@ -211,7 +379,7 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
         )}
         {pagination.next && (
           <a class={`pagination-related${pagination.prev ? '' : ' full-width'}${pagination.next.description ? '' : ' no-desc'}`} href={pagination.next.url} title={pagination.next.title}>
-            <div class="cover" style="background: var(--default-bg-color)"></div>
+            <div class="cover" style={coverStyle(pagination.next.cover)}></div>
             <div class="info text-right">
               <div class="info-1">
                 <div class="info-item-1">{t('pagination.next')}</div>
@@ -235,7 +403,7 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
             const desc = item.post?.description || ''
             return (
               <a class={`pagination-related${desc ? '' : ' no-desc'}`} href={item.post.url} title={item.title}>
-                <div class="cover" style="background: var(--default-bg-color)"></div>
+                <div class="cover" style={coverStyle(item.post?.cover)}></div>
                 <div class="info text-center">
                   <div class="info-1">
                     <div class="info-item-1"><i class="fas fa-calendar-alt fa-fw"></i> {formatDate(item.created)}</div>
@@ -249,5 +417,7 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
         </div>
       </div>
     )}
+
+    <Comments lang={lang} enabled={commentsEnabled} />
   </div>
 </BaseLayout>

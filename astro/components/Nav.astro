@@ -102,7 +102,7 @@ const homeHref = urlFor('/', lang)
     {showSwitcher && (
       <div class="menus_items i18n-switcher">
         <div class="menus_item">
-          <span class="site-page group" role="button" tabindex="0" aria-label={t('nav.language')} aria-haspopup="true">
+          <span class="site-page group" role="button" tabindex="0" aria-label={`${currentLoc?.label || lang} - ${t('nav.language')}`} aria-haspopup="true">
             <i class="fas fa-globe fa-fw"></i>
             <span> {currentLoc?.label || lang}</span>
             <i class="fas fa-chevron-down"></i>
@@ -116,7 +116,7 @@ const homeHref = urlFor('/', lang)
                     <i class="fas fa-check fa-fw"></i>
                   </span>
                 ) : (
-                  <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-no-swup>
+                  <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-astro-reload>
                     <span>{loc.label}</span>
                   </a>
                 )}

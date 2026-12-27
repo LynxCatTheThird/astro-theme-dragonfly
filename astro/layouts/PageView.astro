@@ -1,9 +1,14 @@
 ---
+import 'virtual:dragonfly-chunk/post-core.css'
+import 'virtual:dragonfly-chunk/post-extras.css'
+import 'virtual:dragonfly-chunk/flink.css'
+import 'virtual:dragonfly-chunk/shuoshuo.css'
 import { render } from 'astro:content'
 import { getContentGraph } from '@dragonfly/core/content.mjs'
-import { getLocaleBundle, urlFor } from '@dragonfly/core/config.mjs'
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
 import { buildTocHtml } from '@dragonfly/core/toc.mjs'
 import BaseLayout from './BaseLayout.astro'
+import Comments from '@dragonfly/components/Comments.astro'
 
 interface Props {
   pageDoc: any
@@ -11,15 +16,57 @@ interface Props {
 }
 
 const { pageDoc, lang } = Astro.props
-const { theme } = getLocaleBundle(lang)
+const { site, theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
 const graph = await getContentGraph()
 const { Content, headings } = await render(pageDoc.entry)
-const tocHtml = pageDoc.type === 'about' ? '' : buildTocHtml(headings, { listNumber: theme.toc?.number !== false })
 const isAbout = pageDoc.type === 'about'
 const isFlink = pageDoc.type === 'link'
+const isShuoshuo = pageDoc.type === 'shuoshuo'
+const pageTocEnabled = !isAbout && !isShuoshuo && (pageDoc.entry?.data?.toc !== undefined ? Boolean(pageDoc.entry.data.toc) : Boolean(theme.toc?.page))
+const tocHtml = pageTocEnabled ? buildTocHtml(headings, { listNumber: theme.toc?.number !== false }) : ''
+const rawBody = pageDoc.entry?.body || ''
+const hasKatex = Boolean(pageDoc.entry?.data?.math || /\$\$|\$[^$\n]+\$/.test(rawBody))
+const hasEcharts = /(?:`{3,}|~{3,})\s*echarts\b|<ECharts\b/i.test(rawBody)
+const hasChartjs = /(?:`{3,}|~{3,})\s*chartjs\b|<ChartJs\b/i.test(rawBody)
+const hasMermaid = /(?:`{3,}|~{3,})\s*mermaid\b|<Mermaid\b/i.test(rawBody)
+const hasInlineEncrypt = /<Encrypt\b/.test(rawBody)
 const noCardClass = isAbout && pageDoc.card !== true ? 'nc' : ''
 const showAside = pageDoc.aside !== false
-const flinkErrorImg = urlFor(theme.media?.error_img?.flink || '/img/friend_404.gif')
+const commentsUse = Array.isArray(theme.comments?.use)
+  ? theme.comments.use
+  : (typeof theme.comments?.use === 'string' && theme.comments.use.trim() ? [theme.comments.use.trim()] : [])
+const commentsEnabled = Boolean(commentsUse.length > 0 && pageDoc.comments !== false && !pageDoc.encrypted)
+const flinkErrorImg = urlFor(theme.media?.error_img?.flink || '/img/friend_404.gif').replace(/'/g, "\\'")
+
+const shuoshuoUrl = pageDoc.entry?.data?.shuoshuo_url ? urlFor(pageDoc.entry.data.shuoshuo_url) : ''
+const shuoshuoLocalData = isShuoshuo && !shuoshuoUrl ? (graph.shuoshuoData || []) : []
+const shuoshuoConfig = isShuoshuo
+  ? {
+      limit: pageDoc.entry?.data?.limit || {},
+      timezone: site.timezone || '',
+      lazyload: {
+        enable: Boolean(theme.media?.lazyload?.enable),
+        field: theme.media?.lazyload?.field || ''
+      },
+      avatar: theme.avatar?.img ? urlFor(theme.avatar.img) : '',
+      author: site.author || '',
+      commentsEnabled,
+      commentLabel: t('comment'),
+      pageInfoTemplate: t('pagination.page_info'),
+      shuoshuoUrl
+    }
+  : null
+
+const pagefindField = theme.search?.pagefind?.field || 'post'
+const pagefindIndexable = Boolean(
+  theme.search?.use === 'pagefind' &&
+  (pagefindField === 'page' || pagefindField === 'all') &&
+  !pageDoc.hidden &&
+  !pageDoc.encrypted &&
+  !isShuoshuo
+)
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, '\\u003c')
 ---
 <BaseLayout
   lang={lang}
@@ -32,10 +79,18 @@ const flinkErrorImg = urlFor(theme.media?.error_img?.flink || '/img/friend_404.g
   topImg={pageDoc.top_img}
   tocHtml={tocHtml}
   showAside={showAside}
+  hasComments={commentsEnabled}
+  noIndex={Boolean(pageDoc.hidden || pageDoc.encrypted)}
+  hasKatex={hasKatex}
+  hasEncrypt={Boolean(pageDoc.encrypted || hasInlineEncrypt)}
+  hasEcharts={hasEcharts}
+  hasChartjs={hasChartjs}
+  hasMermaid={hasMermaid}
 >
   <div id="page" class={noCardClass || undefined}>
     {isFlink ? (
-      <div id="article-container" class="container">
+      <div id="article-container" class="container" data-pagefind-body={pagefindIndexable ? '' : undefined}>
+        {pagefindIndexable && <span data-pagefind-meta="title" hidden>{pageDoc.title}</span>}
         <div class="flink">
           {graph.flinkData.length > 0 && graph.flinkData.map((group: any) => (
             <>
@@ -59,10 +114,35 @@ const flinkErrorImg = urlFor(theme.media?.error_img?.flink || '/img/friend_404.g
           <Content />
         </div>
       </div>
+    ) : isShuoshuo ? (
+      <div id="article-container" class="container">
+        {commentsEnabled && (
+          <template id="shuoshuo-comment-template">
+            <Comments lang={lang} enabled={true} />
+          </template>
+        )}
+        {!shuoshuoUrl && (
+          <script id="shuoshuo-data" type="application/json" set:html={safeJson(shuoshuoLocalData)}></script>
+        )}
+        {shuoshuoConfig && (
+          <script
+            type="application/json"
+            data-dragonfly-module="shuoshuo_runtime"
+            data-shuoshuo-config={JSON.stringify(shuoshuoConfig)}
+          ></script>
+        )}
+        <Content />
+      </div>
     ) : (
-      <div class={isAbout ? 'container about-page' : 'container'} id="article-container">
+      <div
+        class={isAbout ? 'container about-page' : 'container'}
+        id="article-container"
+        data-pagefind-body={pagefindIndexable ? '' : undefined}
+      >
+        {pagefindIndexable && <span data-pagefind-meta="title" hidden>{pageDoc.title}</span>}
         <Content />
       </div>
     )}
+    {!isShuoshuo && <Comments lang={lang} enabled={commentsEnabled} />}
   </div>
 </BaseLayout>

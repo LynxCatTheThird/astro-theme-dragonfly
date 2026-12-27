@@ -1,0 +1,36 @@
+---
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { getBaseConfig, THEME_DIR } from '@dragonfly/core/config.mjs'
+
+const require = createRequire(import.meta.url)
+const { renderMermaidBlock } = require(path.join(THEME_DIR, 'scripts', 'common', 'mermaid.js'))
+
+interface Props {
+  code: string
+  config?: Record<string, any>
+}
+
+const { code, config = {} } = Astro.props
+const { theme } = getBaseConfig()
+const raw = String(code || '').trim()
+let html = ''
+if (raw) {
+  if (theme.charts?.mermaid?.render !== 'client') {
+    try {
+      const rendered = await renderMermaidBlock(raw, {
+        themeConfig: theme,
+        blockConfig: config
+      })
+      if (rendered?.html) html = rendered.html
+    } catch {}
+  }
+}
+---
+{html ? (
+  <Fragment set:html={html} />
+) : (
+  <div class="mermaid-wrap">
+    <pre class="mermaid-src" hidden>{raw}</pre>
+  </div>
+)}

@@ -1,0 +1,25 @@
+---
+import { getBaseConfig } from '@dragonfly/core/config.mjs'
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+import PageView from '@dragonfly/layouts/PageView.astro'
+
+export async function getStaticPaths () {
+  const { i18n } = getBaseConfig()
+  const locales = i18n.enable ? i18n.locales : [{ code: i18n.defaultLang, prefix: '' }]
+  const paths: any[] = []
+  for (const loc of locales) {
+    const localeData = await getLocaleData(loc.code)
+    for (const pageDoc of localeData.pages) {
+      const slug = loc.prefix ? `${loc.prefix}/${pageDoc.routeSlug}` : pageDoc.routeSlug
+      paths.push({
+        params: { slug },
+        props: { pageDoc, lang: loc.code }
+      })
+    }
+  }
+  return paths
+}
+
+const { pageDoc, lang } = Astro.props
+---
+<PageView pageDoc={pageDoc} lang={lang} />

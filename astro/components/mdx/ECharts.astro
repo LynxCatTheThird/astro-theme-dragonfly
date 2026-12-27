@@ -1,0 +1,24 @@
+---
+import crypto from 'node:crypto'
+import { getBaseConfig } from '@dragonfly/core/config.mjs'
+
+interface Props {
+  option: Record<string, any> | string
+  height?: number | string
+  id?: string
+}
+
+const { option, height, id } = Astro.props
+const { theme } = getBaseConfig()
+const rawObj = typeof option === 'string' ? JSON.parse(option) : (option || {})
+const merged = { ...(theme.charts?.echarts?.option || {}), ...rawObj }
+const jsonText = JSON.stringify(merged)
+const resolvedId = id || `echarts-${crypto.createHash('sha1').update(jsonText).digest('hex').slice(0, 8)}`
+const resolvedHeight = typeof height === 'number'
+  ? `${height}px`
+  : (height ? String(height) : `${theme.charts?.echarts?.height || 400}px`)
+---
+<div class="echarts-wrap">
+  <div id={resolvedId} class="echarts-container" style={`height:${resolvedHeight};`}></div>
+  <textarea id={`${resolvedId}-option`} hidden>{jsonText}</textarea>
+</div>

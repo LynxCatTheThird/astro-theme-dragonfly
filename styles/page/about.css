@@ -60,7 +60,7 @@
   }
 }
 
-/* 2. 统一卡片视觉语言（所有 About 积木共享） */
+/* 2. 统一卡片视觉语言（所有 About 积木共享，保持无外描边） */
 .df-bento-card {
   position: relative;
   display: flex;
@@ -69,24 +69,22 @@
   grid-row: span var(--df-row, 1);
   min-width: 0;
   padding: 20px 22px;
-  border: 1px solid color-mix(in srgb, var(--font-color) 11%, transparent);
+  border: none;
   border-radius: calc(14px * var(--radius-scale));
   background: var(--card-bg);
   box-shadow: var(--card-box-shadow);
   color: var(--font-color);
-  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  transition: box-shadow 0.22s ease, transform 0.22s ease;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--theme-color) 36%, transparent);
+    box-shadow: var(--card-hover-box-shadow);
   }
 
   &.tone-soft {
-    border-color: color-mix(in srgb, var(--theme-color) 20%, transparent);
     background: color-mix(in srgb, var(--theme-color) 6%, var(--card-bg));
   }
 
   &.tone-accent {
-    border-color: color-mix(in srgb, var(--theme-color) 28%, transparent);
     background: linear-gradient(
       135deg,
       color-mix(in srgb, var(--theme-color) 14%, var(--card-bg)),
@@ -97,7 +95,7 @@
   &.tone-outline {
     background: transparent;
     box-shadow: none;
-    border-style: dashed;
+    border: 1px dashed color-mix(in srgb, var(--font-color) 18%, transparent);
     border-color: color-mix(in srgb, var(--font-color) 22%, transparent);
   }
 
@@ -838,7 +836,6 @@
     font-weight: 600;
   }
 
-  & #article-container .df-banner-title,
   & .df-banner-title {
     margin: 0;
     padding: 0;

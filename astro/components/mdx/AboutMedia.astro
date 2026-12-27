@@ -1,0 +1,98 @@
+---
+import { parseSpan, clampInt, toneClass, cardStyle, isExternalUrl } from './_bento'
+
+interface MediaItem {
+  title?: string
+  name?: string
+  subtitle?: string
+  author?: string
+  creator?: string
+  category?: string
+  type?: string
+  note?: string
+  desc?: string
+  comment?: string
+  cover?: string
+  image?: string
+  icon?: string
+  url?: string
+  link?: string
+}
+
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  layout?: 'grid' | 'list'
+  cols?: string | number
+  span?: string | number
+  row?: string | number
+  tone?: string
+  data?: MediaItem[]
+}
+
+const {
+  title = '',
+  icon,
+  badge = '',
+  layout = 'grid',
+  cols = 2,
+  span = 12,
+  row = 1,
+  tone = '',
+  data = []
+} = Astro.props
+
+const list = Array.isArray(data) ? data.filter(item => item && (item.title || item.name)) : []
+const isList = String(layout).trim().toLowerCase() === 'list'
+const safeCols = clampInt(cols, 1, 3, 2)
+const safeSpan = parseSpan(span, 12)
+const safeRow = clampInt(row, 1, 4, 1)
+const resolvedIcon = icon || (title ? 'fas fa-book-open' : '')
+const cls = ['df-bento-card', 'df-about-media', toneClass(tone)].filter(Boolean).join(' ')
+---
+<section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || badge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><i class={resolvedIcon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {badge && <span class="df-bento-badge">{badge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body">
+    <div class={`df-about-media-grid${isList ? ' is-list' : ''}`} style={`--df-subcols:${safeCols}`}>
+      {list.map(item => {
+        const itemTitle = String(item.title || item.name || '')
+        const subtitle = item.subtitle || item.author || item.creator || ''
+        const category = item.category || item.type || ''
+        const note = item.note || item.desc || item.comment || ''
+        const cover = item.cover || item.image || ''
+        const href = item.url || item.link || ''
+        const ext = isExternalUrl(href)
+        return (
+          <article class="df-media-item">
+            {cover ? (
+              <img class="df-media-cover no-lightbox" src={cover} alt={itemTitle} width="52" height="69" loading="lazy" decoding="async" />
+            ) : (
+              <span class="df-media-icon" aria-hidden="true"><i class={item.icon || 'fas fa-bookmark'} aria-hidden="true"></i></span>
+            )}
+            <div class="df-media-body">
+              <div class="df-media-head">
+                {href ? (
+                  <a class="df-media-title df-bento-link" href={href} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>{itemTitle}</a>
+                ) : (
+                  <span class="df-media-title">{itemTitle}</span>
+                )}
+                {category && <span class="df-media-cat">{category}</span>}
+              </div>
+              {subtitle && <p class="df-media-sub">{subtitle}</p>}
+              {note && <p class="df-media-note">{note}</p>}
+            </div>
+          </article>
+        )
+      })}
+    </div>
+  </div>
+</section>

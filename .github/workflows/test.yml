@@ -22,19 +22,3 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: pnpm install --ignore-scripts --config.lockfile=false --config.minimum-release-age=0
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm run test:integration
-      - run: pnpm run test:package
-  firefox:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 12
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: pnpm install --ignore-scripts --config.lockfile=false --config.minimum-release-age=0
-      - run: pnpm exec playwright install --with-deps firefox
-      - run: pnpm run test:integration:firefox

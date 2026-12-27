@@ -1,0 +1,8 @@
+---
+import { getLocaleBundle, resolveLangFromPathname } from '@dragonfly/core/config.mjs'
+import TagsOverview from '@dragonfly/layouts/TagsOverview.astro'
+
+const lang = resolveLangFromPathname(Astro.url.pathname)
+const { prefix } = getLocaleBundle(lang)
+---
+<TagsOverview lang={lang} currentPath={`/${prefix}tags/`} />

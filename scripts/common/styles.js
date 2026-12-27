@@ -19,6 +19,7 @@ const deepMerge = (target, source) => {
   return out
 }
 const { resolveMotionConfig } = require('./motion')
+const { resolveVisualConfig } = require('./visual')
 const { resolveFaUnicode, toMaskDataUri } = require('./icons')
 
 const DEFAULT_STYLES_DIR = path.resolve(__dirname, '../../styles')
@@ -201,20 +202,13 @@ const NOTE_LIGHT_SPECS = [
   ['danger', '#d9534f', -10, 92, '#ebcdd2', 10, 35, '#a94442', -10, 22]
 ]
 
-function resolveHighlightFlags (hexoConfig, themeConfig) {
-  const { syntax_highlighter: syntaxHighlighter, highlight = {}, shiki = {} } = hexoConfig || {}
+function resolveHighlightFlags (siteConfig, themeConfig) {
+  const shiki = siteConfig?.shiki || {}
   const themeShiki = themeConfig?.code_blocks?.shiki || {}
-  let highlightEnable = Boolean(highlight.enable)
-  const highlightLineNumber = highlight.line_number !== false
-  let shikiEnable = false
+  const shikiEnable = true
   const shikiLineNumber = (shiki.line_number ?? themeShiki.line_number ?? true) !== false
-
-  if (syntaxHighlighter) {
-    highlightEnable = syntaxHighlighter === 'highlight.js'
-    shikiEnable = syntaxHighlighter === 'shiki'
-  }
-  const wordWrap = Boolean(((highlightEnable && !highlightLineNumber) || (shikiEnable && !shikiLineNumber)) && themeConfig?.code_blocks?.word_wrap)
-  return { highlightEnable, highlightLineNumber, shikiEnable, shikiLineNumber, wordWrap }
+  const wordWrap = Boolean(!shikiLineNumber && themeConfig?.code_blocks?.word_wrap)
+  return { highlightEnable: false, highlightLineNumber: false, shikiEnable, shikiLineNumber, wordWrap }
 }
 
 function resolveStyleTokens ({ hexoConfig = {}, themeConfig = {} } = {}) {
@@ -264,7 +258,42 @@ function resolveStyleTokens ({ hexoConfig = {}, themeConfig = {} } = {}) {
   const hlPalette = HIGHLIGHT_THEMES[hlThemeKey] || HIGHLIGHT_THEMES.light
   const hlFlags = resolveHighlightFlags(hexoConfig, merged)
 
+  const motion = resolveMotionConfig(merged)
+  const visual = resolveVisualConfig(merged)
+  const ct = motion.curveTokens
+
+  // 统一无描边阴影层级（仅调节阴影深度，不改变画布/卡片配色与设计语言）
+  const shadowSpecs = {
+    flat: {
+      light: 'none',
+      lightHover: '0 4px 14px -4px rgba(15, 23, 42, 0.08)',
+      dark: 'none',
+      darkHover: '0 4px 16px -4px rgba(0, 0, 0, 0.30)'
+    },
+    soft: {
+      light: '0 2px 6px rgba(15, 23, 42, 0.06), 0 8px 24px -6px rgba(15, 23, 42, 0.10)',
+      lightHover: '0 4px 10px rgba(15, 23, 42, 0.08), 0 14px 32px -6px rgba(15, 23, 42, 0.15)',
+      dark: '0 6px 22px -6px rgba(0, 0, 0, 0.38)',
+      darkHover: '0 12px 30px -8px rgba(0, 0, 0, 0.50)'
+    },
+    elevated: {
+      light: '0 2px 6px rgba(15, 23, 42, 0.07), 0 12px 28px -6px rgba(15, 23, 42, 0.15), 0 24px 48px -12px rgba(15, 23, 42, 0.12)',
+      lightHover: '0 4px 12px rgba(15, 23, 42, 0.09), 0 18px 36px -6px rgba(15, 23, 42, 0.20), 0 32px 60px -12px rgba(15, 23, 42, 0.15)',
+      dark: '0 2px 6px rgba(0, 0, 0, 0.36), 0 14px 34px -8px rgba(0, 0, 0, 0.52)',
+      darkHover: '0 4px 10px rgba(0, 0, 0, 0.42), 0 20px 46px -10px rgba(0, 0, 0, 0.62)'
+    }
+  }
+  const sh = shadowSpecs[visual.shadow] || shadowSpecs.soft
+
   const rootVars = {
+    '--df-ease-out': ct.easeOut,
+    '--df-ease-in': ct.easeIn,
+    '--df-ease-spring': ct.easeSpring,
+    '--df-dur-fast': ct.durFast,
+    '--df-dur-base': ct.durBase,
+    '--df-dur-slow': ct.durSlow,
+    '--card-box-shadow': sh.light,
+    '--card-hover-box-shadow': sh.lightHover,
     '--theme-color': themeColor,
     '--theme-color-08': adjustColor(themeColor, { alpha: 0.08 }),
     '--theme-color-10': adjustColor(themeColor, { alpha: 0.1 }),
@@ -349,12 +378,14 @@ function resolveStyleTokens ({ hexoConfig = {}, themeConfig = {} } = {}) {
   }
 
   const darkVars = {
+    '--card-box-shadow': sh.dark,
+    '--card-hover-box-shadow': sh.darkHover,
     '--article-link-color': articleLinkDark,
     '--article-link-hover-color': articleLinkHoverDark,
     '--article-link-hover-bg': articleLinkHoverBgDark
   }
 
-  return { merged, hlFlags, hlThemeKey, rootVars, darkVars }
+  return { merged, hlFlags, hlThemeKey, rootVars, darkVars, motion, visual }
 }
 
 function buildDynamicRules ({ merged, hlFlags }) {
@@ -414,15 +445,179 @@ ${hrHoverBefore} { left: calc(95% - 20px); }
 ${hrBefore} { position: absolute; top: var(--hr-icon-top); left: 5%; z-index: 1; color: var(--hr-before-color); font-size: 20px; line-height: 1; transition: all 1s ease-in-out; display: inline-block; ${hrGlyph} }`)
   }
   const motion = resolveMotionConfig(merged)
-  if (motion.enter) {
-    rules.push(`#content-inner, #footer { animation: bottom-top 1s; }
-#page-header:not(.full_page), #page-header.full_page #nav.show { animation: header-effect 1s; }
-#site-title, #site-subtitle { animation: titleScale 1s; }
-#web_bg.bg-animation { animation: to_show 4s; }
-#sidebar-menus.open > :nth-child(1) { animation: sidebarItem 0.2s; }
-#sidebar-menus.open > :nth-child(2) { animation: sidebarItem 0.4s; }
-#sidebar-menus.open > :nth-child(3) { animation: sidebarItem 0.6s; }
-#sidebar-menus.open > :nth-child(4) { animation: sidebarItem 0.8s; }`)
+  const visual = resolveVisualConfig(merged)
+
+  // 非线性物理弹簧曲线（支持 CSS linear() 的现代浏览器自动启用，旧版优雅回退至 cubic-bezier）
+  if (motion.curveTokens.easeSpringLinear) {
+    rules.push(`@supports (animation-timing-function: linear(0, 1)) { :root { --df-ease-spring: ${motion.curveTokens.easeSpringLinear}; } }`)
+  }
+
+  // 入场动画（仅动画化 GPU 合成属性 transform / opacity；采用 backwards 避免残留 transform 合成层破坏 fixed/sticky 与滚动帧率；首屏 LCP 元素保持高初始不透明度以减少对 LCP 的影响）
+  if (motion.enter && motion.enter !== 'none') {
+    const enterKey = motion.enter
+    if (enterKey === 'fade') {
+      rules.push(`#content-inner, #footer { animation: df-enter-fade var(--df-dur-base) var(--df-ease-out) backwards; }
+#site-title, #site-subtitle, #post-info .post-title, #post-info #post-meta { animation: df-enter-hero var(--df-dur-base) var(--df-ease-out) backwards; }`)
+    } else if (enterKey === 'scale-up') {
+      rules.push(`#site-title, #site-subtitle, #post-info .post-title, #post-info #post-meta { animation: df-enter-hero var(--df-dur-slow) var(--df-ease-spring) backwards; }
+#recent-posts .recent-post-item, #aside-content .card-widget, .df-bento > .df-bento-card:nth-child(n+2) { animation: df-enter-scale-up var(--df-dur-slow) var(--df-ease-out) backwards; }
+.df-bento > .df-bento-card:first-child, #post, #page:not(.nc), #archive, #category, #tag { animation: df-enter-lift var(--df-dur-slow) var(--df-ease-out) backwards; }`)
+    } else if (enterKey === 'stagger-up') {
+      rules.push(`#site-title, #site-subtitle, #post-info .post-title, #post-info #post-meta { animation: df-enter-hero var(--df-dur-slow) var(--df-ease-spring) backwards; }
+.df-bento > .df-bento-card:first-child, #post, #page:not(.nc), #archive, #category, #tag { animation: df-enter-lift var(--df-dur-slow) var(--df-ease-out) backwards; }
+#recent-posts .recent-post-item, #aside-content .card-widget, .df-bento > .df-bento-card:nth-child(n+2) { animation: df-enter-fade-up var(--df-dur-slow) var(--df-ease-out) backwards; }
+#recent-posts .recent-post-item:nth-child(2), #aside-content .card-widget:nth-child(2), .df-bento > .df-bento-card:nth-child(2) { animation-delay: 35ms; }
+#recent-posts .recent-post-item:nth-child(3), #aside-content .card-widget:nth-child(3), .df-bento > .df-bento-card:nth-child(3) { animation-delay: 70ms; }
+#recent-posts .recent-post-item:nth-child(4), #aside-content .card-widget:nth-child(4), .df-bento > .df-bento-card:nth-child(4) { animation-delay: 105ms; }
+#recent-posts .recent-post-item:nth-child(5), #aside-content .card-widget:nth-child(5), .df-bento > .df-bento-card:nth-child(5) { animation-delay: 140ms; }
+#recent-posts .recent-post-item:nth-child(n+6), #aside-content .card-widget:nth-child(n+6), .df-bento > .df-bento-card:nth-child(n+6) { animation-delay: 175ms; }`)
+    } else {
+      rules.push(`#site-title, #site-subtitle, #post-info .post-title, #post-info #post-meta { animation: df-enter-hero var(--df-dur-slow) var(--df-ease-spring) backwards; }
+#content-inner, #footer { animation: df-enter-lift var(--df-dur-slow) var(--df-ease-out) backwards; }`)
+    }
+    rules.push(`#web_bg.bg-animation { animation: to_show 1.2s var(--df-ease-out) backwards; }
+#sidebar-menus.open > :nth-child(1) { animation: sidebarItem 0.22s var(--df-ease-out) backwards; }
+#sidebar-menus.open > :nth-child(2) { animation: sidebarItem 0.3s var(--df-ease-out) backwards; }
+#sidebar-menus.open > :nth-child(3) { animation: sidebarItem 0.38s var(--df-ease-out) backwards; }
+#sidebar-menus.open > :nth-child(4) { animation: sidebarItem 0.44s var(--df-ease-out) backwards; }`)
+  }
+
+  // 微交互开关（micro: true 开启非线性悬停微浮，micro: false 关闭装饰性微动与按钮扫光）
+  if (motion.micro) {
+    rules.push(`@media (hover: hover) {
+  #recent-posts .recent-post-item, #aside-content .card-widget { transition: box-shadow var(--df-dur-base) var(--df-ease-out), transform var(--df-dur-base) var(--df-ease-spring); }
+  #recent-posts .recent-post-item:hover { transform: translate3d(0, -2px, 0); }
+}`)
+  } else {
+    rules.push(`.scroll-down-effects, .df-svg-icon.fa-shake, .df-svg-icon.fa-spin { animation: none !important; }
+:where(.button--animated, .container .btn-beautify, .hide-inline > .hide-button, .hide-block > .hide-button, #aside-content .card-info #card-info-btn)::before { display: none !important; }`)
+  }
+
+  // 统一无描边视觉材质（共用光学参数，确保顶栏、下拉菜单、搜索弹层与抽屉风格完全一致）
+  const smallCardSel = '#recent-posts .recent-post-item, #aside-content .card-widget'
+  const GLASS_SPECS = {
+    solid: {
+      lightBg: 'var(--card-bg)',
+      darkBg: 'var(--card-bg)',
+      lightFilter: 'none',
+      darkFilter: 'none'
+    },
+    translucent: {
+      lightBg: 'color-mix(in srgb, var(--card-bg) 86%, transparent)',
+      darkBg: 'color-mix(in srgb, var(--card-bg) 86%, transparent)',
+      lightFilter: 'none',
+      darkFilter: 'none'
+    },
+    frosted: {
+      lightBg: 'rgba(255, 255, 255, 0.72)',
+      darkBg: 'rgba(24, 27, 34, 0.72)',
+      lightFilter: 'saturate(170%) blur(16px)',
+      darkFilter: 'saturate(170%) blur(16px)'
+    },
+    liquid: {
+      lightBg: 'rgba(255, 255, 255, 0.48)',
+      darkBg: 'rgba(22, 26, 34, 0.44)',
+      lightFilter: 'saturate(210%) brightness(1.06) blur(22px)',
+      darkFilter: 'saturate(200%) brightness(1.08) blur(22px)'
+    }
+  }
+
+  const emitGlassRules = (mode, selectors, { lightShadow, darkShadow, fallbackBg = 'var(--card-bg)', backdropSel = '' } = {}) => {
+    const spec = GLASS_SPECS[mode] || GLASS_SPECS.frosted
+    const darkSelectors = selectors.split(',').map(s => `[data-theme='dark'] ${s.trim()}`).join(', ')
+    if (spec.lightFilter === 'none') {
+      rules.push(`${selectors} { background: ${spec.lightBg}; -webkit-backdrop-filter: none; backdrop-filter: none;${lightShadow ? ` box-shadow: ${lightShadow};` : ''} }
+${darkSelectors} { background: ${spec.darkBg};${darkShadow ? ` box-shadow: ${darkShadow};` : ''} }`)
+      return
+    }
+    rules.push(`${selectors} { background: ${spec.lightBg};${lightShadow ? ` box-shadow: ${lightShadow};` : ''} }
+${darkSelectors} { background: ${spec.darkBg};${darkShadow ? ` box-shadow: ${darkShadow};` : ''} }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  ${selectors} { -webkit-backdrop-filter: ${spec.lightFilter}; backdrop-filter: ${spec.lightFilter}; }
+  ${darkSelectors} { -webkit-backdrop-filter: ${spec.darkFilter}; backdrop-filter: ${spec.darkFilter}; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  ${selectors} { background: ${fallbackBg} !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}`)
+    if (backdropSel) {
+      rules.push(`[data-theme='dark'] ${backdropSel} { background: rgba(0, 0, 0, 0.36); }`)
+    }
+  }
+
+  // 1. 顶栏与下拉菜单材质（solid / translucent / frosted / liquid；无 1px 上下边缘描边）
+  emitGlassRules(visual.nav_glass, '#page-header:is(.nav-fixed, .not-top-img) > #nav', {
+    lightShadow: '0 8px 26px -12px rgba(15, 23, 42, 0.14)',
+    darkShadow: '0 10px 30px -12px rgba(0, 0, 0, 0.52)'
+  })
+  emitGlassRules(visual.nav_glass, '#nav .menus_items .menus_item .menus_item_child', {
+    lightShadow: '0 16px 40px -10px rgba(15, 23, 42, 0.18)',
+    darkShadow: '0 18px 44px -10px rgba(0, 0, 0, 0.60)'
+  })
+  rules.push('#nav .menus_items .menus_item .menus_item_child { border: none; border-radius: calc(12px * var(--radius-scale)); }')
+
+  // 2. 搜索弹层与移动端抽屉材质（与顶栏共用同一套光学参数，确保玻璃通透感一致）
+  if (merged.search?.use) {
+    emitGlassRules(visual.dialog_glass, '.search-dialog, #sidebar #sidebar-menus', {
+      lightShadow: '0 24px 64px -14px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08)',
+      darkShadow: '0 28px 70px -14px rgba(0, 0, 0, 0.64)',
+      fallbackBg: 'var(--search-bg)',
+      backdropSel: '.search-dialog::backdrop'
+    })
+  } else {
+    emitGlassRules(visual.dialog_glass, '#sidebar #sidebar-menus', {
+      fallbackBg: 'var(--sidebar-bg)'
+    })
+  }
+
+  // 3. 内容卡片材质（solid / translucent / frosted / liquid；纯色底无伪描边，配壁纸时透出背板）
+  if (visual.surface !== 'solid') {
+    emitGlassRules(visual.surface, smallCardSel, { fallbackBg: 'var(--card-bg)' })
+    if (visual.surface === 'frosted' || visual.surface === 'liquid') {
+      rules.push(`${smallCardSel} { contain: paint style; }`)
+    }
+  }
+
+  // 4. 全站主交互按钮主题色微光（none / subtle / accent；按启用功能动态拼装选择器，避免未启用功能渗入静态 CSS）
+  const glowHoverParts = [
+    '.button--animated',
+    '#aside-content .card-info #card-info-btn',
+    '#rightside > div > :is(button, a)',
+    '.container .btn-beautify',
+    '.hide-inline > .hide-button',
+    '.hide-block > .hide-button',
+    '#pagination .page-number.current',
+    '#pagination .page-number',
+    '#pagination .extend',
+    '.df-banner-cta'
+  ]
+  const glowRestParts = [
+    '.button--animated',
+    '#aside-content .card-info #card-info-btn',
+    '#rightside > div > :is(button, a)',
+    '.container .btn-beautify',
+    '#pagination .page-number.current',
+    '.df-banner-cta'
+  ]
+  if (merged.post?.reward?.enable) {
+    glowHoverParts.push('.post-reward .reward-button')
+    glowRestParts.push('.post-reward .reward-button')
+  }
+  if (merged.post?.readmode) glowHoverParts.push('.read-mode .exit-readmode')
+  if (merged.encrypt?.enable !== false) {
+    glowHoverParts.push('.df-encrypt-submit')
+    glowRestParts.push('.df-encrypt-submit')
+  }
+  if (merged.search?.use) glowHoverParts.push('.search-filter-chip')
+  if (merged.error_404?.enable) {
+    glowHoverParts.push('.type-404 .error-btn')
+    glowRestParts.push('.type-404 .error-btn-primary')
+  }
+  const glowBtnSel = `:is(${glowHoverParts.join(', ')})`
+  if (visual.glow === 'subtle') {
+    rules.push(`${glowBtnSel}:hover { box-shadow: 0 4px 16px -3px color-mix(in srgb, var(--theme-color) 38%, transparent); }`)
+  } else if (visual.glow === 'accent') {
+    rules.push(`:is(${glowRestParts.join(', ')}) { box-shadow: 0 3px 12px -3px color-mix(in srgb, var(--theme-color) 28%, transparent); }
+${glowBtnSel}:hover { box-shadow: 0 8px 24px -3px color-mix(in srgb, var(--theme-color) 54%, transparent); }`)
   }
 
   // 主布局宽度与侧栏位置。
@@ -634,7 +829,7 @@ ${iconRules}`)
     }
   }
   if (merged.math?.hide_scrollbar) {
-    rules.push('.katex-display, mjx-container { scrollbar-width: none; } .katex-display::-webkit-scrollbar, mjx-container::-webkit-scrollbar { display: none; }')
+    rules.push('.katex-display { scrollbar-width: none; } .katex-display::-webkit-scrollbar { display: none; }')
   }
 
   return rules.join('\n')
@@ -653,9 +848,9 @@ function buildImportList ({ merged, hlFlags, hlThemeKey }) {
 
   if (merged.code_blocks?.height_limit) imports.push('highlight/height-limit.css')
   if (merged.code_blocks?.fullpage) imports.push('highlight/fullpage.css')
-  if (hlFlags.highlightEnable && hlThemeKey !== false) imports.push('highlight/hljs.css')
   if (hlFlags.shikiEnable) imports.push('highlight/shiki.css')
 
+  if (merged.appearance?.preloader) imports.push('layout/loading.css')
   if (merged.error_404?.enable) imports.push('page/404.css')
   imports.push(
     'page/about.css',
@@ -689,7 +884,6 @@ function buildImportList ({ merged, hlFlags, hlThemeKey }) {
     if (merged.charts.mermaid.open_in_new_tab) imports.push('features/mermaid-open-btn.css')
   }
   if (merged.charts?.chartjs?.enable) imports.push('features/chartjs.css')
-  if (merged.appearance?.preloader) imports.push('layout/loading.css')
   if (merged.encrypt?.enable !== false) imports.push('features/encrypt.css')
   if (merged.post?.related?.enable) imports.push('layout/relatedposts.css')
   if (merged.post?.reward?.enable) imports.push('layout/reward.css')
@@ -697,15 +891,14 @@ function buildImportList ({ merged, hlFlags, hlThemeKey }) {
   imports.push(
     'tags/button.css',
     'tags/gallery.css',
-    'tags/hexo.css',
     'tags/hide.css',
     'tags/inline-img.css',
     'tags/label.css',
     'tags/note.css',
-    'tags/series.css',
     'tags/tabs.css',
     'tags/timeline.css'
   )
+  if (merged.series?.enable) imports.push('tags/series.css')
 
   if (merged.darkmode?.enable || merged.darkmode?.default === 'dark') imports.push('mode/darkmode.css')
   if (merged.post?.readmode) imports.push('mode/readmode.css')
@@ -725,9 +918,10 @@ function formatVarBlock (selector, vars) {
   return `${selector} {\n${entries.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`
 }
 
-function compileStyles ({ hexoConfig = {}, themeConfig = {}, stylesDir = DEFAULT_STYLES_DIR } = {}) {
+function compileStyles ({ hexoConfig = {}, themeConfig = {}, stylesDir = DEFAULT_STYLES_DIR, excludeFiles = [] } = {}) {
   const ctx = resolveStyleTokens({ hexoConfig, themeConfig })
-  const imports = buildImportList(ctx)
+  const excludeSet = new Set(excludeFiles)
+  const imports = buildImportList(ctx).filter(f => !excludeSet.has(f))
   const development = Boolean(ctx.merged.cdn?.development)
   const darkEnabled = Boolean(ctx.merged.darkmode?.enable || ctx.merged.darkmode?.default === 'dark')
 
@@ -758,8 +952,24 @@ function compileStyles ({ hexoConfig = {}, themeConfig = {}, stylesDir = DEFAULT
   }
 }
 
+function compileStyleChunk (files = [], { stylesDir = DEFAULT_STYLES_DIR, development = false } = {}) {
+  const raw = files
+    .map(f => path.join(stylesDir, f))
+    .filter(p => fs.existsSync(p))
+    .map(p => fs.readFileSync(p, 'utf8'))
+    .join('\n')
+  if (!raw.trim()) return ''
+  return esbuild.transformSync(raw, {
+    loader: 'css',
+    minify: !development,
+    target: CSS_TARGETS,
+    legalComments: 'none'
+  }).code
+}
+
 module.exports = {
   adjustColor,
+  compileStyleChunk,
   compileStyles,
   parseColor,
   resolveStyleTokens

@@ -1,4 +1,5 @@
 ---
+import 'virtual:dragonfly-chunk/homepage.css'
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
 import { formatDate } from '@dragonfly/core/content.mjs'
 import BaseLayout from './BaseLayout.astro'
@@ -20,6 +21,12 @@ const currentPath = pageUrl(currentPage)
 const indexLayout = theme.home?.layout ?? 3
 const masonryClass = [6, 7].includes(indexLayout) ? ' masonry' : ''
 const dateType = theme.post_meta?.page?.date_type || 'created'
+const commentsUseList = Array.isArray(theme.comments?.use)
+  ? theme.comments.use
+  : (typeof theme.comments?.use === 'string' && theme.comments.use.trim() ? [theme.comments.use.trim()] : [])
+const homeCommentProvider = Boolean(theme.comments?.count && !theme.comments?.lazyload && commentsUseList.length > 0)
+  ? commentsUseList[0]
+  : null
 ---
 <BaseLayout lang={lang} pageType="home" title={site.title} currentPath={currentPath}>
   <div class={`recent-posts nc${masonryClass}`} id="recent-posts">
@@ -101,6 +108,22 @@ const dateType = theme.post_meta?.page?.date_type || 'created'
                         {ti < post.tags.length - 1 && <span class="article-meta-link">&#8226;</span>}
                       </>
                     ))}
+                  </span>
+                )}
+                {homeCommentProvider && !post.encrypted && post.entry?.data?.comments !== false && (
+                  <span class="article-meta">
+                    <span class="article-meta-separator">|</span>
+                    <i class="fas fa-comments"></i>
+                    <a href={`${post.url}#post-comment`}>
+                      {homeCommentProvider === 'Waline' ? (
+                        <span class="waline-comment-count" data-path={post.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                      ) : homeCommentProvider === 'Twikoo' ? (
+                        <span class="twikoo-count"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                      ) : (
+                        <span class="artalk-count" data-page-key={post.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                      )}
+                    </a>
+                    <span class="article-meta-label"> {t('card_post_count')}</span>
                   </span>
                 )}
               </div>

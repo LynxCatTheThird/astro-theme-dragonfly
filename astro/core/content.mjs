@@ -9,7 +9,7 @@ import * as yaml from 'js-yaml'
 import { getBaseConfig, getLocaleBundle, getTranslator, THEME_DIR, urlFor, fullUrlFor } from './config.mjs'
 
 const require = createRequire(import.meta.url)
-const { parseChapterOrder, normalizeContentConfig } = require(path.join(THEME_DIR, 'scripts', 'common', 'content.js'))
+const { parseChapterOrder, normalizeContentConfig, resolveSearchText } = require(path.join(THEME_DIR, 'scripts', 'common', 'content.js'))
 const { resolveAiNotice } = require(path.join(THEME_DIR, 'scripts', 'common', 'ai_notice.js'))
 const { resolveCoAuthors } = require(path.join(THEME_DIR, 'scripts', 'common', 'co_authors.js'))
 const { isAiLevelTag, shouldHideAiTags } = require(path.join(THEME_DIR, 'scripts', 'common', 'tags.js'))
@@ -36,8 +36,8 @@ function readDirMeta (absDir, cache) {
       const raw = fs.readFileSync(full, 'utf8')
       if (name.endsWith('.md')) {
         const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)
-        if (m) meta = yaml.load(m[1]) || null
-      } else {
+        if (m && m[1].trim()) meta = yaml.load(m[1]) || null
+      } else if (raw.trim()) {
         meta = yaml.load(raw) || null
       }
       if (meta) break
@@ -79,15 +79,42 @@ function resolveAbbrlink (entry) {
   return crypto.createHash('sha1').update(entry.id).digest('hex').slice(0, 8)
 }
 
-function formatDate (d, format = 'YYYY-MM-DD') {
+function formatDate (d, format = 'YYYY-MM-DD', timezone) {
   if (!d) return ''
   const date = d instanceof Date ? d : new Date(d)
   if (!Number.isFinite(date.getTime())) return ''
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  if (format === 'YYYY-MM-DD') return `${y}-${m}-${day}`
-  return `${y}-${m}-${day}`
+  const tz = timezone || getBaseConfig().site?.timezone || 'Asia/Shanghai'
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    }).formatToParts(date)
+    const get = t => parts.find(p => p.type === t)?.value || ''
+    const y = get('year')
+    const m = get('month')
+    const day = get('day')
+    const hh = get('hour') === '24' ? '00' : get('hour')
+    const mm = get('minute')
+    const ss = get('second')
+    return String(format || 'YYYY-MM-DD')
+      .replace('YYYY', y)
+      .replace('MM', m)
+      .replace('DD', day)
+      .replace('HH', hh)
+      .replace('mm', mm)
+      .replace('ss', ss)
+  } catch {
+    const y = date.getFullYear()
+    const m = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+  }
 }
 
 function formatMonthLabel (year, month, lang) {
@@ -104,7 +131,10 @@ export async function getContentGraph () {
 
   const { site, theme, i18n } = getBaseConfig()
   const rawPosts = await getCollection('posts')
-  const rawNovels = await getCollection('novels')
+  let rawNovels = []
+  try { rawNovels = await getCollection('novels') } catch {}
+  let rawDocs = []
+  try { rawDocs = await getCollection('docs') } catch {}
   const rawPages = await getCollection('pages')
   const dirMetaCache = new Map()
   const hideAi = shouldHideAiTags(theme)
@@ -119,12 +149,20 @@ export async function getContentGraph () {
     translationsByKey.get(key).set(lang, doc)
   }
 
+  const localeCodeByDir = new Map()
+  for (const loc of i18n.locales) {
+    localeCodeByDir.set(loc.code.toLowerCase(), loc.code)
+    if (loc.prefix) localeCodeByDir.set(loc.prefix.replace(/\/+$/, '').toLowerCase(), loc.code)
+  }
+  const localeDirPattern = new RegExp(`^(?:${[...localeCodeByDir.keys()].map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})/`, 'i')
+  const excerptMaxLen = Math.max(80, Number(theme.home?.excerpt?.length) || 220)
+
   // 1. 博文集合（posts）
   for (const entry of rawPosts) {
     if (entry.data.published === false) continue
     const idNorm = entry.id.replace(/\\/g, '/')
-    const firstSeg = idNorm.split('/')[0]
-    const lang = entry.data.lang || (firstSeg === 'en' ? 'en' : i18n.defaultLang)
+    const firstSeg = idNorm.split('/')[0].toLowerCase()
+    const lang = entry.data.lang || localeCodeByDir.get(firstSeg) || i18n.defaultLang
     const bundle = getLocaleBundle(lang)
     const contentCfg = normalizeContentConfig(bundle.theme)
     const abbrlink = resolveAbbrlink(entry)
@@ -139,13 +177,13 @@ export async function getContentGraph () {
 
     const rawTags = toArray(entry.data.tags)
     const visibleTags = hideAi ? rawTags.filter(t => !isAiLevelTag(t)) : rawTags
-    const aiNotice = resolveAiNotice({ ai: entry.data.ai, tags: rawTags }, bundle.theme)
+    const aiNotice = resolveAiNotice({ ai: entry.data.ai, tags: rawTags })
     const coAuthors = resolveCoAuthors({ co_authors: entry.data.co_authors })
     const encrypted = Boolean(entry.data.password && String(entry.data.password).trim())
     const wordStats = estimateMarkdownWords(entry.body)
     const date = entry.data.date || new Date(0)
     const updated = entry.data.updated || entry.data.lastmod || date
-    const translationKey = entry.data.translation_key || `post:${idNorm.replace(/^(zh-CN|en)\//, '')}`
+    const translationKey = entry.data.translation_key || `post:${idNorm.replace(localeDirPattern, '')}`
 
     const doc = {
       kind: 'post',
@@ -161,7 +199,7 @@ export async function getContentGraph () {
       date,
       updated,
       description: encrypted ? '' : (entry.data.description || ''),
-      excerpt: encrypted ? '' : (entry.data.description || makeExcerpt(entry.body, 220)),
+      excerpt: encrypted ? '' : (entry.data.description || makeExcerpt(entry.body, excerptMaxLen)),
       cover: entry.data.cover || null,
       top_img: entry.data.top_img,
       categories,
@@ -181,6 +219,7 @@ export async function getContentGraph () {
       showInFeed: !encrypted,
       showInSearch: !encrypted,
       showInSitemap: !encrypted,
+      searchExcerptLength: contentCfg.defaultRule?.search_excerpt_length || 0,
       wordCount: wordStats.total,
       wordCountText: formatWordCount(wordStats.total),
       readingMinutes: estimateReadingMinutes(wordStats),
@@ -192,112 +231,144 @@ export async function getContentGraph () {
     registerTranslation(translationKey, lang, doc)
   }
 
-  // 2. 小说集合（novels：目录结构自动推导分类、URL、章节序与系列）
-  const novelsRule = (normalizeContentConfig(theme).rules || []).find(r => r.mode === 'novel') || {
+  // 2. 目录树驱动集合（novels / docs：自动推导分类、URL、排序序号与侧栏系列）
+  const themeContentCfg = normalizeContentConfig(theme)
+  const indexDirectoryCollection = (entries, { kind, mode, rule, diskBase }) => {
+    for (const entry of entries) {
+      if (entry.data.published === false) continue
+      // entry.filePath 保留原始大小写与扩展名，用于准确还原中文目录与文件名
+      const relFromBase = entry.filePath
+        ? path.relative(diskBase, path.resolve(ROOT, entry.filePath)).replace(/\\/g, '/')
+        : entry.id.replace(/\\/g, '/')
+      const segs = relFromBase.split('/').filter(Boolean)
+      const fileName = segs.pop() || ''
+      const fileBase = fileName.replace(/\.(md|mdx)$/i, '')
+
+      const lang = entry.data.lang || i18n.defaultLang
+      const dirInfos = []
+      let curDir = diskBase
+      for (const seg of segs) {
+        curDir = path.join(curDir, seg)
+        const meta = readDirMeta(curDir, dirMetaCache)
+        dirInfos.push({
+          raw: seg,
+          title: (meta?.title && String(meta.title).trim()) || seg,
+          slug: (meta?.slug && String(meta.slug).trim()) || seg
+        })
+      }
+
+      const urlPrefix = String(rule.url_prefix || kind).replace(/^\/+|\/+$/g, '')
+      const slugParts = [urlPrefix, ...dirInfos.map(d => d.slug), fileBase]
+      const relSlug = [...dirInfos.map(d => d.slug), fileBase].join('/')
+      const url = `/${slugParts.join('/')}/`
+
+      const categories = []
+      if (rule.root_category) categories.push(rule.root_category)
+      for (const d of dirInfos) categories.push(d.title)
+
+      const rawTags = toArray(entry.data.tags)
+      const visibleTags = hideAi ? rawTags.filter(t => !isAiLevelTag(t)) : rawTags
+      const order = parseChapterOrder(fileBase, entry.data)
+      const series = entry.data.series
+        ? String(entry.data.series).trim()
+        : (rule.auto_series !== false && dirInfos.length ? dirInfos[dirInfos.length - 1].title : '')
+      const encrypted = Boolean(entry.data.password && String(entry.data.password).trim())
+      const wordStats = estimateMarkdownWords(entry.body)
+      const date = entry.data.date || new Date(0)
+      const updated = entry.data.updated || entry.data.lastmod || date
+      const translationKey = entry.data.translation_key || `${mode}:${relSlug}`
+      const searchExcerptLen = Number(rule.search_excerpt_length) || 0
+
+      const doc = {
+        kind,
+        mode,
+        _content_mode: mode,
+        id: entry.id,
+        entry,
+        lang,
+        ...(kind === 'novel' ? { novelSlug: relSlug } : { docSlug: relSlug }),
+        path: url.replace(/^\/+/, ''),
+        url,
+        title: entry.data.title || fileBase,
+        date,
+        updated,
+        description: encrypted ? '' : (entry.data.description || ''),
+        excerpt: encrypted ? '' : (entry.data.description || makeExcerpt(entry.body, excerptMaxLen)),
+        cover: entry.data.cover || null,
+        top_img: entry.data.top_img,
+        categories,
+        tags: visibleTags,
+        rawTags,
+        series,
+        _content_order: order,
+        aiNotice: resolveAiNotice({ ai: entry.data.ai, tags: rawTags }),
+        coAuthors: resolveCoAuthors({ co_authors: entry.data.co_authors }),
+        encrypted,
+        encrypt: encrypted,
+        password: entry.data.password ? String(entry.data.password) : null,
+        hidden: Boolean(entry.data.hidden),
+        sticky: 0,
+        showInHome: rule.show_in_home === true,
+        showInArchives: rule.show_in_archives !== false,
+        showInFeed: !encrypted && rule.show_in_feed !== false,
+        showInSearch: !encrypted && rule.show_in_search !== false,
+        showInSitemap: !encrypted && rule.show_in_sitemap !== false,
+        searchExcerptLength: searchExcerptLen,
+        wordCount: wordStats.total,
+        wordCountText: formatWordCount(wordStats.total),
+        readingMinutes: estimateReadingMinutes(wordStats),
+        translationKey,
+        rawBody: encrypted
+          ? ''
+          : (searchExcerptLen > 0 ? resolveSearchText(entry.body, entry.data.description, searchExcerptLen) : (entry.body || ''))
+      }
+
+      allDocs.push(doc)
+      registerTranslation(translationKey, lang, doc)
+    }
+  }
+
+  const novelsRule = (themeContentCfg.rules || []).find(r => r.mode === 'novel') || {
     url_prefix: 'novels',
     root_category: '小说',
     show_in_home: false,
     show_in_archives: true,
     show_in_feed: true,
+    show_in_search: true,
+    search_excerpt_length: 300,
     auto_series: true
   }
-  const novelsDiskBase = path.join(CONTENT_DIR, 'novels')
+  indexDirectoryCollection(rawNovels, {
+    kind: 'novel',
+    mode: 'novel',
+    rule: novelsRule,
+    diskBase: path.join(CONTENT_DIR, 'novels')
+  })
 
-  for (const entry of rawNovels) {
-    if (entry.data.published === false) continue
-    // entry.filePath 保留原始大小写与扩展名，用于准确还原中文目录与章节文件名
-    const relFromNovels = entry.filePath
-      ? path.relative(novelsDiskBase, path.resolve(ROOT, entry.filePath)).replace(/\\/g, '/')
-      : entry.id.replace(/\\/g, '/')
-    const segs = relFromNovels.split('/').filter(Boolean)
-    const fileName = segs.pop() || ''
-    const fileBase = fileName.replace(/\.(md|mdx)$/i, '')
-
-    const lang = entry.data.lang || i18n.defaultLang
-    const dirInfos = []
-    let curDir = novelsDiskBase
-    for (const seg of segs) {
-      curDir = path.join(curDir, seg)
-      const meta = readDirMeta(curDir, dirMetaCache)
-      dirInfos.push({
-        raw: seg,
-        title: (meta?.title && String(meta.title).trim()) || seg,
-        slug: (meta?.slug && String(meta.slug).trim()) || seg
-      })
-    }
-
-    const urlPrefix = String(novelsRule.url_prefix || 'novels').replace(/^\/+|\/+$/g, '')
-    const slugParts = [urlPrefix, ...dirInfos.map(d => d.slug), fileBase]
-    const relSlug = [...dirInfos.map(d => d.slug), fileBase].join('/')
-    const url = `/${slugParts.join('/')}/`
-
-    const categories = []
-    if (novelsRule.root_category) categories.push(novelsRule.root_category)
-    for (const d of dirInfos) categories.push(d.title)
-
-    const rawTags = toArray(entry.data.tags)
-    const visibleTags = hideAi ? rawTags.filter(t => !isAiLevelTag(t)) : rawTags
-    const order = parseChapterOrder(fileBase, entry.data)
-    const series = entry.data.series
-      ? String(entry.data.series).trim()
-      : (novelsRule.auto_series !== false && dirInfos.length ? dirInfos[dirInfos.length - 1].title : '')
-    const encrypted = Boolean(entry.data.password && String(entry.data.password).trim())
-    const wordStats = estimateMarkdownWords(entry.body)
-    const date = entry.data.date || new Date(0)
-    const updated = entry.data.updated || entry.data.lastmod || date
-    const translationKey = `novel:${relSlug}`
-
-    const doc = {
-      kind: 'novel',
-      mode: 'novel',
-      _content_mode: 'novel',
-      id: entry.id,
-      entry,
-      lang,
-      novelSlug: relSlug,
-      path: url.replace(/^\/+/, ''),
-      url,
-      title: entry.data.title || fileBase,
-      date,
-      updated,
-      description: encrypted ? '' : (entry.data.description || ''),
-      excerpt: encrypted ? '' : (entry.data.description || makeExcerpt(entry.body, 220)),
-      cover: entry.data.cover || null,
-      top_img: entry.data.top_img,
-      categories,
-      tags: visibleTags,
-      rawTags,
-      series,
-      _content_order: order,
-      aiNotice: resolveAiNotice({ ai: entry.data.ai, tags: rawTags }, theme),
-      coAuthors: resolveCoAuthors({ co_authors: entry.data.co_authors }),
-      encrypted,
-      encrypt: encrypted,
-      password: entry.data.password ? String(entry.data.password) : null,
-      hidden: Boolean(entry.data.hidden),
-      sticky: 0,
-      showInHome: novelsRule.show_in_home === true,
-      showInArchives: novelsRule.show_in_archives !== false,
-      showInFeed: !encrypted && novelsRule.show_in_feed !== false,
-      showInSearch: !encrypted && novelsRule.show_in_search !== false,
-      showInSitemap: !encrypted && novelsRule.show_in_sitemap !== false,
-      wordCount: wordStats.total,
-      wordCountText: formatWordCount(wordStats.total),
-      readingMinutes: estimateReadingMinutes(wordStats),
-      translationKey,
-      rawBody: ''
-    }
-
-    allDocs.push(doc)
-    registerTranslation(translationKey, lang, doc)
+  const docsRule = (themeContentCfg.rules || []).find(r => r.mode === 'docs') || {
+    url_prefix: 'docs',
+    root_category: '文档',
+    show_in_home: false,
+    show_in_archives: false,
+    show_in_feed: false,
+    show_in_sitemap: true,
+    show_in_search: true,
+    search_excerpt_length: 0,
+    auto_series: true
   }
+  indexDirectoryCollection(rawDocs, {
+    kind: 'docs',
+    mode: 'docs',
+    rule: docsRule,
+    diskBase: path.join(CONTENT_DIR, 'docs')
+  })
 
   // 3. 独立页面（about / link / policy / policy/ai）
   for (const entry of rawPages) {
     const idNorm = entry.id.replace(/\\/g, '/')
-    const firstSeg = idNorm.split('/')[0]
-    const lang = entry.data.lang || (firstSeg === 'en' ? 'en' : i18n.defaultLang)
-    const routeSlug = (entry.data.route_slug || idNorm.replace(/^(zh-CN|en)\//, '')).replace(/^\/+|\/+$/g, '')
+    const firstSeg = idNorm.split('/')[0].toLowerCase()
+    const lang = entry.data.lang || localeCodeByDir.get(firstSeg) || i18n.defaultLang
+    const routeSlug = (entry.data.route_slug || idNorm.replace(localeDirPattern, '')).replace(/^\/+|\/+$/g, '')
     const pref = localePrefix(lang, i18n)
     const url = `/${pref}${routeSlug}/`
     const translationKey = entry.data.translation_key || `page:${routeSlug}`
@@ -314,6 +385,8 @@ export async function getContentGraph () {
       type: entry.data.type || '',
       card: entry.data.card,
       aside: entry.data.aside,
+      hidden: Boolean(entry.data.hidden),
+      encrypted: Boolean(entry.data.password && String(entry.data.password).trim()),
       date: entry.data.date || new Date(0),
       updated: entry.data.updated || entry.data.date || new Date(0),
       description: entry.data.description || '',
@@ -331,16 +404,17 @@ export async function getContentGraph () {
   for (const loc of i18n.locales) {
     const lang = loc.code
     const pref = localePrefix(lang, i18n)
-    const docs = allDocs
-      .filter(d => d.lang === lang && !d.hidden)
+    const allLocaleDocs = allDocs
+      .filter(d => d.lang === lang)
       .sort((a, b) => (b.sticky - a.sticky) || (b.date.valueOf() - a.date.valueOf()) || a.url.localeCompare(b.url))
+    const docs = allLocaleDocs.filter(d => !d.hidden)
 
     const homeDocs = docs.filter(d => d.showInHome)
     const archiveDocs = docs
       .filter(d => d.showInArchives)
       .sort((a, b) => b.date.valueOf() - a.date.valueOf() || a.url.localeCompare(b.url))
 
-    // 构建层级分类树（零冲突，按语言彻底隔离）
+    // 按语言隔离构建层级分类树
     const catByPathKey = new Map()
     const catRoots = []
     for (const doc of docs) {
@@ -442,6 +516,7 @@ export async function getContentGraph () {
     byLocale.set(lang, {
       lang,
       prefix: pref,
+      allLocaleDocs,
       docs,
       homeDocs,
       archiveDocs,
@@ -459,15 +534,24 @@ export async function getContentGraph () {
     })
   }
 
-  // 加载友链数据（src/content/data/link.yml）
-  let flinkData = []
-  const linkYml = path.join(CONTENT_DIR, 'data', 'link.yml')
-  if (fs.existsSync(linkYml)) {
+  // 加载数据文件（src/content/data/link.yml、widget.yml、shuoshuo.yml）
+  const readDataYaml = (fileName, fallback) => {
+    const fullPath = path.join(CONTENT_DIR, 'data', fileName)
+    if (!fs.existsSync(fullPath)) return fallback
     try {
-      const parsed = yaml.load(fs.readFileSync(linkYml, 'utf8'))
-      if (Array.isArray(parsed)) flinkData = parsed
-    } catch {}
+      const text = fs.readFileSync(fullPath, 'utf8')
+      const parsed = text.trim() ? yaml.load(text) : null
+      return parsed ?? fallback
+    } catch {
+      return fallback
+    }
   }
+  const rawLink = readDataYaml('link.yml', [])
+  const flinkData = Array.isArray(rawLink) ? rawLink : []
+  const rawWidget = readDataYaml('widget.yml', null)
+  const widgetData = rawWidget && typeof rawWidget === 'object' ? rawWidget : { top: [], bottom: [] }
+  const rawShuoshuo = readDataYaml('shuoshuo.yml', [])
+  const shuoshuoData = Array.isArray(rawShuoshuo) ? rawShuoshuo : []
 
   cachedGraph = {
     site,
@@ -477,7 +561,9 @@ export async function getContentGraph () {
     allPages,
     byLocale,
     translationsByKey,
-    flinkData
+    flinkData,
+    widgetData,
+    shuoshuoData
   }
   return cachedGraph
 }
@@ -493,10 +579,12 @@ export async function getSwitcherLocales ({ currentLang, currentPath = '/', tran
   if (!i18n.enable) return []
 
   // 标准系统路由（首页、分类总览、标签总览、归档总览）直接按语言前缀互跳
-  const cleanRel = String(currentPath || '/').replace(/^\/+/, '').replace(/^en\//, '')
+  const curPref = localePrefix(currentLang, i18n)
+  const stripped = String(currentPath || '/').replace(/^\/+/, '')
+  const cleanRel = curPref && stripped.startsWith(curPref) ? stripped.slice(curPref.length) : stripped
   const isSystemOverview = cleanRel === '' || cleanRel === 'categories/' || cleanRel === 'tags/' || cleanRel === 'archives/'
 
-  return i18n.locales.map(loc => {
+  const mapped = i18n.locales.map(loc => {
     const isCurrent = loc.code === currentLang
     const pref = localePrefix(loc.code, i18n)
     let href = `/${pref}`
@@ -528,6 +616,11 @@ export async function getSwitcherLocales ({ currentLang, currentPath = '/', tran
       translated
     }
   })
+
+  if (i18n.missingTranslation === 'hide') {
+    return mapped.filter(item => item.isCurrent || item.translated)
+  }
+  return mapped
 }
 
 export async function getHreflangLinks ({ currentLang, currentPath = '/', translationKey = null }) {
@@ -572,9 +665,9 @@ export function encryptRenderedPost (doc, rawHtml, tocHtml, lang) {
   )
 
   const labels = {
-    abstract: doc.entry?.data?.abstract || cfg.abstract || t('encrypt.abstract'),
-    message: doc.entry?.data?.message || cfg.message || t('encrypt.message'),
-    wrong_pass_message: doc.entry?.data?.wrong_pass_message || cfg.wrong_pass_message || t('encrypt.wrong_pass_message'),
+    abstract: doc.entry?.data?.abstract || t('encrypt.abstract'),
+    message: doc.entry?.data?.message || t('encrypt.message'),
+    wrong_pass_message: doc.entry?.data?.wrong_pass_message || t('encrypt.wrong_pass_message'),
     submit: t('encrypt.submit'),
     unlocking: t('encrypt.unlocking'),
     lock: t('encrypt.lock'),

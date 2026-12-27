@@ -1,0 +1,36 @@
+---
+import 'virtual:dragonfly-chunk/404.css'
+import { getBaseConfig, getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import BaseLayout from '@dragonfly/layouts/BaseLayout.astro'
+
+const { i18n } = getBaseConfig()
+const lang = i18n.defaultLang
+const { theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+const topImg404 = theme.error_404?.background || theme.banner?.default || ''
+---
+<BaseLayout lang={lang} pageType="404" doc={{ type: '404' }} title={t('error404')} currentPath="/404.html" topImg={false} showAside={false} noIndex={true}>
+  <div id="page" class="nc">
+    <div class="error-content">
+      {topImg404 && (
+        <div class="error-img">
+          <img src={urlFor(topImg404)} alt="Page Not Found" loading="eager" />
+        </div>
+      )}
+      <div class="error-info">
+        <h1 class="error_title">404</h1>
+        <div class="error_subtitle">{theme.error_404?.subtitle || t('error404')}</div>
+        <div class="error-actions">
+          <a class="error-btn error-btn-primary button--animated" href={urlFor('/', lang)}>
+            <i class="fas fa-home fa-fw"></i>
+            <span>{t('post.back_to_home')}</span>
+          </a>
+          <a class="error-btn" href={urlFor('/archives/', lang)}>
+            <i class="fas fa-archive fa-fw"></i>
+            <span>{t('page.archives')}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

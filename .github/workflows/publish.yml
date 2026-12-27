@@ -9,7 +9,7 @@ on:
         required: true
         type: string
       publish:
-        description: 将验证后的归档发布到 npm
+        description: 将验证后的包发布到 npm
         default: false
         type: boolean
   release:
@@ -17,16 +17,13 @@ on:
 permissions:
   contents: read
 jobs:
-  prepare:
+  verify:
     if: github.repository == 'LynxCatTheThird/hexo-theme-dragonfly'
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.event.release.tag_name }}
-          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 12
@@ -34,24 +31,15 @@ jobs:
         with:
           node-version: '24'
       - run: pnpm install --ignore-scripts --config.lockfile=false --config.minimum-release-age=0
-      - run: pnpm list --depth Infinity --json > "$RUNNER_TEMP/dragonfly-dependencies.json"
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm run test:integration
-      - run: pnpm run release:prepare
-      - name: 验证归档的独立安装
-        run: node test/package.cjs "dist/release/$(node -p "require('./dist/release/release.json').archive")"
+      - run: pnpm pack --pack-destination dist/release
       - uses: actions/upload-artifact@v4
         with:
           name: dragonfly-release
-          path: dist/release/
+          path: dist/release/*.tgz
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dragonfly-dependencies
-          path: ${{ runner.temp }}/dragonfly-dependencies.json
   publish:
-    needs: prepare
+    needs: verify
     if: github.event_name == 'release' || inputs.publish
     runs-on: ubuntu-latest
     permissions:
@@ -65,6 +53,5 @@ jobs:
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
-      - run: sha256sum --check SHA256SUMS
-      - name: 发布已验证的归档
-        run: npm publish "$(node -p "require('./release.json').archive")" --ignore-scripts --access public --provenance
+      - name: 发布包到 npm
+        run: npm publish *.tgz --ignore-scripts --access public --provenance

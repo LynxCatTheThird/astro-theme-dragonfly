@@ -1,4 +1,5 @@
 ---
+import { getI18nConfig, getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 import { getLocaleData } from '@dragonfly/core/content.mjs'
 
 interface Props {
@@ -33,22 +34,28 @@ const {
   custom = []
 } = Astro.props
 
-const isEn = Astro.url.pathname.startsWith('/en/')
-const lang = isEn ? 'en' : 'zh-CN'
+const i18n = getI18nConfig()
+const matchedLocale = i18n.enable
+  ? i18n.locales.find((l: any) => l.prefix && Astro.url.pathname.startsWith(`/${l.prefix}`))
+  : null
+const lang = matchedLocale?.code || i18n.defaultLang
+const { theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
 const localeData = await getLocaleData(lang)
 
 const resolvedIcon = icon || (title ? 'fas fa-chart-simple' : '')
-const days = since ? Math.max(0, Math.floor((Date.now() - Date.parse(/^\d{4}$/.test(since.trim()) ? `${since.trim()}-01-01` : since)) / 86400000)) : null
+const sinceStr = String(since || theme.aside?.card_webinfo?.runtime_date || '').trim()
+const days = sinceStr ? Math.max(0, Math.floor((Date.now() - Date.parse(/^\d{4}$/.test(sinceStr) ? `${sinceStr}-01-01` : sinceStr)) / 86400000)) : null
 const wanted = String(items).split(/[|/\s,]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
 
 const cells: Array<{ value: string; label: string }> = []
 for (const key of wanted) {
-  if (key === 'posts') cells.push({ value: String(localeData.docs.length), label: isEn ? 'Posts' : '文章' })
-  else if (key === 'words') cells.push({ value: localeData.totalWordsText, label: isEn ? 'Words' : '总字数' })
-  else if (key === 'categories') cells.push({ value: String(localeData.categories.length), label: isEn ? 'Categories' : '分类' })
-  else if (key === 'tags') cells.push({ value: String(localeData.tags.length), label: isEn ? 'Tags' : '标签' })
+  if (key === 'posts') cells.push({ value: String(localeData.docs.length), label: t('aside.articles') })
+  else if (key === 'words') cells.push({ value: localeData.totalWordsText, label: t('aside.card_webinfo.site_wordcount') })
+  else if (key === 'categories') cells.push({ value: String(localeData.categories.length), label: t('aside.categories') })
+  else if (key === 'tags') cells.push({ value: String(localeData.tags.length), label: t('aside.tags') })
   else if (key === 'runtime' && days !== null && Number.isFinite(days)) {
-    cells.push({ value: `${days}${isEn ? ' d' : ' 天'}`, label: isEn ? 'Online' : '已运行' })
+    cells.push({ value: `${days} ${t('aside.card_webinfo.runtime.unit')}`, label: t('aside.card_webinfo.runtime.name') })
   }
 }
 for (const c of custom) {

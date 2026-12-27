@@ -14,14 +14,6 @@
     overflow: hidden;
     margin-bottom: 20px;
     padding: 20px 24px;
-    background: var(--card-bg);
-    box-shadow: var(--card-box-shadow);
-    transition: box-shadow 0.3s;
-    border-radius: calc(8px * var(--radius-scale));
-
-    &:hover {
-      box-shadow: var(--card-hover-box-shadow);
-    }
   }
 
   & .card-info {
@@ -144,8 +136,8 @@
           -webkit-box-orient: vertical;
         }
         & > .name { -webkit-line-clamp: 1; }
+        & > time { display: block; }
         & > :is(time, .name) {
-          display: block;
           color: var(--card-meta);
           font-size: 0.85em;
         }
@@ -286,15 +278,20 @@
       & ol { margin: 0; padding-left: 18px; }
       & .toc-link {
         display: block;
-        margin: 4px 0;
-        padding: 1px 8px;
+        margin: 3px 0;
+        padding: 3px 10px;
         color: var(--toc-link-color);
-        transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+        transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
         border-radius: calc(6px * var(--radius-scale));
-        &:hover { color: var(--theme-color); }
+        &:hover {
+          color: var(--theme-color);
+          background: color-mix(in srgb, var(--font-color) 5%, transparent);
+        }
         &.active {
-          background: var(--theme-toc-color);
-          color: #fff;
+          background: color-mix(in srgb, var(--theme-toc-color) 11%, transparent);
+          color: color-mix(in srgb, var(--theme-toc-color) 78%, #0f172a);
+          font-weight: 600;
+          box-shadow: inset 2.5px 0 0 var(--theme-toc-color);
         }
       }
     }
@@ -363,12 +360,4 @@
 @keyframes more-btn-move {
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(3px); }
-}
-@keyframes toc-open {
-  0% { transform: scale(0.7); }
-  100% { transform: scale(1); }
-}
-@keyframes toc-close {
-  0% { transform: scale(1); }
-  100% { transform: scale(0.7); }
 }

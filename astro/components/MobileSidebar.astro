@@ -108,7 +108,7 @@ const showSwitcher = Boolean(i18n.enable && i18n.switcher && switcherLocales.len
                     <i class="fas fa-check fa-fw"></i>
                   </span>
                 ) : (
-                  <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-no-swup>
+                  <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-astro-reload>
                     <span>{loc.label}</span>
                   </a>
                 )}

@@ -9,9 +9,10 @@ export function buildHeadBootstrapJs (theme = {}) {
   const end = darkmode.end ?? 18
   const themeColorLight = (themeColor.enable && themeColor.meta_theme_color_light) || '#ffffff'
   const themeColorDark = (themeColor.enable && themeColor.meta_theme_color_dark) || '#0d0d0d'
+  const resolvedMotion = theme._motion || {}
   const motionRaw = theme.appearance?.motion || {}
-  const presetDefault = motionRaw.preset === 'none' ? 'none' : 'fade'
-  const transitionMode = ['fade', 'ripple', 'none'].includes(motionRaw.theme_transition) ? motionRaw.theme_transition : presetDefault
+  const presetDefault = motionRaw.preset === 'none' ? 'none' : (motionRaw.preset === 'subtle' || motionRaw.preset === 'reduced' ? 'fade' : 'ripple')
+  const transitionMode = resolvedMotion.theme_transition || (['fade', 'ripple', 'none'].includes(motionRaw.theme_transition) ? motionRaw.theme_transition : presetDefault)
   const autoMode = darkmode.auto_change
   const navEnable = Boolean(navigation.enable)
 
@@ -155,7 +156,9 @@ export function buildHeadBootstrapJs (theme = {}) {
       }
     }
     const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+    if (dragonfly._activeVT) { try { dragonfly._activeVT.skipTransition() } catch {} dragonfly._activeVT = null }
     const transition = document.startViewTransition(() => { setTheme(next) })
+    dragonfly._activeVT = transition
     if (mode === 'ripple') {
       transition.ready.then(() => {
         root.animate(
@@ -167,6 +170,7 @@ export function buildHeadBootstrapJs (theme = {}) {
       transition.ready.catch(() => {})
     }
     transition.finished.finally(() => {
+      if (dragonfly._activeVT === transition) dragonfly._activeVT = null
       if (root.dataset.vtMode === mode) delete root.dataset.vtMode
     }).catch(() => {})
     return Promise.resolve(transition.updateCallbackDone).catch(() => {})
@@ -181,6 +185,5 @@ export function buildHeadBootstrapJs (theme = {}) {
   }` : ''}
   ${aside.enable && aside.button ? `const asideStatus = saveToLocal.get('aside-status')
   if (asideStatus !== undefined) document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')` : ''}
-  if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) document.documentElement.classList.add('apple')
 })()`
 }

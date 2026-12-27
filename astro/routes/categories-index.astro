@@ -1,0 +1,8 @@
+---
+import { getLocaleBundle, resolveLangFromPathname } from '@dragonfly/core/config.mjs'
+import CategoriesOverview from '@dragonfly/layouts/CategoriesOverview.astro'
+
+const lang = resolveLangFromPathname(Astro.url.pathname)
+const { prefix } = getLocaleBundle(lang)
+---
+<CategoriesOverview lang={lang} currentPath={`/${prefix}categories/`} />

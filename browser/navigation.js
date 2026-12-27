@@ -1,154 +1,149 @@
 // SPDX-License-Identifier: Apache-2.0
-// Dragonfly 项目文件；来源与署名见 NOTICE。
-import { createPageScriptsPlugin } from './page-scripts.js'
+// Dragonfly Astro ClientRouter 导航桥接：驱动多模式 View Transitions、暗色状态保持、文章返主页定位与页面生命周期钩子。
 
 (() => {
-  const settings = JSON.parse(document.querySelector('script[data-navigation]').dataset.navigation)
+  const navScript = document.querySelector('script[data-navigation]')
+  if (!navScript) return
+
+  let settings = {}
+  try {
+    settings = JSON.parse(navScript.dataset.navigation || '{}')
+  } catch {
+    return
+  }
+
   const emit = name => document.dispatchEvent(new Event(name, { bubbles: true }))
-  const run = async (key, clear = false, visit) => {
+  const runSync = (key, clear = false) => {
     const functions = window.globalFn?.[key] || {}
     if (clear && window.globalFn) delete window.globalFn[key]
     for (const fn of Object.values(functions)) {
-      if (visit?.done) break
+      try { fn() } catch (error) { console.error(`[${key}]`, error) }
+    }
+  }
+  const runAsync = async (key, clear = false) => {
+    const functions = window.globalFn?.[key] || {}
+    if (clear && window.globalFn) delete window.globalFn[key]
+    for (const fn of Object.values(functions)) {
       try { await fn() } catch (error) { console.error(`[${key}]`, error) }
     }
   }
 
-  const init = async () => {
-    let preloadPlugin
-    try {
-      const pending = [
-        dragonfly.getScript(settings.assets.swup),
-        ...['head', 'a11y', 'scripts'].map(key => dragonfly.getScript(settings.assets[key]))
-      ]
-      if (settings.preload && settings.cache) {
-        pending.push(dragonfly.getScript(settings.assets.preload)
-          .then(() => { preloadPlugin = new SwupPreloadPlugin({ throttle: 2, preloadVisibleLinks: false, preloadInitialPage: false }) })
-          .catch(error => console.warn('[preload]', error)))
-      }
-      await Promise.all(pending)
-    } catch (error) {
-      console.warn('[navigation]', error)
+  const excludeSet = new Set(Array.isArray(settings.exclude) ? settings.exclude : [])
+  const homeScrollByPath = new Map()
+
+  let fromPost = false
+  let pendingNavType = 'push'
+  let pendingVtMode = ''
+  let hasSwapped = false
+  let hasActiveViewTransition = false
+
+  const resolveVtMode = direction => {
+    const t = settings.transition
+    if (t === 'none' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'none'
+    if (t === 'slide-up') return direction === 'back' ? 'page-slide-back' : 'page-slide-up'
+    if (t === 'scale-fade' || t === 'blur-fade' || t === 'fade') return `page-${t}`
+    return 'page-fade'
+  }
+
+  dragonfly.addAppEventListener(document, 'astro:before-preparation', ev => {
+    if (ev.to && excludeSet.has(ev.to.pathname)) {
+      ev.preventDefault()
       return
     }
-    const plugins = [
-      createPageScriptsPlugin(settings.timeout),
-      new SwupHeadPlugin({ persistAssets: true, awaitAssets: true }),
-      new SwupA11yPlugin({ announcements: { visit: '{title}', url: '{url}' } })
-    ]
-    if (preloadPlugin) plugins.push(preloadPlugin)
-    const swup = window.swup = new Swup({
-      plugins,
-      containers: ['#config-diff', '#body-wrap', '#rightside-config-hide', '#rightside-config-show', '.page-scripts'],
-      animationSelector: false,
-      animateHistoryBrowsing: true,
-      cache: settings.cache,
-      timeout: settings.timeout,
-      linkSelector: 'a[href]:not([data-pswp-lightbox])',
-      ignoreVisit: (url, { el } = {}) => Boolean(el?.closest('[data-no-swup]')) || settings.exclude.includes(new URL(url, location.href).pathname)
-    })
-
-    // 按历史记录条目的唯一随机标识记录滚动位置，支持浏览器前进/后退的平滑过渡与精准复位。
-    const scrollHistory = new Map()
-    const homeScrollByPath = new Map()
-    const saveScroll = (key, y) => {
-      if (key == null) return
-      scrollHistory.delete(key)
-      scrollHistory.set(key, y)
-      if (scrollHistory.size > 60) scrollHistory.delete(scrollHistory.keys().next().value)
+    // 若主题切换等 View Transition 尚在进行中，先显式跳过，避免在 Firefox 中叠加两个 ViewTransition 异常
+    if (dragonfly._activeVT) {
+      try { dragonfly._activeVT.skipTransition() } catch {}
+      dragonfly._activeVT = null
     }
-    let currentHistoryKey = window.history.state?.random
+    const departY = window.scrollY || document.documentElement.scrollTop || 0
+    if (document.querySelector('#page-header.full_page')) {
+      homeScrollByPath.set(location.pathname, departY)
+    }
+    fromPost = Boolean(document.getElementById('post'))
+    pendingNavType = ev.navigationType || 'push'
+    pendingVtMode = resolveVtMode(ev.direction)
+    if (pendingVtMode && pendingVtMode !== 'none') {
+      document.documentElement.dataset.vtMode = pendingVtMode
+    } else {
+      delete document.documentElement.dataset.vtMode
+    }
+    runSync('navigationStart')
+  })
 
-    swup.hooks.replace('fetch:request', async (visit, args, fetchPage) => {
-      const response = await fetchPage(visit, args)
-      if (!response.ok) visit.cache.write = false
-      if (!response.ok && response.status !== 404) throw new Error(`Navigation request failed: ${response.status}`)
-      const type = response.headers.get('content-type')
-      if (type && !type.includes('text/html') && !type.includes('application/xhtml+xml')) throw new Error('Navigation response is not HTML')
-      return response
-    })
-    swup.hooks.on('visit:start', visit => {
-      const departY = window.scrollY || document.documentElement.scrollTop || 0
-      saveScroll(currentHistoryKey, departY)
-      if (document.querySelector('#page-header.full_page')) {
-        homeScrollByPath.set(location.pathname, departY)
+  dragonfly.addAppEventListener(document, 'astro:before-swap', ev => {
+    const newRoot = ev.newDocument?.documentElement
+    const curRoot = document.documentElement
+    const useVt = Boolean(pendingVtMode && pendingVtMode !== 'none' && ev.viewTransition)
+    hasActiveViewTransition = useVt
+    if (newRoot) {
+      const theme = curRoot.getAttribute('data-theme')
+      if (theme) newRoot.setAttribute('data-theme', theme)
+      newRoot.classList.toggle('hide-aside', curRoot.classList.contains('hide-aside'))
+      if (useVt) {
+        newRoot.dataset.vtMode = pendingVtMode
+        newRoot.classList.add('df-vt-swap')
+      } else {
+        delete newRoot.dataset.vtMode
+        newRoot.classList.remove('df-vt-swap')
       }
-      visit.meta.fromPost = Boolean(document.getElementById('post'))
-      if (visit.history?.popstate && visit.scroll) {
-        // 历史前进/后退在 content:replace 内同步恢复原滚动位置，阻止 Swup 默认复位到 0。
-        visit.scroll.reset = false
+      ev.newDocument.getElementById('nav')?.classList.add('show')
+      const themeColorMeta = ev.newDocument.head?.querySelector('meta[name="theme-color"]')
+      if (themeColorMeta) {
+        themeColorMeta.setAttribute('content', theme === 'dark' ? '#0d0d0d' : '#ffffff')
       }
-      if (visit.a11y) visit.a11y.focus = { selector: '#content-inner', wait: true }
-      // 等待目标页 HTML 就绪后再进入替换与过渡，避免慢网速时冻结旧画面。
-      if (visit.animation) visit.animation.wait = true
-      run('navigationStart')
-    })
-    swup.hooks.before('content:replace', async () => {
-      // 清理回调仍需访问旧页面及其 signal；资源释放完成后再切换页面 scope。
-      emit('theme:page-leave')
-      await run('pageCleanup', true)
-      dragonfly.resetPageScope()
-      document.body.classList.remove('read-mode')
-    })
-    swup.hooks.replace('content:replace', (visit, args, defaultHandler) => {
-      // 在单个同步回调内完成替换、滚动复位与顶栏显形，供 View Transitions 捕获准确新帧。
-      const apply = () => {
-        const result = defaultHandler(visit, args)
-        const targetKey = window.history.state?.random
-        currentHistoryKey = targetKey
+    }
 
-        if (visit.history?.popstate) {
-          const restoredY = scrollHistory.get(targetKey)
-          if (typeof restoredY === 'number') {
-            window.scrollTo({ top: restoredY, left: 0, behavior: 'instant' })
-          }
-        } else if (visit.scroll?.reset) {
-          const hash = visit.scroll.target || visit.to?.hash
-          const target = hash && swup.getAnchorElement(hash)
-          if (target) {
-            target.scrollIntoView({ behavior: 'instant' })
-          } else if (visit.meta?.fromPost && document.querySelector('#page-header.full_page')) {
-            // 从文章页点击返回全屏头图首页时，优先恢复上次首页列表位置或直达正文列表起点，避免反复退回全屏封面顶端。
-            const contentInner = document.getElementById('content-inner')
-            const minListTop = contentInner ? Math.max(0, Math.round(contentInner.getBoundingClientRect().top + window.scrollY)) : 0
-            const savedHomeY = homeScrollByPath.get(location.pathname)
-            const targetTop = typeof savedHomeY === 'number' && savedHomeY >= minListTop ? savedHomeY : minListTop
-            window.scrollTo({ top: targetTop, left: 0, behavior: 'instant' })
-            visit.scroll.reset = false
-          } else {
-            window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-          }
+    if (pendingVtMode === 'none' && ev.viewTransition?.skipTransition) {
+      try { ev.viewTransition.skipTransition() } catch {}
+    } else if (ev.viewTransition?.finished) {
+      const modeToClear = pendingVtMode
+      ev.viewTransition.finished.finally(() => {
+        hasActiveViewTransition = false
+        document.documentElement.classList.remove('df-vt-swap')
+        if (document.documentElement.dataset.vtMode === modeToClear) {
+          delete document.documentElement.dataset.vtMode
         }
+      })
+    }
 
-        // 移动端抽屉位于 #body-wrap 之外，切页后同步更新其语言切换链接。
-        const navI18n = document.querySelector('#nav .i18n-switcher ul.menus_item_child')
-        const sideI18n = document.querySelector('#sidebar .i18n-switcher-mobile ul.menus_item_child')
-        if (navI18n && sideI18n) sideI18n.innerHTML = navI18n.innerHTML
+    // 清理旧页面事件与第三方实例后再切页
+    emit('theme:page-leave')
+    runSync('pageCleanup', true)
+    dragonfly.resetPageScope()
+    document.body?.classList.remove('read-mode')
+    hasSwapped = true
+  })
 
-        document.getElementById('nav')?.classList.add('show')
-        return result
+  dragonfly.addAppEventListener(document, 'astro:after-swap', () => {
+    // View Transition 捕获新帧前同步完成顶栏状态、文章返主页滚动定位与右下角显隐，杜绝切页后二次跳变
+    document.getElementById('nav')?.classList.add('show')
+    if (pendingNavType !== 'traverse' && !location.hash && fromPost && document.querySelector('#page-header.full_page')) {
+      const contentInner = document.getElementById('content-inner')
+      const minListTop = contentInner ? Math.max(0, Math.round(contentInner.getBoundingClientRect().top + window.scrollY)) : 0
+      const savedHomeY = homeScrollByPath.get(location.pathname)
+      const targetTop = typeof savedHomeY === 'number' && savedHomeY >= minListTop ? savedHomeY : minListTop
+      window.scrollTo({ top: targetTop, left: 0, behavior: 'instant' })
+      if (targetTop > 72) {
+        const hdr = document.getElementById('page-header')
+        hdr?.classList.add('nav-fixed')
+        hdr?.classList.remove('nav-visible')
+        document.getElementById('rightside')?.classList.add('rightside-show')
       }
+    }
+  })
 
-      const allowVt = settings.transition !== 'none' && visit.animation?.animate
-      const vt = allowVt ? dragonfly.runViewTransition?.('page', apply) : null
-      return vt ? vt.done : apply()
-    })
-    swup.hooks.before('scroll:top', (_visit, args) => {
-      if (args?.options) args.options.behavior = 'instant'
-    })
-    swup.hooks.before('scroll:anchor', (visit, args) => {
-      if (args?.options && visit.from?.url !== visit.to?.url) args.options.behavior = 'instant'
-    })
-    swup.hooks.on('content:replace', visit => {
-      if (visit.done) return
-      return run('pageLoad', false, visit)
-    })
-    swup.hooks.on('page:view', () => {
-      dragonfly.syncThemeColor?.()
-      emit('theme:page-load')
-    })
-    for (const hook of ['visit:end', 'visit:abort', 'visit:fail']) swup.hooks.on(hook, () => run('navigationEnd'))
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true })
-  else init()
+  dragonfly.addAppEventListener(document, 'astro:page-load', async () => {
+    if (!hasSwapped) return
+    hasSwapped = false
+    // 仅在无 ViewTransition 接管时立即清理标记，避免在动画中途撕断 CSS 过渡选择器
+    if (!hasActiveViewTransition) {
+      document.documentElement.classList.remove('df-vt-swap')
+      if (document.documentElement.dataset.vtMode === pendingVtMode) {
+        delete document.documentElement.dataset.vtMode
+      }
+    }
+    dragonfly.syncThemeColor?.()
+    await runAsync('pageLoad')
+    emit('theme:page-load')
+  })
 })()

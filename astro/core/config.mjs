@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-// Dragonfly Astro 配置、语言包与第三方 CDN 资产解析核心（零 Hexo 依赖）。
+// Dragonfly Astro 配置、语言包与第三方 CDN 资产解析。
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import * as yaml from 'js-yaml'
 import { buildHeadBootstrapJs } from './head-bootstrap.mjs'
 
 const require = createRequire(import.meta.url)
 const ROOT = process.cwd()
-export const THEME_DIR = path.join(ROOT, 'themes', 'dragonfly')
+const _relativeThemeDir = fileURLToPath(new URL('../..', import.meta.url))
+export const THEME_DIR = fs.existsSync(path.join(_relativeThemeDir, 'scripts', 'common', 'default_config.js'))
+  ? _relativeThemeDir
+  : path.join(ROOT, 'themes', 'dragonfly')
 
 const defaultThemeConfig = require(path.join(THEME_DIR, 'scripts', 'common', 'default_config.js'))
 const { resolveMotionConfig } = require(path.join(THEME_DIR, 'scripts', 'common', 'motion.js'))
@@ -22,16 +26,16 @@ const {
 
 // 精简内置第三方浏览器库版本表（按需从 npmmirror / jsdelivr / unpkg / zstatic / custom 加载）
 const THIRD_PARTY_LIBS = {
-  swup: { name: 'swup', version: '4.10.0', file: 'dist/Swup.umd.js' },
-  swup_head: { name: '@swup/head-plugin', version: '2.3.1', file: 'dist/index.umd.js' },
-  swup_preload: { name: '@swup/preload-plugin', version: '3.2.12', file: 'dist/index.umd.js' },
-  swup_a11y: { name: '@swup/a11y-plugin', version: '5.3.0', file: 'dist/index.umd.js' },
-  swup_scripts: { name: '@swup/scripts-plugin', version: '2.1.0', file: 'dist/index.umd.js' },
+  artalk_css: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.css' },
+  artalk_js: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.js' },
+  twikoo: { name: 'twikoo', version: '2.0.20', file: 'dist/twikoo.all.min.js' },
+  waline_css: { name: '@waline/client', version: '3.17.0', file: 'dist/waline.css' },
+  waline_js: { name: '@waline/client', version: '3.17.0', file: 'dist/waline.js' },
   echarts: { name: 'echarts', version: '6.1.0', file: 'dist/echarts.min.js' },
   chartjs: { name: 'chart.js', version: '4.6.3', file: 'dist/chart.umd.min.js' },
   mermaid: { name: 'mermaid', version: '13.0.0', file: 'dist/mermaid.min.js' },
-  photoswipe: { name: 'photoswipe', version: '5.4.4', file: 'dist/photoswipe-lightbox.esm.min.js' },
-  photoswipe_core: { name: 'photoswipe', version: '5.4.4', file: 'dist/photoswipe.esm.min.js' },
+  photoswipe: { name: 'photoswipe', version: '5.4.4', file: 'dist/umd/photoswipe-lightbox.umd.min.js' },
+  photoswipe_core: { name: 'photoswipe', version: '5.4.4', file: 'dist/umd/photoswipe.umd.min.js' },
   photoswipe_css: { name: 'photoswipe', version: '5.4.4', file: 'dist/photoswipe.css' },
   egjs_infinitegrid: { name: '@egjs/infinitegrid', version: '4.13.1', file: 'dist/infinitegrid.min.js' }
 }
@@ -102,7 +106,8 @@ function loadLangDict (lang) {
   for (const file of candidates) {
     const full = path.join(langDir, file)
     if (fs.existsSync(full)) {
-      dict = yaml.load(fs.readFileSync(full, 'utf8')) || {}
+      const text = fs.readFileSync(full, 'utf8')
+      dict = (text.trim() ? yaml.load(text) : null) || {}
       break
     }
   }
@@ -112,7 +117,8 @@ function loadLangDict (lang) {
 
 function loadBundle () {
   if (cachedBundle) return cachedBundle
-  const raw = yaml.load(fs.readFileSync(path.join(ROOT, 'dragonfly.config.yml'), 'utf8')) || {}
+  const configText = fs.readFileSync(path.join(ROOT, 'dragonfly.config.yml'), 'utf8')
+  const raw = (configText.trim() ? yaml.load(configText) : null) || {}
   const site = {
     title: 'Dragonfly',
     subtitle: '',
@@ -137,6 +143,12 @@ function loadBundle () {
   return cachedBundle
 }
 
+export function clearConfigCache () {
+  cachedBundle = null
+  langDictCache.clear()
+  headBootstrapCache.clear()
+}
+
 export function getBaseConfig () {
   return loadBundle()
 }
@@ -145,10 +157,32 @@ export function getI18nConfig () {
   return loadBundle().i18n
 }
 
+export function resolveLangFromPathname (pathname = '/') {
+  const { i18n } = loadBundle()
+  if (!i18n.enable) return i18n.defaultLang
+  const clean = String(pathname || '/').replace(/^\/+/, '')
+  const seg = clean.split('/')[0]
+  if (seg) {
+    const byPrefix = i18n.locales.find(l => l.prefix && l.prefix.toLowerCase() === seg.toLowerCase())
+    if (byPrefix) return byPrefix.code
+  }
+  const searchMatch = clean.match(/\.([a-zA-Z0-9-]+)\.json$/i)
+  if (searchMatch) {
+    const token = searchMatch[1].toLowerCase()
+    const bySearch = i18n.locales.find(l =>
+      (l.prefix && l.prefix.toLowerCase() === token) ||
+      l.code.toLowerCase() === token
+    )
+    if (bySearch) return bySearch.code
+  }
+  return i18n.defaultLang
+}
+
 export function getLocaleBundle (lang) {
   const { site, theme, i18n } = loadBundle()
   const effectiveLang = lang || i18n.defaultLang
-  const scopedTheme = i18n.enable ? resolveLocaleTheme(theme, effectiveLang, i18n) : theme
+  const resolved = i18n.enable ? resolveLocaleTheme(theme, effectiveLang, i18n) : theme
+  const scopedTheme = resolved === theme ? { ...theme } : resolved
   scopedTheme._motion = resolveMotionConfig(scopedTheme)
   scopedTheme.asset = theme.asset
   const scopedSite = i18n.enable ? resolveLocaleConfig(site, effectiveLang, i18n) : site
@@ -162,8 +196,13 @@ export function getLocaleBundle (lang) {
 }
 
 export function getTranslator (lang) {
+  const { i18n } = loadBundle()
   const dict = loadLangDict(lang)
   const fallback = loadLangDict('en')
+  const localeEntry = i18n.enable
+    ? i18n.locales.find(l => l.code.toLowerCase() === String(lang || '').toLowerCase())
+    : null
+  const uiOverrides = isPlainObject(localeEntry?.ui) ? localeEntry.ui : null
   const lookup = (obj, pathStr) => {
     let cur = obj
     for (const part of pathStr.split('.')) {
@@ -173,7 +212,8 @@ export function getTranslator (lang) {
     return cur
   }
   return (key, vars = {}) => {
-    let val = lookup(dict, key)
+    let val = uiOverrides ? lookup(uiOverrides, key) : undefined
+    if (val === undefined) val = lookup(dict, key)
     if (val === undefined) val = lookup(fallback, key)
     if (val === undefined) return key
     let str = String(val)
@@ -205,6 +245,30 @@ export function fullUrlFor (rawPath, lang = null) {
   return base + (rel.startsWith('/') ? rel : `/${rel}`)
 }
 
+const headBootstrapCache = new Map()
+let esbuild = null
+try { esbuild = require('esbuild') } catch {
+  try { esbuild = require(path.join(THEME_DIR, 'node_modules', 'esbuild')) } catch {}
+}
+
 export function getHeadBootstrapJs (theme) {
-  return buildHeadBootstrapJs(theme)
+  const key = JSON.stringify([
+    theme?.darkmode,
+    theme?.aside?.enable,
+    theme?.aside?.button,
+    theme?.navigation?.enable,
+    theme?.theme_color,
+    theme?._motion?.theme_transition,
+    theme?._motion?.preset
+  ])
+  if (headBootstrapCache.has(key)) return headBootstrapCache.get(key)
+  const raw = buildHeadBootstrapJs(theme)
+  let out = raw
+  if (esbuild) {
+    try {
+      out = esbuild.transformSync(raw, { loader: 'js', minify: true, target: 'es2022', legalComments: 'none' }).code.trim()
+    } catch {}
+  }
+  headBootstrapCache.set(key, out)
+  return out
 }

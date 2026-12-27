@@ -1,5 +1,5 @@
 ---
-import { getLocaleBundle } from '@dragonfly/core/config.mjs'
+import { getI18nConfig, getLocaleBundle, urlFor } from '@dragonfly/core/config.mjs'
 
 interface Props {
   span?: string | number
@@ -19,9 +19,13 @@ const parseSpan = (raw: string | number | undefined, fallback = 12) => {
 }
 
 const { span = 12, row = 1, tone = '', align = 'left', role: roleOpt = '', data = {} } = Astro.props
-const lang = Astro.url.pathname.startsWith('/en/') ? 'en' : 'zh-CN'
+const i18n = getI18nConfig()
+const matchedLocale = i18n.enable
+  ? i18n.locales.find((l: any) => l.prefix && Astro.url.pathname.startsWith(`/${l.prefix}`))
+  : null
+const lang = matchedLocale?.code || i18n.defaultLang
 const { site, theme } = getLocaleBundle(lang)
-const rssHref = lang === 'en' ? '/en/rss2.xml' : '/rss2.xml'
+const rssHref = urlFor('/rss2.xml', lang)
 
 const name = data.name != null ? String(data.name).trim() : (site.author || '')
 const avatarUrl = data.avatar !== false ? (data.avatar || theme.avatar?.img || '') : ''

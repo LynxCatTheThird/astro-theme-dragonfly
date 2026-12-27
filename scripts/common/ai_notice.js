@@ -40,7 +40,8 @@ const resolveAiNotice = page => {
   // 未填写 ai 字段时，兼容读取文章标签中的 A0–A4，并按较高参与等级取值。
   let maxDigit = -1
   for (const tag of extractTagList(page.tags)) {
-    const match = typeof tag?.name === 'string' && tag.name.trim().match(AI_LEVEL_PATTERN)
+    const tagName = typeof tag === 'string' ? tag : tag?.name
+    const match = typeof tagName === 'string' && tagName.trim().match(AI_LEVEL_PATTERN)
     if (match) {
       const digit = Number(match[1])
       if (digit > maxDigit) maxDigit = digit

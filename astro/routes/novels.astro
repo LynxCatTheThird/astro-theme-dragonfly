@@ -1,0 +1,20 @@
+---
+import { getBaseConfig } from '@dragonfly/core/config.mjs'
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+import PostView from '@dragonfly/layouts/PostView.astro'
+
+export async function getStaticPaths () {
+  const { i18n } = getBaseConfig()
+  const lang = i18n.defaultLang
+  const localeData = await getLocaleData(lang)
+  return localeData.allLocaleDocs
+    .filter((d: any) => d.kind === 'novel')
+    .map((doc: any) => ({
+      params: { slug: doc.novelSlug },
+      props: { doc, lang }
+    }))
+}
+
+const { doc, lang } = Astro.props
+---
+<PostView doc={doc} lang={lang} />

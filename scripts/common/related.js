@@ -115,8 +115,9 @@ const tokenizeInto = (text, map, weight = 1) => {
 const computePostTokens = post => {
   const tf = new Map()
   if (post?.title) tokenizeInto(post.title, tf, 3)
-  if (post?.content && !isEncryptedPost(post)) {
-    const clean = extractCleanText(post.content).content.slice(0, TEXT_SLICE_LIMIT)
+  const bodyText = post?.content || post?.rawBody || ''
+  if (bodyText && !isEncryptedPost(post)) {
+    const clean = extractCleanText(bodyText).content.slice(0, TEXT_SLICE_LIMIT)
     if (clean) tokenizeInto(clean, tf, 1)
   }
   return tf
@@ -223,7 +224,7 @@ const buildCorpusIndex = (posts, { hideAi, hideEncrypted, useText }) => {
 }
 
 const getCorpusIndex = (sourceCollection, posts, opts) => {
-  const key = `${opts.hideAi ? 1 : 0}:${opts.hideEncrypted ? 1 : 0}:${opts.useText ? 1 : 0}:${posts.length}`
+  const key = `${opts.hideAi ? 1 : 0}:${opts.hideEncrypted ? 1 : 0}:${opts.useText ? 1 : 0}:${opts.lang || ''}:${opts.mode || ''}:${posts.length}`
   if (sourceCollection && typeof sourceCollection === 'object') {
     let bucket = corpusCache.get(sourceCollection)
     if (!bucket) {
@@ -316,10 +317,15 @@ const getRelatedPosts = (currentPost, sitePosts, themeConfig = {}, hexo = null) 
   const curLang = themeConfig?.i18n?.enable && currentPost.lang ? String(currentPost.lang).toLowerCase() : null
   if (curLang) {
     posts = posts.filter(post => !post?.lang || String(post.lang).toLowerCase() === curLang)
-    sourceCollection = null
   }
 
-  const index = getCorpusIndex(sourceCollection, posts, { hideAi, hideEncrypted, useText })
+  // 按内容模式隔离（post 仅推荐 post，novel 仅推荐 novel，docs 仅推荐 docs），避免技术博文与小说章节混杂。
+  const curMode = currentPost._content_mode || currentPost.mode || ''
+  if (curMode) {
+    posts = posts.filter(post => (post?._content_mode || post?.mode || 'post') === curMode)
+  }
+
+  const index = getCorpusIndex(sourceCollection, posts, { hideAi, hideEncrypted, useText, lang: curLang || '', mode: curMode })
   if (index.eligible.length === 0) return []
 
   const curSeries = typeof currentPost.series === 'string' ? currentPost.series.trim() : ''

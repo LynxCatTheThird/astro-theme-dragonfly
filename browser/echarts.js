@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly 项目文件；来源与署名见 NOTICE。
 (() => {
-  const src = document.querySelector('script[data-echarts-src]').dataset.echartsSrc
-  const config = JSON.parse(document.querySelector('script[data-echarts-src]').dataset.echartsConfig)
+  const markerEl = document.querySelector('script[data-echarts-src]')
+  if (!markerEl) return
+  const src = markerEl.dataset.echartsSrc
+  const config = JSON.parse(markerEl.dataset.echartsConfig || '{}')
   const charts = new Map()
   let generation = 0
   let lazyObserver = null

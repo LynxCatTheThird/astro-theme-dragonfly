@@ -47,8 +47,28 @@ const socialEntries = Object.entries(theme.social || {}).map(([icon, rawVal]) =>
     color: (parts[2] || '').replace(/^['"]|['"]$/g, '')
   }
 })
-const rssHref = lang === 'en' ? '/en/rss2.xml' : '/rss2.xml'
+const rssHref = urlFor('/rss2.xml', lang)
 const dateType = theme.post_meta?.post?.date_type || 'both'
+const counterCfg = theme.visitor_counter || {}
+const counterId = (key: string, fallback: string) => (counterCfg.element_id && counterCfg.element_id[key]) || fallback
+const counterClass = (key: string) => (counterCfg.element_class && counterCfg.element_class[key]) || undefined
+const commentsUse = Array.isArray(theme.comments?.use)
+  ? theme.comments.use
+  : (typeof theme.comments?.use === 'string' && theme.comments.use.trim() ? [theme.comments.use.trim()] : [])
+const commentsEnabled = Boolean(pageType === 'post' && commentsUse.length > 0 && doc?.entry?.data?.comments !== false && !doc?.encrypted)
+const activePrimaryComment = commentsEnabled && !theme.comments?.lazyload ? commentsUse[0] : null
+const commentViews = activePrimaryComment === 'Waline' && theme.comments?.waline?.pageview
+  ? 'Waline'
+  : (activePrimaryComment === 'Twikoo' && theme.comments?.twikoo?.visitor
+      ? 'Twikoo'
+      : (activePrimaryComment === 'Artalk' && theme.comments?.artalk?.visitor ? 'Artalk' : null))
+const showPagePv = Boolean(commentViews || counterCfg.page_pv)
+const showCommentCount = Boolean(theme.comments?.count && !theme.comments?.lazyload && commentsEnabled)
+const showSecondLine = Boolean(
+  (theme.post?.wordcount?.enable && (theme.post?.wordcount?.post_wordcount !== false || theme.post?.wordcount?.min2read !== false)) ||
+  showPagePv ||
+  showCommentCount
+)
 ---
 <header class={fullHeaderClass} id="page-header" style={useParallax ? undefined : bgStyle}>
   {useParallax && (
@@ -110,7 +130,10 @@ const dateType = theme.post_meta?.post?.date_type || 'both'
                 <>
                   <i class={`${dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw post-meta-icon`}></i>
                   <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
-                  <time datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}>
+                  <time
+                    datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}
+                    title={`${dateType === 'updated' ? t('post.updated') : t('post.created')} ${formatDate(dateType === 'updated' ? doc.updated : doc.date)}`}
+                  >
                     {formatDate(dateType === 'updated' ? doc.updated : doc.date)}
                   </time>
                 </>
@@ -133,26 +156,66 @@ const dateType = theme.post_meta?.post?.date_type || 'both'
             </span>
           )}
         </div>
-        {theme.post?.wordcount?.enable && (theme.post?.wordcount?.post_wordcount !== false || theme.post?.wordcount?.min2read !== false) && (
+        {showSecondLine && (
           <div class="meta-secondline">
-            <span class="post-meta-separator">|</span>
-            <span class="post-meta-wordcount">
-              {theme.post?.wordcount?.post_wordcount !== false && (
-                <>
-                  <i class="fas fa-file-word fa-fw post-meta-icon"></i>
-                  <span class="post-meta-label">{t('post.wordcount')}:</span>
-                  <span class="word-count">{doc.wordCountText}</span>
-                  {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
-                </>
-              )}
-              {theme.post?.wordcount?.min2read !== false && (
-                <>
-                  <i class="fas fa-clock fa-fw post-meta-icon"></i>
-                  <span class="post-meta-label">{t('post.min2read')}:</span>
-                  <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
-                </>
-              )}
-            </span>
+            {theme.post?.wordcount?.enable && (theme.post?.wordcount?.post_wordcount !== false || theme.post?.wordcount?.min2read !== false) && (
+              <>
+                <span class="post-meta-separator">|</span>
+                <span class="post-meta-wordcount">
+                  {theme.post?.wordcount?.post_wordcount !== false && (
+                    <>
+                      <i class="fas fa-file-word fa-fw post-meta-icon"></i>
+                      <span class="post-meta-label">{t('post.wordcount')}:</span>
+                      <span class="word-count">{doc.wordCountText}</span>
+                      {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
+                    </>
+                  )}
+                  {theme.post?.wordcount?.min2read !== false && (
+                    <>
+                      <i class="fas fa-clock fa-fw post-meta-icon"></i>
+                      <span class="post-meta-label">{t('post.min2read')}:</span>
+                      <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
+                    </>
+                  )}
+                </span>
+              </>
+            )}
+            {showPagePv && (
+              <>
+                <span class="post-meta-separator">|</span>
+                <span class="post-meta-pv-cv">
+                  <i class="fas fa-eye fa-fw post-meta-icon"></i>
+                  <span class="post-meta-label">{t('post.page_pv')}:</span>
+                  {commentViews === 'Waline' ? (
+                    <span class="waline-pageview-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                  ) : commentViews === 'Twikoo' ? (
+                    <span id="twikoo_visitors"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                  ) : commentViews === 'Artalk' ? (
+                    <span id="ArtalkPV"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                  ) : (
+                    <span id={counterId('page_pv', 'vercount_value_page_pv')} class={counterClass('page_pv')}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                  )}
+                </span>
+              </>
+            )}
+            {showCommentCount && (
+              <>
+                <span class="post-meta-separator">|</span>
+                <span class="post-meta-commentcount">
+                  <i class="fas fa-comments fa-fw post-meta-icon"></i>
+                  <span class="post-meta-label">{t('post.comments')}:</span>
+                  <a href={`${doc.url}#post-comment`}>
+                    {commentsUse[0] === 'Waline' ? (
+                      <span class="waline-comment-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                    ) : commentsUse[0] === 'Twikoo' ? (
+                      <span id="twikoo-count"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                    ) : (
+                      <span id="ArtalkCount"><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
+                    )}
+                  </a>
+                </span>
+              </>
+            )}
           </div>
         )}
       </div>

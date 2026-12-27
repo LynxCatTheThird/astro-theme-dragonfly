@@ -60,64 +60,66 @@
   animation: scroll-down-effect 1.5s infinite;
 }
 
-.reward-main {
-  animation: donate_effcet 0.3s 0.1s ease both;
-}
-
+/* 主 CTA / 胶囊按钮：斜向单程镜面扫光（仅悬停触发一次，离开不倒放）+ 物理按压反馈 */
 :where(
+  .button--animated,
   .container .btn-beautify,
   .hide-inline > .hide-button,
   .hide-block > .hide-button,
-  .post-reward .reward-button,
-  .read-mode .exit-readmode,
-  .shuoshuo-navigation button:not(:disabled),
-  #aside-content .card-info #card-info-btn,
-  #rightside > div > button,
-  #rightside > div > a
+  #aside-content .card-info #card-info-btn
 ) {
   position: relative;
   overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  transform: translateZ(0);
+  transition:
+    transform var(--df-dur-base, 240ms) var(--df-ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1)),
+    box-shadow var(--df-dur-base, 240ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--df-dur-fast, 160ms) ease,
+    color var(--df-dur-fast, 160ms) ease;
 
-  &:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    text-decoration: none;
-    transform: translateY(-1px) scale(1.02);
+  &::before {
+    position: absolute;
+    top: -15%;
+    bottom: -15%;
+    left: 0;
+    z-index: 1;
+    width: 55%;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.06) 28%,
+      rgba(255, 255, 255, 0.32) 50%,
+      rgba(255, 255, 255, 0.06) 72%,
+      transparent 100%
+    );
+    content: '';
+    transform: translate3d(-160%, 0, 0) skewX(-20deg);
   }
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.18);
+      text-decoration: none;
+      transform: translate3d(0, -1px, 0);
+    }
+    &:hover::before {
+      animation: df-btn-sheen 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  }
+
   &:active {
-    transition-duration: 0.1s;
-    transform: translateY(0) scale(0.98);
+    transition-duration: 70ms;
+    transform: translate3d(0, 0, 0) scale(0.97);
   }
+
   & i {
     display: inline-block;
     vertical-align: middle;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  &:hover i {
-    animation: buttonIconBounce 0.6s ease-in-out;
   }
   & i + span {
     margin-left: 6px;
     vertical-align: middle;
-    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  &:hover i + span {
-    margin-left: 8px;
-  }
-  &::before {
-    position: absolute;
-    top: 0;
-    left: -100%;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-    content: '';
-    transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  &:hover::before {
-    left: 100%;
   }
   & > * {
     position: relative;
@@ -125,21 +127,36 @@
   }
 }
 
+/* 右下角小图标按钮：克制的物理浮起与按压反馈（不叠加横扫光带） */
+:where(#rightside > div > button, #rightside > div > a) {
+  transition:
+    transform var(--df-dur-fast, 160ms) var(--df-ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1)),
+    box-shadow var(--df-dur-fast, 160ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color var(--df-dur-fast, 160ms) ease,
+    color var(--df-dur-fast, 160ms) ease;
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.18);
+      transform: translate3d(0, -1px, 0) scale(1.03);
+    }
+  }
+  &:active {
+    transition-duration: 65ms;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes df-btn-sheen {
+  0% { opacity: 0; transform: translate3d(-140%, 0, 0) skewX(-20deg); }
+  18% { opacity: 1; }
+  82% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(290%, 0, 0) skewX(-20deg); }
+}
+
 @keyframes scroll-down-effect {
   0%, 100% { opacity: 0.4; transform: translate(0, 0); }
   50% { opacity: 1; transform: translate(0, -16px); }
-}
-@keyframes header-effect {
-  0% { transform: translateY(-35px); }
-  100% { transform: translateY(0); }
-}
-@keyframes bottom-top {
-  0% { transform: translateY(35px); }
-  100% { transform: translateY(0); }
-}
-@keyframes titleScale {
-  0% { opacity: 0; transform: scale(0.7); }
-  100% { opacity: 1; transform: scale(1); }
 }
 @keyframes to_show {
   0% { opacity: 0; }
@@ -149,27 +166,13 @@
   0% { opacity: 1; }
   100% { opacity: 0; }
 }
-@keyframes avatar_turn_around {
-  from { transform: rotate(0); }
-  to { transform: rotate(360deg); }
-}
 @keyframes sub_menus {
-  0% { opacity: 0; transform: translateY(10px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-@keyframes donate_effcet {
-  0% { opacity: 0; transform: translateY(-20px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes sidebarItem {
   0% { transform: translateX(200px); }
   100% { transform: translateX(0); }
-}
-@keyframes buttonIconBounce {
-  0%, 100% { transform: translateY(0) scale(1); }
-  25% { transform: translateY(-3px) scale(1.1) rotateZ(-5deg); }
-  50% { transform: translateY(0) scale(1.05) rotateZ(0); }
-  75% { transform: translateY(-1px) scale(1.02) rotateZ(2deg); }
 }
 @keyframes df-fa-spin {
   0% { transform: rotate(0deg); }

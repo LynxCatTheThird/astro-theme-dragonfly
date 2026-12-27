@@ -48,7 +48,7 @@ const footerNav = Array.isArray(theme.footer?.nav) ? theme.footer.nav : null
                   subitem.html
                     ? <div set:html={subitem.html} />
                     : subitem.url
-                      ? <a href={urlFor(subitem.url, lang)} target="_blank" title={subitem.title}>{subitem.title}</a>
+                      ? <a href={urlFor(subitem.url, lang)} target="_blank" rel="noopener noreferrer" title={subitem.title}>{subitem.title}</a>
                       : (subitem.title && <div set:html={subitem.title} />)
                 ))}
               </div>

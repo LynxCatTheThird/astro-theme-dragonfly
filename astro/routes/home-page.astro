@@ -1,0 +1,28 @@
+---
+import { getBaseConfig } from '@dragonfly/core/config.mjs'
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+import HomeView from '@dragonfly/layouts/HomeView.astro'
+
+export async function getStaticPaths () {
+  const { site, i18n } = getBaseConfig()
+  const lang = i18n.defaultLang
+  const perPage = site.per_page || 10
+  const localeData = await getLocaleData(lang)
+  const totalPages = Math.max(1, Math.ceil(localeData.homeDocs.length / perPage))
+  return Array.from({ length: Math.max(0, totalPages - 1) }, (_, idx) => {
+    const page = idx + 2
+    return {
+      params: { page: String(page) },
+      props: {
+        lang,
+        docs: localeData.homeDocs.slice((page - 1) * perPage, page * perPage),
+        currentPage: page,
+        totalPages
+      }
+    }
+  })
+}
+
+const { lang, docs, currentPage, totalPages } = Astro.props
+---
+<HomeView lang={lang} docs={docs} currentPage={currentPage} totalPages={totalPages} basePath="/" />

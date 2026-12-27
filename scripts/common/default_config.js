@@ -79,13 +79,22 @@ module.exports = {
     rounded_corners: true,
     text_align_justify: false,
     preloader: false,
+    // 动效系统（单项直配，操作系统开启减少动态效果时自动降级）
     motion: {
-      preset: 'full',
-      enter: null,
-      page_transition: null,
-      theme_transition: null,
-      home_parallax: null,
-      micro: null
+      curve: 'smooth',
+      enter: 'fade-up',
+      page_transition: 'slide-up',
+      theme_transition: 'ripple',
+      home_parallax: true,
+      micro: true
+    },
+    // 视觉材质系统（统一配色与无描边卡片语言，仅调节各层材质质感）
+    visual: {
+      surface: 'solid',
+      nav_glass: 'frosted',
+      dialog_glass: 'frosted',
+      shadow: 'soft',
+      glow: 'none'
     },
     mask: {
       header: true,
@@ -354,9 +363,6 @@ module.exports = {
   },
   encrypt: {
     enable: true,
-    abstract: null,
-    message: null,
-    wrong_pass_message: null,
     cache_ttl: 0,
     lock_button: true,
     stable_salt: false,
@@ -367,27 +373,12 @@ module.exports = {
 
   // 5. 内容渲染、图表与媒体
   markdown: {
-    renderer: 'auto',
-    html: true,
-    xhtml_out: true,
-    breaks: false,
-    linkify: true,
-    typographer: true,
-    quotes: '“”‘’',
-    lang_prefix: 'language-',
-    max_nesting: 100,
     anchor: {
       enable: true,
       level: 1,
       unique_slug_start_index: 2,
       tab_index: false,
       permalink: false
-    },
-    tex: {
-      enable: true,
-      delimiters: 'all',
-      math_fence: false,
-      allow_inline_with_space: false
     },
     plugins: {
       abbr: true,
@@ -413,9 +404,6 @@ module.exports = {
     language: true,
     shrink: false,
     fullpage: false,
-    highlight: {
-      theme: 'light'
-    },
     shiki: {
       themes: {
         light: 'material-theme-lighter',
@@ -432,25 +420,11 @@ module.exports = {
     }
   },
   math: {
-    use: null,
+    use: 'katex',
     per_page: true,
     hide_scrollbar: false,
-    mathjax: {
-      render: 'server',
-      mhchem: false,
-      enable_menu: true,
-      lazy_margin: '200px',
-      tags: 'none',
-      loader: {},
-      output: {},
-      tex: {},
-      chtml: {
-        scale: 1.1
-      },
-      options: {}
-    },
     katex: {
-      mhchem: false,
+      mhchem: true,
       options: {},
       copy_tex: false
     }
@@ -621,12 +595,16 @@ module.exports = {
     }
   },
 
-  // 7. SEO、导航与资源托管
+  // 7. SEO、订阅源、导航与资源托管
+  feed: {
+    content: true,
+    limit: 20
+  },
   seo: {
     site_verification: null,
     open_graph: {
       enable: true,
-      option: null
+      twitter_id: null
     },
     structured_data: {
       enable: false,
@@ -640,32 +618,14 @@ module.exports = {
   },
   navigation: {
     enable: false,
-    cache: true,
     preload: false,
-    timeout: 10000,
     exclude: null
   },
-  minify: {
-    enable: false,
-    skip_server: true,
-    html: true,
-    css: true,
-    js: true,
-    json: true,
-    exclude: [
-      '*.min.css',
-      '*.min.js',
-      '**/pagefind/**',
-      'search.json'
-    ]
-  },
   cdn: {
-    internal_provider: 'local',
     third_party_provider: 'npmmirror',
     version: false,
     development: false,
     custom_format: null,
-    internal_custom_format: null,
     option: null
   },
   inject: {

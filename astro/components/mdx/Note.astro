@@ -1,11 +1,20 @@
 ---
+import { getBaseConfig } from '@dragonfly/core/config.mjs'
+
 interface Props {
   type?: string
   style?: string
   icon?: string
   noIcon?: boolean | string
 }
-const { type = 'default', style = 'flat', icon = '', noIcon = false } = Astro.props
+const { theme } = getBaseConfig()
+const noteCfg = theme.article_style?.note || {}
+const {
+  type = 'default',
+  style = noteCfg.style || 'flat',
+  icon = '',
+  noIcon = noteCfg.icons === false
+} = Astro.props
 const hideIcon = noIcon === true || noIcon === 'true'
 const cls = ['note', type, style !== 'disabled' ? style : '', hideIcon ? 'no-icon' : ''].filter(Boolean).join(' ')
 ---

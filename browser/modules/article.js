@@ -42,8 +42,8 @@ const addHighlightTool = $article => {
     document.body.appendChild(newEle)
 
     const buttonRect = ele.getBoundingClientRect()
-    const scrollTop = window.pageYOffset || document.documentElement.scrollTop
-    const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft
+    const scrollTop = window.scrollY || document.documentElement.scrollTop
+    const scrollLeft = window.scrollX || document.documentElement.scrollLeft
 
     // 限制提示框的水平边界。
     const halfWidth = newEle.offsetWidth / 2

@@ -1,0 +1,39 @@
+---
+import { getBaseConfig, getTranslator } from '@dragonfly/core/config.mjs'
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+import { buildCategoryPaths } from '@dragonfly/core/routes.mjs'
+import ArchiveView from '@dragonfly/layouts/ArchiveView.astro'
+
+export async function getStaticPaths () {
+  const { site, i18n } = getBaseConfig()
+  if (!i18n.enable) return []
+  const perPage = site.per_page || 10
+  const paths: any[] = []
+  for (const loc of i18n.locales) {
+    if (!loc.prefix) continue
+    const localeData = await getLocaleData(loc.code)
+    for (const entry of buildCategoryPaths(localeData, perPage)) {
+      paths.push({
+        params: { lang: loc.prefix, slug: entry.params.slug },
+        props: { ...entry.props, lang: loc.code }
+      })
+    }
+  }
+  return paths
+}
+
+const { lang, cat, docs, currentPage, totalPages, totalCount, basePath, currentPath } = Astro.props
+const t = getTranslator(lang)
+---
+<ArchiveView
+  lang={lang}
+  pageType="category"
+  title={`${t('page.category')}: ${cat.name}`}
+  heading={`${t('page.category')} - ${cat.name}`}
+  totalCount={totalCount}
+  docs={docs}
+  currentPage={currentPage}
+  totalPages={totalPages}
+  basePath={basePath}
+  currentPath={currentPath}
+/>

@@ -1,0 +1,43 @@
+---
+import { getLocaleBundle } from '@dragonfly/core/config.mjs'
+import { getLocaleData } from '@dragonfly/core/content.mjs'
+
+interface Props {
+  name: string
+  lang?: string
+  orderBy?: 'title' | 'date'
+  order?: 1 | -1
+  number?: boolean
+}
+
+const { name, lang = 'zh-CN', orderBy, order, number } = Astro.props
+const { theme } = getLocaleBundle(lang)
+const seriesCfg = theme.series || {}
+const enabled = seriesCfg.enable !== false
+const localeData = await getLocaleData(lang)
+const rawItems = enabled && name ? (localeData.seriesMap.get(name) || []) : []
+const sortBy = orderBy || seriesCfg.order_by || 'title'
+const sortOrder = (order ?? seriesCfg.order ?? 1) === -1 ? -1 : 1
+const useNumber = number !== undefined ? number : seriesCfg.number !== false
+
+const items = rawItems.slice().sort((a: any, b: any) => {
+  const va = sortBy === 'date' ? (a.date?.valueOf?.() || 0) : String(a.title || '').toUpperCase()
+  const vb = sortBy === 'date' ? (b.date?.valueOf?.() || 0) : String(b.title || '').toUpperCase()
+  return va < vb ? (sortOrder === 1 ? -1 : 1) : (va > vb ? (sortOrder === 1 ? 1 : -1) : 0)
+})
+---
+{items.length > 0 && (
+  useNumber ? (
+    <ol class="series-items">
+      {items.map((item: any) => (
+        <li><a href={item.url} title={item.title}>{item.title}</a></li>
+      ))}
+    </ol>
+  ) : (
+    <ul class="series-items">
+      {items.map((item: any) => (
+        <li><a href={item.url} title={item.title}>{item.title}</a></li>
+      ))}
+    </ul>
+  )
+)}

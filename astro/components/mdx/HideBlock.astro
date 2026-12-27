@@ -1,0 +1,13 @@
+---
+interface Props {
+  display?: string
+  bg?: string
+  color?: string
+}
+const { display = 'Click', bg = '', color = '' } = Astro.props
+const style = [bg ? `background-color:${bg}` : '', color ? `color:${color}` : ''].filter(Boolean).join(';')
+---
+<div class="hide-block">
+  <button type="button" class="hide-button" style={style || undefined}>{display}</button>
+  <div class="hide-content"><slot /></div>
+</div>

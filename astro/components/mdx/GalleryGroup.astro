@@ -6,12 +6,13 @@ interface Props {
   img: string
 }
 const { name, desc = '', href, img } = Astro.props
+const isExt = /^https?:\/\//i.test(href || '')
 ---
 <figure class="gallery-group">
   <img class="gallery-group-img no-lightbox" src={img} alt={name} loading="lazy" decoding="async" />
   <figcaption>
     <div class="gallery-group-name">{name}</div>
     <p>{desc}</p>
-    <a href={href} target="_blank" rel="noopener external nofollow noreferrer"></a>
+    <a href={href} aria-label={desc ? `${name} - ${desc}` : name} target={isExt ? '_blank' : undefined} rel={isExt ? 'noopener external nofollow noreferrer' : undefined}></a>
   </figcaption>
 </figure>

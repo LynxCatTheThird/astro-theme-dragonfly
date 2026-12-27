@@ -1,0 +1,76 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// Dragonfly 评论系统容器组件（支持 Artalk / Twikoo / Waline 及双评论切换）。
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+
+interface Props {
+  lang: string
+  enabled?: boolean
+}
+
+const { lang, enabled = true } = Astro.props
+const { theme } = getLocaleBundle(lang)
+const t = getTranslator(lang)
+const commentsCfg = theme.comments || {}
+const rawUse = commentsCfg.use
+const providers: string[] = Array.isArray(rawUse)
+  ? rawUse.map(String).filter(Boolean)
+  : (typeof rawUse === 'string' && rawUse.trim() ? [rawUse.trim()] : [])
+const active = Boolean(enabled && providers.length > 0)
+
+const runtimeConfig = active ? {
+  use: providers,
+  lazyload: Boolean(commentsCfg.lazyload),
+  count: Boolean(commentsCfg.count),
+  assets: {
+    artalk_css: theme.asset?.artalk_css ? urlFor(theme.asset.artalk_css) : '',
+    artalk_js: theme.asset?.artalk_js ? urlFor(theme.asset.artalk_js) : '',
+    twikoo: theme.asset?.twikoo ? urlFor(theme.asset.twikoo) : '',
+    waline_css: theme.asset?.waline_css ? urlFor(theme.asset.waline_css) : '',
+    waline_js: theme.asset?.waline_js ? urlFor(theme.asset.waline_js) : ''
+  },
+  artalk: commentsCfg.artalk || {},
+  twikoo: commentsCfg.twikoo || {},
+  waline: commentsCfg.waline || {}
+} : null
+---
+{active && (
+  <>
+    <hr class="custom-hr" />
+    <div id="post-comment">
+      <div class="comment-head">
+        <div class="comment-headline">
+          <i class="fas fa-comments fa-fw" aria-hidden="true"></i>
+          <span>{' ' + t('comment')}</span>
+        </div>
+        {providers.length > 1 && (
+          <div class="comment-switch">
+            {commentsCfg.text && <span class="first-comment">{providers[0]}</span>}
+            <button
+              id="switch-btn"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              aria-label={providers.join(' / ')}
+            ></button>
+            {commentsCfg.text && <span class="second-comment">{providers[1]}</span>}
+          </div>
+        )}
+      </div>
+      <div class="comment-wrap">
+        {providers.map(name => (
+          <div>
+            {name === 'Twikoo' && <div id="twikoo-wrap"></div>}
+            {name === 'Waline' && <div id="waline-wrap"></div>}
+            {name === 'Artalk' && <div id="artalk-wrap"></div>}
+          </div>
+        ))}
+      </div>
+      <script
+        type="application/json"
+        data-dragonfly-module="comments_runtime"
+        data-comments-config={JSON.stringify(runtimeConfig)}
+      ></script>
+    </div>
+  </>
+)}

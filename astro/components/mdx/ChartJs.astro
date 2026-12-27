@@ -1,0 +1,21 @@
+---
+interface Props {
+  config: Record<string, any> | string
+  width?: number | string
+  abreast?: boolean
+  id?: string
+}
+
+const { config, width, abreast = false, id = '' } = Astro.props
+const srcText = typeof config === 'string' ? config : JSON.stringify(config)
+const widthAttr = width !== undefined && width !== '' ? (String(width).endsWith('%') ? String(width) : `${width}%`) : undefined
+const hasDesc = Astro.slots.has('default')
+---
+<div class:list={['chartjs-container', { 'chartjs-abreast': abreast }]} data-chartjs-id={id} data-width={widthAttr}>
+  <pre class="chartjs-src" hidden>{srcText}</pre>
+  {hasDesc && (
+    <div class="chartjs-desc">
+      <slot />
+    </div>
+  )}
+</div>

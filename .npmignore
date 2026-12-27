@@ -6,7 +6,4 @@ node_modules/
 /pnpm-workspace.yaml
 /test/
 /.github/
-/dist/source/js/build/development/
-/dist/manifest-development.json
-/dist/release/
 /*.tgz

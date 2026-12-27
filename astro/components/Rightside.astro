@@ -5,40 +5,67 @@ interface Props {
   lang: string
   isPost?: boolean
   hasToc?: boolean
+  hasComments?: boolean
 }
-const { lang, isPost = false, hasToc = false } = Astro.props
+const { lang, isPost = false, hasToc = false, hasComments = false } = Astro.props
 const { theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
 const spinClass = theme._motion?.micro !== false ? ' fa-spin' : ''
+
+const orderCfg = theme.rightside?.item_order || {}
+const parseOrder = (raw: any, fallback: string[]) => (
+  orderCfg.enable && typeof raw === 'string' && raw.trim()
+    ? raw.split(',').map(s => s.trim()).filter(Boolean)
+    : fallback
+)
+const hideItems = parseOrder(orderCfg.hide, ['readmode', 'darkmode', 'hideAside'])
+const showItems = parseOrder(orderCfg.show, ['toc', 'chat', 'comment'])
+
+const canRenderHide = (id: string) => {
+  if (id === 'readmode') return Boolean(isPost && theme.post?.readmode)
+  if (id === 'darkmode') return Boolean(theme.darkmode?.enable && theme.darkmode?.button)
+  if (id === 'hideAside') return Boolean(theme.aside?.enable && theme.aside?.button)
+  return false
+}
+const activeHide = hideItems.filter(canRenderHide)
+const activeShow = showItems.filter(id => (id === 'toc' && hasToc) || (id === 'comment' && hasComments))
 ---
 <div id="rightside">
   <div id="rightside-config-hide">
-    {isPost && theme.post?.readmode && (
-      <button id="readmode" type="button" title={t('rightside.readmode_title')}>
-        <i class="fas fa-book-open"></i>
-      </button>
-    )}
-    {theme.darkmode?.enable && theme.darkmode?.button && (
-      <button id="darkmode" type="button" title={t('rightside.night_mode_title')}>
-        <i class="fas fa-adjust"></i>
-      </button>
-    )}
-    {theme.aside?.enable && theme.aside?.button && (
-      <button id="hide-aside-btn" type="button" title={t('rightside.aside')}>
-        <i class="fas fa-arrows-alt-h"></i>
-      </button>
-    )}
+    {activeHide.map(id => (
+      id === 'readmode' ? (
+        <button id="readmode" type="button" title={t('rightside.readmode_title')} aria-label={t('rightside.readmode_title')}>
+          <i class="fas fa-book-open"></i>
+        </button>
+      ) : id === 'darkmode' ? (
+        <button id="darkmode" type="button" title={t('rightside.night_mode_title')} aria-label={t('rightside.night_mode_title')}>
+          <i class="fas fa-adjust"></i>
+        </button>
+      ) : id === 'hideAside' ? (
+        <button id="hide-aside-btn" type="button" title={t('rightside.aside')} aria-label={t('rightside.aside')}>
+          <i class="fas fa-arrows-alt-h"></i>
+        </button>
+      ) : null
+    ))}
   </div>
   <div id="rightside-config-show">
-    <button id="rightside-config" type="button" title={t('rightside.setting')}>
-      <i class={`fas fa-cog${spinClass}`}></i>
-    </button>
-    {hasToc && (
-      <button class="close" id="mobile-toc-button" type="button" title={t('rightside.toc')}>
-        <i class="fas fa-list-ul"></i>
+    {activeHide.length > 0 && (
+      <button id="rightside-config" type="button" title={t('rightside.setting')} aria-label={t('rightside.setting')} aria-expanded="false" aria-controls="rightside-config-hide">
+        <i class={`fas fa-cog${spinClass}`}></i>
       </button>
     )}
-    <button id="go-up" type="button" title={t('rightside.back_to_top')}>
+    {activeShow.map(id => (
+      id === 'toc' ? (
+        <button class="close" id="mobile-toc-button" type="button" title={t('rightside.toc')} aria-label={t('rightside.toc')} aria-expanded="false" aria-controls="card-toc">
+          <i class="fas fa-list-ul"></i>
+        </button>
+      ) : id === 'comment' ? (
+        <a id="to_comment" href="#post-comment" title={t('rightside.scroll_to_comment')} aria-label={t('rightside.scroll_to_comment')}>
+          <i class="fas fa-comments"></i>
+        </a>
+      ) : null
+    ))}
+    <button id="go-up" type="button" title={t('rightside.back_to_top')} aria-label={t('rightside.back_to_top')}>
       <span class="scroll-percent"></span>
       <i class="fas fa-arrow-up"></i>
     </button>

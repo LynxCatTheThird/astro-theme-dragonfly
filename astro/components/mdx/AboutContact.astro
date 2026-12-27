@@ -1,0 +1,75 @@
+---
+import { parseSpan, clampInt, toneClass, cardStyle, isExternalUrl } from './_bento'
+
+interface ContactEntry {
+  name?: string
+  label?: string
+  value?: string
+  handle?: string
+  text?: string
+  note?: string
+  icon?: string
+  url?: string
+  link?: string
+}
+
+interface Props {
+  title?: string
+  icon?: string
+  badge?: string
+  cols?: string | number
+  span?: string | number
+  row?: string | number
+  tone?: string
+  data?: ContactEntry[]
+}
+
+const { title = '', icon, badge = '', cols = 2, span = 6, row = 1, tone = '', data = [] } = Astro.props
+const list = Array.isArray(data) ? data.filter(item => item && (item.name || item.label || item.value || item.handle || item.text)) : []
+const safeCols = clampInt(cols, 1, 3, 2)
+const safeSpan = parseSpan(span, 6)
+const safeRow = clampInt(row, 1, 4, 1)
+const resolvedIcon = icon || (title ? 'fas fa-paper-plane' : '')
+const cls = ['df-bento-card', 'df-about-contact', toneClass(tone)].filter(Boolean).join(' ')
+---
+<section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+  {(title || badge) && (
+    <header class="df-bento-head">
+      <div class="df-bento-title-wrap">
+        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><i class={resolvedIcon} aria-hidden="true"></i></span>}
+        {title && <h2 class="df-bento-title">{title}</h2>}
+      </div>
+      {badge && <span class="df-bento-badge">{badge}</span>}
+    </header>
+  )}
+  <div class="df-bento-body">
+    <div class="df-about-contact-grid" style={`--df-subcols:${safeCols}`}>
+      {list.map(item => {
+        const name = String(item.name || item.label || '')
+        const value = String(item.value || item.handle || item.text || '')
+        const href = item.url || item.link || ''
+        const ext = isExternalUrl(href)
+        const iconCls = item.icon || 'fas fa-link'
+        return href ? (
+          <a class="df-contact-tile df-bento-link" href={href} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>
+            <span class="df-contact-icon" aria-hidden="true"><i class={iconCls} aria-hidden="true"></i></span>
+            <span class="df-contact-body">
+              <span class="df-contact-name">{name || value}</span>
+              {value && name && <span class="df-contact-val">{value}</span>}
+              {item.note && <span class="df-contact-note">{item.note}</span>}
+            </span>
+          </a>
+        ) : (
+          <div class="df-contact-tile">
+            <span class="df-contact-icon" aria-hidden="true"><i class={iconCls} aria-hidden="true"></i></span>
+            <span class="df-contact-body">
+              <span class="df-contact-name">{name || value}</span>
+              {value && name && <span class="df-contact-val">{value}</span>}
+              {item.note && <span class="df-contact-note">{item.note}</span>}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  </div>
+</section>

@@ -12,9 +12,7 @@ const SKIP_TAGS = new Set([
   'noscript',
   'template',
   'svg',
-  'math',
-  'mjx-container',
-  'mjx-assistive-mml'
+  'math'
 ])
 
 const SKIP_CLASSES = new Set([

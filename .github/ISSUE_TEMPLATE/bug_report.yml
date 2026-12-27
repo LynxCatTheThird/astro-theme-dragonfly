@@ -15,7 +15,7 @@ body:
     id: environment
     attributes:
       label: 运行环境
-      description: Node.js、Hexo、浏览器与操作系统版本。
+      description: Node.js、Astro、浏览器与操作系统版本。
     validations:
       required: true
   - type: textarea

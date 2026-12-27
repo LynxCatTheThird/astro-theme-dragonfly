@@ -20,21 +20,6 @@ function getInlineMdProcessor () {
   return inlineMdProcessorPromise
 }
 
-function escapeHtml (str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function safeJsonScript (str) {
-  return String(str ?? '')
-    .replace(/<\/script/gi, '<\\/script')
-    .replace(/<!--/g, '<\\!--')
-}
-
 function stableId (prefix, text) {
   return `${prefix}-${crypto.createHash('sha1').update(text).digest('hex').slice(0, 10)}`
 }
@@ -48,9 +33,16 @@ const INLINE_EXT_RE = new RegExp([
   '(?<!~)~([^\\s~\\r\\n]+)~(?!~)'
 ].join('|'), 'g')
 
-function splitHastInlineExtensions (text, abbrMap) {
+function splitHastInlineExtensions (text, abbrMap, plugins = {}) {
+  const allowMark = plugins.mark !== false
+  const allowSpoiler = plugins.spoiler !== false
+  const allowIns = plugins.ins !== false
+  const allowSup = plugins.sup !== false
+  const allowSub = plugins.sub !== false
+  const anyInlineEnabled = allowMark || allowSpoiler || allowIns || allowSup || allowSub
+
   INLINE_EXT_RE.lastIndex = 0
-  const hasInline = INLINE_EXT_RE.test(text)
+  const hasInline = anyInlineEnabled && INLINE_EXT_RE.test(text)
   INLINE_EXT_RE.lastIndex = 0
   if (!hasInline && (!abbrMap || abbrMap.size === 0)) return null
 
@@ -86,20 +78,24 @@ function splitHastInlineExtensions (text, abbrMap) {
   }
 
   let m
-  while ((m = INLINE_EXT_RE.exec(text)) !== null) {
-    if (m.index > last) pushTextWithAbbr(text.slice(last, m.index))
-    if (m[1] !== undefined) {
-      out.push({ type: 'element', tagName: 'mark', properties: {}, children: [{ type: 'text', value: m[1] }] })
-    } else if (m[2] !== undefined) {
-      out.push({ type: 'element', tagName: 'span', properties: { className: ['spoiler'], tabIndex: 0 }, children: [{ type: 'text', value: m[2] }] })
-    } else if (m[3] !== undefined) {
-      out.push({ type: 'element', tagName: 'ins', properties: {}, children: [{ type: 'text', value: m[3] }] })
-    } else if (m[4] !== undefined) {
-      out.push({ type: 'element', tagName: 'sup', properties: {}, children: [{ type: 'text', value: m[4] }] })
-    } else if (m[5] !== undefined) {
-      out.push({ type: 'element', tagName: 'sub', properties: {}, children: [{ type: 'text', value: m[5] }] })
+  if (hasInline) {
+    while ((m = INLINE_EXT_RE.exec(text)) !== null) {
+      if (m.index > last) pushTextWithAbbr(text.slice(last, m.index))
+      if (m[1] !== undefined && allowMark) {
+        out.push({ type: 'element', tagName: 'mark', properties: {}, children: [{ type: 'text', value: m[1] }] })
+      } else if (m[2] !== undefined && allowSpoiler) {
+        out.push({ type: 'element', tagName: 'span', properties: { className: ['spoiler'], tabIndex: 0 }, children: [{ type: 'text', value: m[2] }] })
+      } else if (m[3] !== undefined && allowIns) {
+        out.push({ type: 'element', tagName: 'ins', properties: {}, children: [{ type: 'text', value: m[3] }] })
+      } else if (m[4] !== undefined && allowSup) {
+        out.push({ type: 'element', tagName: 'sup', properties: {}, children: [{ type: 'text', value: m[4] }] })
+      } else if (m[5] !== undefined && allowSub) {
+        out.push({ type: 'element', tagName: 'sub', properties: {}, children: [{ type: 'text', value: m[5] }] })
+      } else {
+        pushTextWithAbbr(m[0])
+      }
+      last = m.index + m[0].length
     }
-    last = m.index + m[0].length
   }
 
   if (last === 0) {
@@ -117,62 +113,67 @@ function splitHastInlineExtensions (text, abbrMap) {
 export function remarkDragonfly () {
   return async (tree, file) => {
     const { theme } = getBaseConfig()
+    const mdPlugins = theme.markdown?.plugins || {}
     const mermaidJobs = []
     const chartDescJobs = []
     const abbrMap = new Map()
 
     // 0. 收集 *[ABBR]: Definition 缩写定义并传给 rehypeDragonfly（MD 与 MDX 均生效）
-    visit(tree, 'paragraph', (node, index, parent) => {
-      if (!parent || typeof index !== 'number') return
-      if (node.children?.length === 1 && node.children[0].type === 'text') {
-        const lines = String(node.children[0].value || '').split(/\r?\n/)
-        const remain = []
-        let foundAbbr = false
-        for (const line of lines) {
-          const am = line.match(/^\*\[([^\]]+)\]:\s*(.+)$/)
-          if (am) {
-            abbrMap.set(am[1].trim(), am[2].trim())
-            foundAbbr = true
-          } else {
-            remain.push(line)
+    if (mdPlugins.abbr !== false) {
+      visit(tree, 'paragraph', (node, index, parent) => {
+        if (!parent || typeof index !== 'number') return
+        if (node.children?.length === 1 && node.children[0].type === 'text') {
+          const lines = String(node.children[0].value || '').split(/\r?\n/)
+          const remain = []
+          let foundAbbr = false
+          for (const line of lines) {
+            const am = line.match(/^\*\[([^\]]+)\]:\s*(.+)$/)
+            if (am) {
+              abbrMap.set(am[1].trim(), am[2].trim())
+              foundAbbr = true
+            } else {
+              remain.push(line)
+            }
+          }
+          if (foundAbbr) {
+            if (remain.join('\n').trim()) node.children[0].value = remain.join('\n')
+            else parent.children.splice(index, 1)
+            return index
           }
         }
-        if (foundAbbr) {
-          if (remain.join('\n').trim()) node.children[0].value = remain.join('\n')
-          else parent.children.splice(index, 1)
-          return index
-        }
-      }
-    })
+      })
+    }
     if (file?.data) file.data.dragonflyAbbr = abbrMap
 
     // 0.5 定义列表（Term\n: Definition），使用 hName/hChildren 以便 MD 与 MDX 同时生效
-    visit(tree, 'paragraph', (node, index, parent) => {
-      if (!parent || typeof index !== 'number') return
-      if (node.children?.length === 1 && node.children[0].type === 'text') {
-        const raw = String(node.children[0].value || '')
-        if (!/\r?\n:\s+/.test(raw)) return
-        const lines = raw.split(/\r?\n/)
-        const pairs = []
-        let curTerm = null
-        for (const line of lines) {
-          const dm = line.match(/^:\s+(.+)$/)
-          if (dm && curTerm !== null) pairs.push({ dt: curTerm, dd: dm[1].trim() })
-          else if (line.trim()) curTerm = line.trim()
-        }
-        if (pairs.length) {
-          const hChildren = []
-          for (const p of pairs) {
-            hChildren.push({ type: 'element', tagName: 'dt', properties: {}, children: [{ type: 'text', value: p.dt }] })
-            hChildren.push({ type: 'element', tagName: 'dd', properties: {}, children: [{ type: 'text', value: p.dd }] })
+    if (mdPlugins.dl !== false) {
+      visit(tree, 'paragraph', (node, index, parent) => {
+        if (!parent || typeof index !== 'number') return
+        if (node.children?.length === 1 && node.children[0].type === 'text') {
+          const raw = String(node.children[0].value || '')
+          if (!/\r?\n:\s+/.test(raw)) return
+          const lines = raw.split(/\r?\n/)
+          const pairs = []
+          let curTerm = null
+          for (const line of lines) {
+            const dm = line.match(/^:\s+(.+)$/)
+            if (dm && curTerm !== null) pairs.push({ dt: curTerm, dd: dm[1].trim() })
+            else if (line.trim()) curTerm = line.trim()
           }
-          parent.children[index] = {
-            type: 'dragonflyDl',
-            data: { hName: 'dl', hProperties: {}, hChildren }
+          if (pairs.length) {
+            const hChildren = []
+            for (const p of pairs) {
+              hChildren.push({ type: 'element', tagName: 'dt', properties: {}, children: [{ type: 'text', value: p.dt }] })
+              hChildren.push({ type: 'element', tagName: 'dd', properties: {}, children: [{ type: 'text', value: p.dd }] })
+            }
+            parent.children[index] = {
+              type: 'dragonflyDl',
+              data: { hName: 'dl', hProperties: {}, hChildren }
+            }
           }
         }
-      }
-    })
+      })
+    }
 
     // 1. :::note{type="..." style="..." icon="..." noIcon="true"}
     visit(tree, 'containerDirective', node => {
@@ -271,7 +272,7 @@ export function remarkDragonfly () {
       }
     })
 
-    // 并发渲染 Chart.js <!-- desc --> 内部 Markdown（含行内 HTML），经 base64 占位无损还原以兼容 MDX
+    // 并发渲染 Chart.js <!-- desc --> 内部 Markdown（含行内 HTML），经 base64 占位在中间件还原以兼容 MDX
     if (chartDescJobs.length) {
       const mdProc = await getInlineMdProcessor()
       await Promise.all(chartDescJobs.map(async job => {
@@ -286,11 +287,23 @@ export function remarkDragonfly () {
       }))
     }
 
-    // 并发执行 Mermaid 13 SSR 预渲染（双主题内联 SVG）
+    // 并发执行 Mermaid 13 SSR 预渲染（双主题内联 SVG）；若显式配置 render: 'client' 则交由客户端渲染
     if (mermaidJobs.length) {
       const mermaidConfig = theme.charts?.mermaid || {}
+      const useClientOnly = mermaidConfig.render === 'client'
       const darkmodeEnabled = theme.darkmode?.enable !== false
       await Promise.all(mermaidJobs.map(async job => {
+        if (useClientOnly) {
+          job.parent.children[job.index] = {
+            type: 'dragonflyMermaid',
+            data: {
+              hName: 'div',
+              hProperties: { className: ['mermaid-wrap'] },
+              hChildren: [{ type: 'element', tagName: 'pre', properties: { className: ['mermaid-src'] }, children: [{ type: 'text', value: job.val }] }]
+            }
+          }
+          return
+        }
         try {
           const html = await renderMermaidBlock({
             source: job.val,
@@ -300,7 +313,7 @@ export function remarkDragonfly () {
             occurrence: job.occurrence
           })
           if (!html) throw new Error('Empty Mermaid SSR output')
-          // 用 base64 占位节点在 middleware / EncryptedGate 中无损还原已渲染的双主题 SVG，兼容 MDX
+          // 用 base64 占位节点在 middleware / EncryptedGate 中还原已渲染的双主题 SVG，兼容 MDX
           job.parent.children[job.index] = {
             type: 'dragonflyMermaid',
             data: {
@@ -326,7 +339,7 @@ export function remarkDragonfly () {
 }
 
 /**
- * 原生 Shiki Transformer：输出与 dev:scripts/common/shiki.js 1:1 一致的
+ * 原生 Shiki Transformer：输出与 Dragonfly 样式对齐的
  * figure.highlight.shiki > table > tr > (td.gutter + td.code) 结构，
  * 并将双主题 CSS 变量提升至 <figure>，工具栏与折叠按钮由客户端 article.js 挂载。
  */
@@ -444,14 +457,16 @@ const SKIP_SUBTREE_CLASSES = ['highlight', 'shiki', 'katex', 'mermaid-wrap', 'ec
  */
 export function rehypeDragonfly () {
   return (tree, file) => {
-    const { site } = getBaseConfig()
+    const { site, theme } = getBaseConfig()
     const siteHost = (() => {
       try { return new URL(site.url).hostname } catch { return '' }
     })()
     const abbrMap = file?.data?.dragonflyAbbr || null
+    const mdPlugins = theme.markdown?.plugins || {}
+    const clickToScroll = Boolean(theme.post?.anchor?.click_to_scroll)
 
     visit(tree, (node, index, parent) => {
-      // 0. 遇到代码块、数学公式、图表、SVG 等子树直接 SKIP，绝不改写内部文本
+      // 0. 遇到代码块、数学公式、图表、SVG 等子树直接 SKIP，跳过内部文本改写
       if (node.type === 'element') {
         const tag = node.tagName ? String(node.tagName).toLowerCase() : ''
         if (SKIP_SUBTREE_TAGS.has(tag)) return SKIP
@@ -462,7 +477,7 @@ export function rehypeDragonfly () {
 
       // 1. HAST 文本节点扩展语法（==mark== / !!spoiler!! / ++ins++ / ^sup^ / ~sub~ / abbr）
       if (node.type === 'text' && parent && typeof index === 'number') {
-        const replaced = splitHastInlineExtensions(String(node.value || ''), abbrMap)
+        const replaced = splitHastInlineExtensions(String(node.value || ''), abbrMap, mdPlugins)
         if (replaced) {
           parent.children.splice(index, 1, ...replaced)
           return index + replaced.length
@@ -472,15 +487,42 @@ export function rehypeDragonfly () {
 
       if (node.type !== 'element') return
 
-      // 2. 站外链接添加 target="_blank" 与安全 rel
+      // 1.5 标题点击跳转锚点（theme.post.anchor.click_to_scroll）
+      if (clickToScroll && /^h[1-6]$/.test(node.tagName) && node.properties?.id) {
+        const hasAnchor = Array.isArray(node.children) && node.children.some(
+          c => c.type === 'element' && c.tagName === 'a' && String(c.properties?.className || '').includes('headerlink')
+        )
+        if (!hasAnchor) {
+          node.children = node.children || []
+          node.children.unshift({
+            type: 'element',
+            tagName: 'a',
+            properties: {
+              className: ['headerlink'],
+              href: `#${node.properties.id}`,
+              'aria-hidden': 'true',
+              tabIndex: -1
+            },
+            children: []
+          })
+        }
+      }
+
+      // 2. 站外链接添加 target="_blank" 与安全 rel（遵循 theme.seo.nofollow 配置）
       if (node.tagName === 'a' && node.properties?.href) {
         const href = String(node.properties.href)
         if (/^https?:\/\//i.test(href)) {
           try {
             const u = new URL(href)
             if (!siteHost || u.hostname !== siteHost) {
+              const nofollowCfg = theme.seo?.nofollow || {}
+              const nofollowEnable = nofollowCfg.enable !== false
+              const excludes = Array.isArray(nofollowCfg.exclude) ? nofollowCfg.exclude : []
+              const excluded = excludes.some(host => host && (u.hostname === host || u.hostname.endsWith(`.${host}`)))
               node.properties.target = '_blank'
-              node.properties.rel = 'noopener external nofollow noreferrer'
+              node.properties.rel = (nofollowEnable && !excluded)
+                ? 'noopener external nofollow noreferrer'
+                : 'noopener noreferrer'
             }
           } catch {}
         }
@@ -495,6 +537,11 @@ export function rehypeDragonfly () {
           if (!node.properties.loading) node.properties.loading = 'lazy'
           if (!node.properties.decoding) node.properties.decoding = 'async'
         }
+      }
+
+      // 4. GFM 任务列表复选框无障碍名称
+      if (node.tagName === 'input' && node.properties?.type === 'checkbox' && !node.properties['aria-label']) {
+        node.properties['aria-label'] = node.properties.checked ? 'Completed task' : 'Incomplete task'
       }
     })
   }
