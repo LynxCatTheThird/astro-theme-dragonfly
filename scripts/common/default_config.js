@@ -85,16 +85,7 @@ module.exports = {
       enter: 'fade-up',
       page_transition: 'slide-up',
       theme_transition: 'ripple',
-      home_parallax: true,
-      micro: true
-    },
-    // 视觉材质系统（统一配色与无描边卡片语言，仅调节各层材质质感）
-    visual: {
-      surface: 'solid',
-      nav_glass: 'frosted',
-      dialog_glass: 'frosted',
-      shadow: 'soft',
-      glow: 'none'
+      home_parallax: true
     },
     mask: {
       header: true,

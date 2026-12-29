@@ -69,6 +69,9 @@ const showSecondLine = Boolean(
   showPagePv ||
   showCommentCount
 )
+const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.edit?.url && doc?.entry?.filePath)
+  ? `${String(theme.post.edit.url).replace(/\/+$/, '')}/${String(doc.entry.filePath).replace(/^\/+/, '')}`
+  : ''
 ---
 <header class={fullHeaderClass} id="page-header" style={useParallax ? undefined : bgStyle}>
   {useParallax && (
@@ -107,7 +110,14 @@ const showSecondLine = Boolean(
 
   {pageType === 'post' && doc && bgImg && (
     <div id="post-info">
-      <h1 class="post-title">{doc.title}</h1>
+      <h1 class="post-title">
+        {doc.title}
+        {editUrl && (
+          <a class="post-edit-link" href={editUrl} title={t('post.edit')} target="_blank" rel="noopener noreferrer">
+            <i class="fas fa-pencil-alt"></i>
+          </a>
+        )}
+      </h1>
       <div id="post-meta">
         <div class="meta-firstline">
           {dateType && (

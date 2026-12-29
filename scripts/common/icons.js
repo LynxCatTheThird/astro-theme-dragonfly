@@ -338,40 +338,57 @@ function transformIconsHtml (html) {
 }
 
 const INLINE_ICON_SVG_RE = /<svg aria-hidden="true" viewBox="([^"]+)"><path fill="currentColor" d="([^"]+)"\s*\/?><\/svg>/g
+const BODY_OPEN_RE = /<body\b[^>]*>/i
+const BODY_CLOSE_RE = /<\/body>/i
 const BODY_WRAP_OPEN_RE = /<div\b[^>]*\bid=["']body-wrap["'][^>]*>/i
 
 /**
- * 将 #body-wrap 内出现次数 >= 2 的内联图标 SVG 折叠为页内 <symbol>/<use> 精灵图。
- * 仅作用于 Swup 整体替换的 #body-wrap 容器内部，持久化侧栏/右下角按钮保持独立 <path>，
- * 避免切页后跨容器引用失效；同时对已含 df-icon-sprite 的 HTML 保持幂等。
+ * 将出现次数 >= 2 的内联图标 SVG 折叠为页内 <symbol>/<use> 精灵图。
+ * Astro <ClientRouter /> 切页时整页替换 <body>，当存在完整 <body>...</body> 时覆盖全页（含 #sidebar 抽屉、#body-wrap、#rightside 与搜索弹窗）；
+ * 若输入仅为局部 #body-wrap 片段（如单元测试）则平滑回退至 #body-wrap 作用域，且对已含 df-icon-sprite 的 HTML 保持幂等。
  */
 function deduplicateBodyWrapSvgs (html) {
   if (typeof html !== 'string' || !html) return html
-  if (!html.includes('id="body-wrap"') && !html.includes("id='body-wrap'")) return html
   if (html.includes('class="df-icon-sprite"')) return html
 
-  const openMatch = BODY_WRAP_OPEN_RE.exec(html)
-  if (!openMatch) return html
-  const contentStart = openMatch.index + openMatch[0].length
-
-  // 扫描平衡的 <div>...</div> 找到 #body-wrap 精确闭合边界。
-  const divTokenRe = /<(\/)?div\b[^>]*>/gi
-  divTokenRe.lastIndex = contentStart
-  let depth = 1
+  let contentStart = -1
   let contentEnd = -1
-  let tok
-  while ((tok = divTokenRe.exec(html)) !== null) {
-    if (tok[1]) {
-      depth--
-      if (depth === 0) {
-        contentEnd = tok.index
-        break
-      }
-    } else if (!tok[0].endsWith('/>')) {
-      depth++
+
+  const bodyOpen = BODY_OPEN_RE.exec(html)
+  if (bodyOpen) {
+    const startIdx = bodyOpen.index + bodyOpen[0].length
+    const tail = html.slice(startIdx)
+    const bodyClose = BODY_CLOSE_RE.exec(tail)
+    if (bodyClose) {
+      contentStart = startIdx
+      contentEnd = startIdx + bodyClose.index
     }
   }
-  if (contentEnd === -1) return html
+
+  if (contentStart === -1) {
+    if (!html.includes('id="body-wrap"') && !html.includes("id='body-wrap'")) return html
+    const openMatch = BODY_WRAP_OPEN_RE.exec(html)
+    if (!openMatch) return html
+    contentStart = openMatch.index + openMatch[0].length
+
+    const divTokenRe = /<(\/)?div\b[^>]*>/gi
+    divTokenRe.lastIndex = contentStart
+    let depth = 1
+    let tok
+    while ((tok = divTokenRe.exec(html)) !== null) {
+      if (tok[1]) {
+        depth--
+        if (depth === 0) {
+          contentEnd = tok.index
+          break
+        }
+      } else if (!tok[0].endsWith('/>')) {
+        depth++
+      }
+    }
+  }
+
+  if (contentStart === -1 || contentEnd === -1) return html
 
   const inner = html.slice(contentStart, contentEnd)
   const counts = new Map()

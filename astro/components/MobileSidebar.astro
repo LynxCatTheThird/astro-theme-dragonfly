@@ -24,18 +24,21 @@ function parseGroupLabel (rawKey: string) {
   const parts = String(rawKey || '').split('||').map(s => s.trim())
   return {
     label: parts[0] || '',
-    icon: parts[1] || ''
+    icon: parts[1] || '',
+    hide: parts[2] === 'hide'
   }
 }
 
 const menuEntries = Object.entries(theme.menu || {})
 const showSwitcher = Boolean(i18n.enable && i18n.switcher && switcherLocales.length > 1)
+const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.gif').replace(/'/g, "\\'")
 ---
+{(menuEntries.length > 0 || showSwitcher) && (
 <div id="sidebar">
-  <div id="menu-mask"></div>
-  <div id="sidebar-menus">
+  <div id="menu-mask" aria-hidden="true"></div>
+  <div id="sidebar-menus" role="navigation" aria-label="Mobile menu" aria-hidden="true" inert>
     <div class="avatar-img text-center">
-      <img src={theme.avatar?.img} width="110" height="110" alt="avatar" loading="lazy" decoding="async" />
+      <img src={theme.avatar?.img} width="110" height="110" alt="avatar" loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${avatarFallback}'`} />
     </div>
     <div class="site-data text-center">
       <a href={urlFor('/archives/', lang)}>
@@ -52,13 +55,14 @@ const showSwitcher = Boolean(i18n.enable && i18n.switcher && switcherLocales.len
       </a>
     </div>
 
+    {menuEntries.length > 0 && (
     <div class="menus_items">
       {menuEntries.map(([label, val]) => {
         if (typeof val === 'object' && val !== null) {
           const group = parseGroupLabel(label)
           return (
             <div class="menus_item">
-              <span class="site-page group" role="button" tabindex="0" aria-expanded="true">
+              <span class={`site-page group${group.hide ? ' hide' : ''}`} role="button" tabindex="0" aria-expanded={group.hide ? 'false' : 'true'}>
                 {group.icon && <i class={`fa-fw ${group.icon}`}></i>}
                 <span> {group.label}</span>
                 <i class="fas fa-chevron-down"></i>
@@ -90,6 +94,7 @@ const showSwitcher = Boolean(i18n.enable && i18n.switcher && switcherLocales.len
         )
       })}
     </div>
+    )}
 
     {showSwitcher && (
       <div class="menus_items i18n-switcher-mobile">
@@ -120,3 +125,4 @@ const showSwitcher = Boolean(i18n.enable && i18n.switcher && switcherLocales.len
     )}
   </div>
 </div>
+)}

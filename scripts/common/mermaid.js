@@ -2,6 +2,8 @@
 // Dragonfly 项目文件；来源与署名见 NOTICE。
 'use strict'
 
+const fs = require('node:fs')
+const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { pathToFileURL } = require('node:url')
 
@@ -12,9 +14,62 @@ const unescapeHTML = str => String(str)
   .replace(/&gt;/g, '>')
   .replace(/&amp;/g, '&')
 
+const CACHE_SCHEMA_VERSION = 1
 const MAX_CACHE_SIZE = 500
+const MERMAID_CACHE_FILE = path.join(process.cwd(), '.astro', 'dragonfly-cache', 'mermaid-v1.json')
 const renderCache = new Map()
+const inFlightRenders = new Map()
+let diskCacheLoaded = false
+let diskCacheDirty = false
+let flushHookBound = false
+let flushTimer = null
 let mermaidInstancePromise = null
+
+function ensureDiskCacheLoaded () {
+  if (diskCacheLoaded) return
+  diskCacheLoaded = true
+  try {
+    if (fs.existsSync(MERMAID_CACHE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(MERMAID_CACHE_FILE, 'utf8'))
+      if (parsed && parsed.v === CACHE_SCHEMA_VERSION && parsed.entries && typeof parsed.entries === 'object') {
+        for (const [k, val] of Object.entries(parsed.entries)) {
+          if (typeof val === 'string' && renderCache.size < MAX_CACHE_SIZE) {
+            renderCache.set(k, val)
+          }
+        }
+      }
+    }
+  } catch {}
+}
+
+function flushMermaidCache () {
+  if (flushTimer) {
+    clearTimeout(flushTimer)
+    flushTimer = null
+  }
+  if (!diskCacheDirty) return
+  diskCacheDirty = false
+  try {
+    fs.mkdirSync(path.dirname(MERMAID_CACHE_FILE), { recursive: true })
+    const entries = Object.fromEntries(renderCache.entries())
+    const tmpFile = `${MERMAID_CACHE_FILE}.${process.pid}.tmp`
+    fs.writeFileSync(tmpFile, JSON.stringify({ v: CACHE_SCHEMA_VERSION, entries }), 'utf8')
+    fs.renameSync(tmpFile, MERMAID_CACHE_FILE)
+  } catch {}
+}
+
+function scheduleMermaidFlush () {
+  if (!flushHookBound) {
+    flushHookBound = true
+    process.once('beforeExit', () => flushMermaidCache())
+  }
+  if (flushTimer) clearTimeout(flushTimer)
+  flushTimer = setTimeout(() => {
+    flushTimer = null
+    flushMermaidCache()
+  }, 400)
+  flushTimer.unref?.()
+}
 
 const MERMAID_WRAP_RE = /<div class="mermaid-wrap">\s*<pre\b([^>]*)>([\s\S]*?)<\/pre>\s*<\/div>/g
 const MERMAID_CODE_RE = /<pre><code class="(?:language-)?mermaid">([\s\S]*?)<\/code><\/pre>/g
@@ -60,11 +115,15 @@ const setCache = (key, value) => {
     renderCache.delete(renderCache.keys().next().value)
   }
   renderCache.set(key, value)
+  diskCacheDirty = true
+  scheduleMermaidFlush()
 }
 
 const renderMermaidBlock = async ({ source, blockConfig = {}, mermaidConfig = {}, darkmodeEnabled = true, occurrence = 0 }) => {
   const trimmed = source.trim()
   if (!trimmed) return null
+
+  ensureDiskCacheLoaded()
 
   const baseOptions = (mermaidConfig.options && typeof mermaidConfig.options === 'object' && !Array.isArray(mermaidConfig.options))
     ? mermaidConfig.options
@@ -85,36 +144,50 @@ const renderMermaidBlock = async ({ source, blockConfig = {}, mermaidConfig = {}
   const hash = createHash('sha256').update(cachePayload).digest('hex').slice(0, 12)
   const baseId = `df-mmd-${hash}`
 
+  // 优先命中内存 / .astro 磁盘缓存（热构建下甚至无需 import 庞大的 mermaid 13 ESM 依赖图）；并发同图共享同一个 Promise 防止重复渲染。
   let html = renderCache.get(hash)
   if (!html) {
-    const ensureSvgLabel = svg => {
-      if (typeof svg !== 'string') return ''
-      return svg.replace(/<svg\b([^>]*)>/, (tag, attrs) => {
-        if (/\baria-label(?:ledby)?=/i.test(attrs)) return tag
-        const desc = attrs.match(/\baria-roledescription="([^"]+)"/i)?.[1]
-        const label = desc ? `Mermaid ${desc} diagram` : 'Mermaid diagram'
-        return `<svg${attrs} aria-label="${label}">`
-      })
+    let pending = inFlightRenders.get(hash)
+    if (!pending) {
+      pending = (async () => {
+        const ensureSvgLabel = svg => {
+          if (typeof svg !== 'string') return ''
+          return svg.replace(/<svg\b([^>]*)>/, (tag, attrs) => {
+            if (/\baria-label(?:ledby)?=/i.test(attrs)) return tag
+            const desc = attrs.match(/\baria-roledescription="([^"]+)"/i)?.[1]
+            const label = desc ? `Mermaid ${desc} diagram` : 'Mermaid diagram'
+            return `<svg${attrs} aria-label="${label}">`
+          })
+        }
+        const mermaid = await getMermaidInstance()
+        let renderedHtml
+        if (dualTheme) {
+          const lightConfig = { ...baseOptions, ...blockConfig, theme: lightTheme }
+          const darkConfig = { ...baseOptions, ...blockConfig, theme: darkTheme }
+          const [lightResult, darkResult] = await Promise.all([
+            mermaid.render(`${baseId}-l`, trimmed, { config: lightConfig }),
+            mermaid.render(`${baseId}-d`, trimmed, { config: darkConfig })
+          ])
+          renderedHtml = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg mermaid-svg-light">${ensureSvgLabel(lightResult.svg)}</div><div class="mermaid-svg mermaid-svg-dark">${ensureSvgLabel(darkResult.svg)}</div></div>`
+        } else {
+          const singleConfig = {
+            ...baseOptions,
+            ...blockConfig,
+            ...(blockConfig.theme ? {} : { theme: lightTheme })
+          }
+          const result = await mermaid.render(baseId, trimmed, { config: singleConfig })
+          renderedHtml = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg">${ensureSvgLabel(result.svg)}</div></div>`
+        }
+        setCache(hash, renderedHtml)
+        return renderedHtml
+      })()
+      inFlightRenders.set(hash, pending)
     }
-    const mermaid = await getMermaidInstance()
-    if (dualTheme) {
-      const lightConfig = { ...baseOptions, ...blockConfig, theme: lightTheme }
-      const darkConfig = { ...baseOptions, ...blockConfig, theme: darkTheme }
-      const [lightResult, darkResult] = await Promise.all([
-        mermaid.render(`${baseId}-l`, trimmed, { config: lightConfig }),
-        mermaid.render(`${baseId}-d`, trimmed, { config: darkConfig })
-      ])
-      html = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg mermaid-svg-light">${ensureSvgLabel(lightResult.svg)}</div><div class="mermaid-svg mermaid-svg-dark">${ensureSvgLabel(darkResult.svg)}</div></div>`
-    } else {
-      const singleConfig = {
-        ...baseOptions,
-        ...blockConfig,
-        ...(blockConfig.theme ? {} : { theme: lightTheme })
-      }
-      const result = await mermaid.render(baseId, trimmed, { config: singleConfig })
-      html = `<div class="mermaid-wrap mermaid-ssr" data-mermaid-ssr="1"><div class="mermaid-svg">${ensureSvgLabel(result.svg)}</div></div>`
+    try {
+      html = await pending
+    } finally {
+      inFlightRenders.delete(hash)
     }
-    setCache(hash, html)
   }
 
   if (occurrence > 0) {
@@ -203,10 +276,12 @@ const renderMermaidHtml = async (html, { mermaidConfig = {}, darkmodeEnabled = t
 
 const clearMermaidCache = () => {
   renderCache.clear()
+  inFlightRenders.clear()
 }
 
 module.exports = {
   renderMermaidBlock,
   renderMermaidHtml,
-  clearMermaidCache
+  clearMermaidCache,
+  flushMermaidCache
 }

@@ -1,8 +1,9 @@
 ---
-import { getBaseConfig, getTranslator } from '@dragonfly/core/config.mjs'
+import { getBaseConfig, getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 import { getLocaleData } from '@dragonfly/core/content.mjs'
 import { buildTagPaths } from '@dragonfly/core/routes.mjs'
 import ArchiveView from '@dragonfly/layouts/ArchiveView.astro'
+import HomeView from '@dragonfly/layouts/HomeView.astro'
 
 export async function getStaticPaths () {
   const { site, i18n } = getBaseConfig()
@@ -15,17 +16,34 @@ export async function getStaticPaths () {
 }
 
 const { lang, tag, docs, currentPage, totalPages, totalCount, basePath, currentPath } = Astro.props
+const { theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
+const pageTitle = `${t('page.tag')}: ${tag.name}`
+const perImg = theme.banner?.tag_per?.[tag.name]
 ---
-<ArchiveView
-  lang={lang}
-  pageType="tag"
-  title={`${t('page.tag')}: ${tag.name}`}
-  heading={`${t('page.tag')} - ${tag.name}`}
-  totalCount={totalCount}
-  docs={docs}
-  currentPage={currentPage}
-  totalPages={totalPages}
-  basePath={basePath}
-  currentPath={currentPath}
-/>
+{theme.home?.tag_ui === 'index' ? (
+  <HomeView
+    lang={lang}
+    pageType="tag"
+    title={pageTitle}
+    docs={docs}
+    currentPage={currentPage}
+    totalPages={totalPages}
+    basePath={basePath}
+    topImg={perImg}
+  />
+) : (
+  <ArchiveView
+    lang={lang}
+    pageType="tag"
+    title={pageTitle}
+    heading={`${t('page.tag')} - ${tag.name}`}
+    totalCount={totalCount}
+    docs={docs}
+    currentPage={currentPage}
+    totalPages={totalPages}
+    basePath={basePath}
+    currentPath={currentPath}
+    topImg={perImg}
+  />
+)}

@@ -1,26 +1,22 @@
 ---
 interface Props {
   url?: string
-  images?: Array<{ src: string; alt?: string; title?: string }>
+  images?: Array<{ src?: string; url?: string; alt?: string; title?: string }>
+  button?: boolean
   limit?: number
+  firstLimit?: number
 }
-const { url = '', images = [], limit = 10 } = Astro.props
-const data = images.map(img => ({ url: img.src, alt: img.alt || '', title: img.title || '' }))
+const { url = '', images = [], button, limit = 10, firstLimit = 10 } = Astro.props
+const data = images.map(img => ({ url: img.src || img.url || '', alt: img.alt || '', title: img.title || '' }))
+const isUrl = Boolean(url)
+const useButton = button !== undefined ? Boolean(button) : isUrl
 ---
-{url ? (
-  <div class="gallery-container" data-type="url" data-button="true" data-limit={limit}>
-    <div class="gallery-data">{url}</div>
-    <div class="gallery-items"></div>
-  </div>
-) : (
-  <div class="gallery-container" data-type="data" data-button="false" data-limit={limit}>
-    <div class="gallery-data">{JSON.stringify(data)}</div>
-    <div class="gallery-items">
-      {images.map(img => (
-        <figure class="gallery-item">
-          <img src={img.src} alt={img.alt || ''} title={img.title || undefined} loading="lazy" decoding="async" />
-        </figure>
-      ))}
-    </div>
-  </div>
-)}
+<div
+  class="gallery-container"
+  data-type={isUrl ? 'url' : 'data'}
+  data-button={useButton ? 'true' : 'false'}
+  data-limit={limit}
+  data-first={firstLimit}
+>
+  <div class="gallery-items">{isUrl ? url : JSON.stringify(data)}</div>
+</div>

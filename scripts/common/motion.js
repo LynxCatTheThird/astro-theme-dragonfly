@@ -47,8 +47,7 @@ const MOTION_DEFAULTS = {
   enter: 'fade-up',
   page_transition: 'slide-up',
   theme_transition: 'ripple',
-  home_parallax: true,
-  micro: true
+  home_parallax: true
 }
 
 const VALID_CURVES = Object.keys(MOTION_CURVES)
@@ -77,8 +76,7 @@ function resolveMotionConfig (themeConfig = {}) {
     enter: enterVal,
     page_transition: resolveEnum(raw.page_transition, VALID_PAGE_TRANSITIONS, MOTION_DEFAULTS.page_transition),
     theme_transition: resolveEnum(raw.theme_transition, VALID_THEME_TRANSITIONS, MOTION_DEFAULTS.theme_transition),
-    home_parallax: resolveBool(raw.home_parallax, MOTION_DEFAULTS.home_parallax),
-    micro: resolveBool(raw.micro, MOTION_DEFAULTS.micro)
+    home_parallax: resolveBool(raw.home_parallax, MOTION_DEFAULTS.home_parallax)
   }
 }
 

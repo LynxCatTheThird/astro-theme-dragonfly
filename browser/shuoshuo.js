@@ -93,8 +93,8 @@ import { ICON_COMMENTS, ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_CIRCLE_EXCLA
         ele.classList.remove('no-comment')
         ele.innerHTML = commentDiv
         const key = `${location.pathname.replace(/\/$/, '')}?key=${ele.getAttribute('data-key')}`
-        dragonfly.switchComments(ele, key)
-        shuoshuoComment?.loadComment?.(ele, key)
+        if (shuoshuoComment?.loadComment) shuoshuoComment.loadComment(ele, key)
+        else dragonfly.switchComments(ele, key)
       }
     }
   }

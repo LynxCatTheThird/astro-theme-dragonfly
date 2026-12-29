@@ -43,10 +43,10 @@
     background: var(--exit-btn-bg);
     color: var(--exit-btn-color);
     font-size: 16px;
-    transition: background-color 0.2s ease, transform 0.2s ease;
+    transition: background-color 0.2s ease;
     border-radius: calc(8px * var(--radius-scale));
 
-    &:hover { background: var(--exit-btn-hover); transform: translateY(-1px); }
+    &:hover { background: var(--exit-btn-hover); }
   }
 
   & #rightside {

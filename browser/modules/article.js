@@ -4,7 +4,7 @@ import { escapeHtml } from '../shared/html.js'
 import { renderIcon, updateIcon } from '../shared/icons.js'
 import { ICON_ANGLE_DOWN, ICON_PASTE, ICON_EXPAND, ICON_COMPRESS, ICON_ANGLE_DOUBLE_DOWN } from '../shared/ui-icons.js'
 
-const addHighlightTool = $article => {
+const addHighlightTool = ($article, mountSignal) => {
   const highLight = GLOBAL_CONFIG.highlight
   if (!highLight) return
 
@@ -126,32 +126,44 @@ const addHighlightTool = $article => {
     clickEle.setAttribute('aria-pressed', isFullpage ? 'true' : 'false')
   }
 
-  const highlightToolsFn = e => {
-    const $target = e.target.classList
-    const currentElement = e.currentTarget
-    if ($target.contains('expand')) highlightShrinkFn(currentElement, e.target)
-    else if ($target.contains('copy-button')) highlightCopyFn(currentElement, e.target)
-    else if ($target.contains('fullpage-button')) codeFullpage(currentElement, e.target)
+  const dispatchToolsAction = (toolsEl, actionEl) => {
+    const cls = actionEl.classList
+    if (cls.contains('expand')) highlightShrinkFn(toolsEl, actionEl)
+    else if (cls.contains('copy-button')) highlightCopyFn(toolsEl, actionEl)
+    else if (cls.contains('fullpage-button')) codeFullpage(toolsEl, actionEl)
   }
 
-  const highlightToolsKeyFn = e => {
+  // 采用 $article 级事件委托处理全部代码块工具栏与展开按钮，兼容构建期 SSR 预渲染的 .highlight-tools，避免为每个代码块单独绑定监听器。
+  dragonfly.addPageEventListener($article, 'click', e => {
+    const expandBtn = e.target.closest?.('.code-expand-btn')
+    if (expandBtn && $article.contains(expandBtn)) {
+      const expanded = expandBtn.classList.toggle('expand-done')
+      expandBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false')
+      return
+    }
+    const actionEl = e.target.closest?.('.highlight-tools .expand, .highlight-tools .copy-button, .highlight-tools .fullpage-button')
+    if (!actionEl || !$article.contains(actionEl)) return
+    const toolsEl = actionEl.closest('.highlight-tools')
+    if (toolsEl) dispatchToolsAction(toolsEl, actionEl)
+  }, { signal: mountSignal })
+
+  dragonfly.addPageEventListener($article, 'keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return
-    const cls = e.target.classList
-    if (!cls.contains('expand') && !cls.contains('copy-button') && !cls.contains('fullpage-button')) return
-    e.preventDefault()
-    highlightToolsFn(e)
-  }
-
-  const expandCode = e => {
-    const expanded = e.currentTarget.classList.toggle('expand-done')
-    e.currentTarget.setAttribute('aria-expanded', expanded ? 'true' : 'false')
-  }
-
-  const expandCodeKey = e => {
-    if (e.key !== 'Enter' && e.key !== ' ') return
-    e.preventDefault()
-    expandCode(e)
-  }
+    const expandBtn = e.target.closest?.('.code-expand-btn')
+    if (expandBtn && $article.contains(expandBtn)) {
+      e.preventDefault()
+      const expanded = expandBtn.classList.toggle('expand-done')
+      expandBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false')
+      return
+    }
+    const actionEl = e.target.closest?.('.highlight-tools .expand, .highlight-tools .copy-button, .highlight-tools .fullpage-button')
+    if (!actionEl || !$article.contains(actionEl)) return
+    const toolsEl = actionEl.closest('.highlight-tools')
+    if (toolsEl) {
+      e.preventDefault()
+      dispatchToolsAction(toolsEl, actionEl)
+    }
+  }, { signal: mountSignal })
 
   if (enableFullpage) {
     dragonfly.addPageEventListener(document, 'keydown', e => {
@@ -165,7 +177,7 @@ const addHighlightTool = $article => {
         codeFullpage(tools, btn)
         btn.focus()
       }
-    })
+    }, { signal: mountSignal })
   }
 
   // 获取隐藏状态下元素的真实高度
@@ -191,19 +203,17 @@ const addHighlightTool = $article => {
     return height
   }
 
-  const createEle = (lang, item) => {
+  const createEle = (lang, item, hasSsrTools) => {
     const fragment = document.createDocumentFragment()
 
-    if (isShowTool) {
+    if (isShowTool && !hasSsrTools) {
       const hlTools = document.createElement('div')
       hlTools.className = `highlight-tools ${highlightShrinkClass}`
       hlTools.innerHTML = highlightMacStyleEle + highlightShrinkEle + lang + highlightCopyEle + highlightFullpageEle
-      dragonfly.addPageEventListener(hlTools, 'click', highlightToolsFn)
-      dragonfly.addPageEventListener(hlTools, 'keydown', highlightToolsKeyFn)
       fragment.appendChild(hlTools)
     }
 
-    if (heightLimit && getActualHeight(item) > heightLimit + 30) {
+    if (heightLimit && !item.querySelector(':scope > .code-expand-btn') && getActualHeight(item) > heightLimit + 30) {
       const ele = document.createElement('div')
       ele.className = 'code-expand-btn'
       ele.setAttribute('role', 'button')
@@ -211,27 +221,33 @@ const addHighlightTool = $article => {
       ele.setAttribute('aria-label', 'Expand code block')
       ele.setAttribute('aria-expanded', 'false')
       ele.innerHTML = renderIcon(ICON_ANGLE_DOUBLE_DOWN, 'fas fa-angle-double-down')
-      dragonfly.addPageEventListener(ele, 'click', expandCode)
-      dragonfly.addPageEventListener(ele, 'keydown', expandCodeKey)
       fragment.appendChild(ele)
     }
 
-    isWrappedHighlight ? item.insertBefore(fragment, item.firstChild) : item.parentNode.insertBefore(fragment, item)
+    if (!fragment.childNodes.length) return
+    if (isWrappedHighlight) {
+      const tableEl = item.querySelector(':scope > table')
+      item.insertBefore(fragment, hasSsrTools ? tableEl : item.firstChild)
+    } else {
+      item.parentNode.insertBefore(fragment, item)
+    }
   }
 
   $figureHighlight.forEach(item => {
     if (item.dataset.dfCodeMounted === '1') return
     item.dataset.dfCodeMounted = '1'
-    let langName = ''
     if (!isWrappedHighlight) {
       dragonfly.wrap(item, 'figure', { class: 'highlight default' })
     }
+    const hasSsrTools = Boolean(isWrappedHighlight && item.querySelector(':scope > .highlight-tools'))
+    if (hasSsrTools && !heightLimit) return
 
-    if (!enableLang) {
-      createEle('', item)
+    if (hasSsrTools || !enableLang) {
+      createEle('', item, hasSsrTools)
       return
     }
 
+    let langName = ''
     if (isWrappedHighlight) {
       const dataLang = item.getAttribute('data-lang')
       langName = dataLang || item.getAttribute('class').split(' ')[1]
@@ -241,7 +257,7 @@ const addHighlightTool = $article => {
       const langClass = codeEl ? Array.from(codeEl.classList).find(cls => cls.startsWith('language-')) : ''
       langName = langClass ? langClass.slice('language-'.length) : 'Code'
     }
-    createEle(`<div class="code-lang">${escapeHtml(langName)}</div>`, item)
+    createEle(`<div class="code-lang">${escapeHtml(langName)}</div>`, item, false)
   })
 }
 
@@ -397,7 +413,14 @@ const scrollFnToDo = ($article, mountSignal) => {
 
   let articleResizeObserver = null
   if (typeof ResizeObserver === 'function') {
-    articleResizeObserver = new ResizeObserver(updateLayoutMetrics)
+    let skipInitial = true
+    articleResizeObserver = new ResizeObserver(() => {
+      if (skipInitial) {
+        skipInitial = false
+        return
+      }
+      updateLayoutMetrics()
+    })
     articleResizeObserver.observe(document.body)
   }
   dragonfly.addPageEventListener(window, 'resize', updateLayoutMetrics, { passive: true, signal: mountSignal })
@@ -601,7 +624,7 @@ export const mountArticle = article => {
   const controller = new AbortController()
   articleControllers.set(article, controller)
   const { signal } = controller
-  addHighlightTool(article)
+  addHighlightTool(article, signal)
   scrollFnToDo(article, signal)
   addTableWrap(article)
   clickFnOfTagHide(article, signal)

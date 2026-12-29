@@ -13,12 +13,12 @@
   max-width: calc(100vw - 2rem);
   max-height: min(82vh, 720px);
   overflow: hidden;
-  border: none;
+  border: 1px solid rgba(128, 128, 128, 0.2);
   background: var(--search-bg);
   color: var(--font-color);
-  box-shadow: 0 24px 64px -12px rgba(15, 23, 42, 0.24), 0 4px 16px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28), 0 4px 16px rgba(0, 0, 0, 0.12);
   --search-height: 100dvh;
-  border-radius: calc(14px * var(--radius-scale));
+  border-radius: calc(12px * var(--radius-scale));
 
   &[open] {
     display: flex;
@@ -28,7 +28,8 @@
   }
 
   &::backdrop {
-    background: rgba(15, 23, 42, 0.22);
+    background: rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(4px);
   }
 
   & :focus-visible {
@@ -486,7 +487,6 @@
       padding: 0;
       &:not(.ais-Pagination-item--selected):not(.ais-Pagination-item--ellipsis):not(.ais-Pagination-item--disabled) .ais-Pagination-link:hover {
         background: var(--btn-hover-color);
-        transform: translateY(-1px);
       }
       & .ais-Pagination-link {
         display: inline-flex;

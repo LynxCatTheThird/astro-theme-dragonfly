@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly Astro Remark / Rehype / Shiki 插件（MD 与 MDX 双兼容）：
 // :::note 容器、扩展行内/块级语法（==mark== / !!spoiler!! / ++ins++ / ^sup^ / ~sub~ / abbr / dl）、
-// Mermaid 13 SSR、ECharts / Chart.js、Shiki 工具栏与外链/懒加载。
+// Mermaid 13 SSR、ECharts / Chart.js、Shiki 构建期工具栏、本地图片尺寸探测与外链/懒加载。
+import fs from 'node:fs'
 import crypto from 'node:crypto'
 import path from 'node:path'
 import { createRequire } from 'node:module'
@@ -11,6 +12,65 @@ import { getBaseConfig, THEME_DIR } from './config.mjs'
 
 const require = createRequire(import.meta.url)
 const { renderMermaidBlock } = require(path.join(THEME_DIR, 'scripts', 'common', 'mermaid.js'))
+
+const localImgDimCache = new Map()
+function probeLocalImageSize (src) {
+  if (!src || !src.startsWith('/') || src.startsWith('//')) return null
+  const cleanRel = decodeURIComponent(src.split('?')[0].split('#')[0]).replace(/^\/+/, '')
+  if (!cleanRel) return null
+  if (localImgDimCache.has(cleanRel)) return localImgDimCache.get(cleanRel)
+  const abs = path.join(process.cwd(), 'public', cleanRel)
+  let dims = null
+  try {
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      const ext = path.extname(abs).toLowerCase()
+      if (ext === '.svg') {
+        const head = fs.readFileSync(abs, 'utf8').slice(0, 2048)
+        const vb = head.match(/\bviewBox=["']\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)\s*["']/i)
+        if (vb) dims = { width: Math.round(Number(vb[1])), height: Math.round(Number(vb[2])) }
+      } else {
+        const fd = fs.openSync(abs, 'r')
+        try {
+          const buf = Buffer.alloc(65536)
+          const len = fs.readSync(fd, buf, 0, buf.length, 0)
+          if (len >= 30 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+            const chunk = buf.toString('ascii', 12, 16)
+            if (chunk === 'VP8 ' && len >= 30) {
+              dims = { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff }
+            } else if (chunk === 'VP8L' && len >= 25) {
+              const b0 = buf[21], b1 = buf[22], b2 = buf[23], b3 = buf[24]
+              dims = { width: 1 + (((b1 & 0x3f) << 8) | b0), height: 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6)) }
+            } else if (chunk === 'VP8X' && len >= 30) {
+              dims = { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) }
+            }
+          } else if (len >= 24 && buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG') {
+            dims = { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) }
+          } else if (len >= 10 && buf.toString('ascii', 0, 3) === 'GIF') {
+            dims = { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) }
+          } else if (len >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+            let off = 2
+            while (off + 9 < len) {
+              if (buf[off] !== 0xff) { off++; continue }
+              const marker = buf[off + 1]
+              if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+                dims = { height: buf.readUInt16BE(off + 5), width: buf.readUInt16BE(off + 7) }
+                break
+              }
+              const segLen = buf.readUInt16BE(off + 2)
+              if (segLen < 2) break
+              off += 2 + segLen
+            }
+          }
+        } finally {
+          fs.closeSync(fd)
+        }
+      }
+    }
+  } catch {}
+  if (dims && (!(dims.width > 0) || !(dims.height > 0))) dims = null
+  localImgDimCache.set(cleanRel, dims)
+  return dims
+}
 
 let inlineMdProcessorPromise = null
 function getInlineMdProcessor () {
@@ -339,15 +399,22 @@ export function remarkDragonfly () {
 }
 
 /**
- * 原生 Shiki Transformer：输出与 Dragonfly 样式对齐的
- * figure.highlight.shiki > table > tr > (td.gutter + td.code) 结构，
- * 并将双主题 CSS 变量提升至 <figure>，工具栏与折叠按钮由客户端 article.js 挂载。
+ * 原生 Shiki Transformer：构建期一次性输出与 Dragonfly 样式对齐的
+ * figure.highlight.shiki > (.highlight-tools + table > tr > (td.gutter + td.code)) 结构，
+ * 避免客户端异步注入 .highlight-tools 导致切页或首屏 34px 布局下跳，同时让工具栏图标参与 SVG Sprite 去重。
  */
 export function createDragonflyShikiTransformer () {
   const { theme } = getBaseConfig()
-  const shikiCfg = theme.code_blocks?.shiki || {}
+  const cbCfg = theme.code_blocks || {}
+  const shikiCfg = cbCfg.shiki || {}
   const showLineNum = shikiCfg.line_number !== false
   const lineThreshold = Number(shikiCfg.line_threshold) || 0
+  const enableCopy = cbCfg.copy !== false
+  const enableLang = cbCfg.language !== false
+  const enableFullpage = cbCfg.fullpage !== false
+  const enableMacStyle = cbCfg.mac_style !== false
+  const codeShrink = cbCfg.shrink === 'none' ? undefined : Boolean(cbCfg.shrink)
+  const isShowTool = enableCopy || enableLang || codeShrink !== undefined || enableFullpage || enableMacStyle
 
   return {
     name: 'dragonfly-shiki-table',
@@ -414,6 +481,96 @@ export function createDragonflyShikiTransformer () {
         children: [{ type: 'element', tagName: 'pre', properties: {}, children: codePreChildren }]
       })
 
+      const figureChildren = []
+      if (isShowTool) {
+        const toolChildren = [
+          {
+            type: 'element',
+            tagName: 'div',
+            properties: { className: ['mac-style'], 'aria-hidden': 'true' },
+            children: [
+              { type: 'element', tagName: 'div', properties: { className: ['mac-close'] }, children: [] },
+              { type: 'element', tagName: 'div', properties: { className: ['mac-minimize'] }, children: [] },
+              { type: 'element', tagName: 'div', properties: { className: ['mac-maximize'] }, children: [] }
+            ]
+          }
+        ]
+        if (codeShrink !== undefined) {
+          toolChildren.push({
+            type: 'element',
+            tagName: 'i',
+            properties: {
+              className: ['fas', 'fa-angle-down', 'expand'],
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': 'Toggle code block',
+              'aria-expanded': codeShrink === true ? 'false' : 'true'
+            },
+            children: []
+          })
+        }
+        if (enableLang) {
+          const displayLang = (!rawLang || rawLang === 'plain' || rawLang === 'text' || rawLang === 'shiki') ? 'Code' : rawLang
+          toolChildren.push({
+            type: 'element',
+            tagName: 'div',
+            properties: { className: ['code-lang'] },
+            children: [{ type: 'text', value: displayLang }]
+          })
+        }
+        if (enableCopy) {
+          toolChildren.push({
+            type: 'element',
+            tagName: 'i',
+            properties: {
+              className: ['fas', 'fa-paste', 'copy-button'],
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': 'Copy code'
+            },
+            children: []
+          })
+        }
+        if (enableFullpage) {
+          toolChildren.push({
+            type: 'element',
+            tagName: 'i',
+            properties: {
+              className: ['fa-solid', 'fa-up-right-and-down-left-from-center', 'fullpage-button'],
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': 'Toggle fullscreen code block',
+              'aria-pressed': 'false'
+            },
+            children: []
+          })
+        }
+        const toolClasses = codeShrink === true ? ['highlight-tools', 'closed'] : ['highlight-tools']
+        figureChildren.push({
+          type: 'element',
+          tagName: 'div',
+          properties: { className: toolClasses },
+          children: toolChildren
+        })
+      }
+
+      figureChildren.push({
+        type: 'element',
+        tagName: 'table',
+        properties: {},
+        children: [{
+          type: 'element',
+          tagName: 'tbody',
+          properties: {},
+          children: [{
+            type: 'element',
+            tagName: 'tr',
+            properties: {},
+            children: rowChildren
+          }]
+        }]
+      })
+
       const figureClasses = langClass && langClass !== 'shiki'
         ? ['highlight', 'shiki', langClass]
         : ['highlight', 'shiki']
@@ -428,22 +585,7 @@ export function createDragonflyShikiTransformer () {
         type: 'element',
         tagName: 'figure',
         properties: figureProps,
-        children: [{
-          type: 'element',
-          tagName: 'table',
-          properties: {},
-          children: [{
-            type: 'element',
-            tagName: 'tbody',
-            properties: {},
-            children: [{
-              type: 'element',
-              tagName: 'tr',
-              properties: {},
-              children: rowChildren
-            }]
-          }]
-        }]
+        children: figureChildren
       }]
     }
   }
@@ -528,7 +670,7 @@ export function rehypeDragonfly () {
         }
       }
 
-      // 3. 图片原生懒加载
+      // 3. 图片原生懒加载 + 构建期本地图片宽高自动补全（防 CLS 布局偏移）
       if (node.tagName === 'img') {
         const cls = Array.isArray(node.properties?.className)
           ? node.properties.className.join(' ')
@@ -536,6 +678,28 @@ export function rehypeDragonfly () {
         if (!cls.includes('no-lazyload')) {
           if (!node.properties.loading) node.properties.loading = 'lazy'
           if (!node.properties.decoding) node.properties.decoding = 'async'
+        }
+        if (!node.properties.width && !node.properties.height && typeof node.properties.src === 'string') {
+          const dims = probeLocalImageSize(node.properties.src)
+          if (dims) {
+            node.properties.width = dims.width
+            node.properties.height = dims.height
+          }
+        }
+      }
+
+      // 3.5 构建期预包裹普通 Markdown 表格 .table-wrap，减少客户端二次包裹 DOM 重排
+      if (node.tagName === 'table' && parent && typeof index === 'number') {
+        const parentCls = Array.isArray(parent.properties?.className)
+          ? parent.properties.className.join(' ')
+          : String(parent.properties?.className || parent.properties?.class || '')
+        if (!parentCls.includes('table-wrap') && !parentCls.includes('highlight')) {
+          parent.children[index] = {
+            type: 'element',
+            tagName: 'div',
+            properties: { className: ['table-wrap'] },
+            children: [node]
+          }
         }
       }
 

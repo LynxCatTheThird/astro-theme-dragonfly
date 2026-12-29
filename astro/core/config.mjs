@@ -26,6 +26,7 @@ const {
 
 // 精简内置第三方浏览器库版本表（按需从 npmmirror / jsdelivr / unpkg / zstatic / custom 加载）
 const THIRD_PARTY_LIBS = {
+  fontawesome: { name: '@fortawesome/fontawesome-free', version: '7.3.1', file: 'css/all.min.css' },
   artalk_css: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.css' },
   artalk_js: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.js' },
   twikoo: { name: 'twikoo', version: '2.0.20', file: 'dist/twikoo.all.min.js' },
@@ -151,6 +152,23 @@ export function clearConfigCache () {
 
 export function getBaseConfig () {
   return loadBundle()
+}
+
+let cachedVersions = null
+export function getFrameworkVersions () {
+  if (cachedVersions) return cachedVersions
+  let astro = ''
+  let theme = ''
+  try {
+    const astroPkg = require(require.resolve('astro/package.json', { paths: [ROOT, THEME_DIR] }))
+    astro = String(astroPkg?.version || '').trim()
+  } catch {}
+  try {
+    const themePkg = JSON.parse(fs.readFileSync(path.join(THEME_DIR, 'package.json'), 'utf8'))
+    theme = String(themePkg?.version || '').trim()
+  } catch {}
+  cachedVersions = { astro, theme }
+  return cachedVersions
 }
 
 export function getI18nConfig () {

@@ -15,7 +15,7 @@ const { resolveCoAuthors } = require(path.join(THEME_DIR, 'scripts', 'common', '
 const { isAiLevelTag, shouldHideAiTags } = require(path.join(THEME_DIR, 'scripts', 'common', 'tags.js'))
 const { getRelatedPosts, resolvePostPagination } = require(path.join(THEME_DIR, 'scripts', 'common', 'related.js'))
 const { analyzeHtmlWords, formatWordCount, estimateReadingMinutes } = require(path.join(THEME_DIR, 'scripts', 'common', 'wordcount.js'))
-const { encryptPayload, renderLockBox, normalizeCacheTtl, normalizeIterations } = require(path.join(THEME_DIR, 'scripts', 'common', 'encrypt.js'))
+const { encryptPayloadAsync, renderLockBox, normalizeCacheTtl, normalizeIterations } = require(path.join(THEME_DIR, 'scripts', 'common', 'encrypt.js'))
 const { localePrefix } = require(path.join(THEME_DIR, 'scripts', 'common', 'i18n.js'))
 
 const ROOT = process.cwd()
@@ -79,13 +79,11 @@ function resolveAbbrlink (entry) {
   return crypto.createHash('sha1').update(entry.id).digest('hex').slice(0, 8)
 }
 
-function formatDate (d, format = 'YYYY-MM-DD', timezone) {
-  if (!d) return ''
-  const date = d instanceof Date ? d : new Date(d)
-  if (!Number.isFinite(date.getTime())) return ''
-  const tz = timezone || getBaseConfig().site?.timezone || 'Asia/Shanghai'
-  try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
+const dateFormatterCache = new Map()
+function getDateFormatter (tz) {
+  let fmt = dateFormatterCache.get(tz)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-CA', {
       timeZone: tz,
       year: 'numeric',
       month: '2-digit',
@@ -94,14 +92,29 @@ function formatDate (d, format = 'YYYY-MM-DD', timezone) {
       minute: '2-digit',
       second: '2-digit',
       hour12: false
-    }).formatToParts(date)
-    const get = t => parts.find(p => p.type === t)?.value || ''
-    const y = get('year')
-    const m = get('month')
-    const day = get('day')
-    const hh = get('hour') === '24' ? '00' : get('hour')
-    const mm = get('minute')
-    const ss = get('second')
+    })
+    dateFormatterCache.set(tz, fmt)
+  }
+  return fmt
+}
+
+function formatDate (d, format = 'YYYY-MM-DD', timezone) {
+  if (!d) return ''
+  const date = d instanceof Date ? d : new Date(d)
+  if (!Number.isFinite(date.getTime())) return ''
+  const tz = timezone || getBaseConfig().site?.timezone || 'Asia/Shanghai'
+  try {
+    const parts = getDateFormatter(tz).formatToParts(date)
+    let y = '', m = '', day = '', hh = '', mm = '', ss = ''
+    for (const p of parts) {
+      if (p.type === 'year') y = p.value
+      else if (p.type === 'month') m = p.value
+      else if (p.type === 'day') day = p.value
+      else if (p.type === 'hour') hh = p.value === '24' ? '00' : p.value
+      else if (p.type === 'minute') mm = p.value
+      else if (p.type === 'second') ss = p.value
+    }
+    if (format === 'YYYY-MM-DD') return `${y}-${m}-${day}`
     return String(format || 'YYYY-MM-DD')
       .replace('YYYY', y)
       .replace('MM', m)
@@ -125,10 +138,15 @@ function formatMonthLabel (year, month, lang) {
 }
 
 let cachedGraph = null
+let cachedGraphPromise = null
 
 export async function getContentGraph () {
-  if (cachedGraph) return cachedGraph
+  if (!import.meta.env?.DEV) {
+    if (cachedGraph) return cachedGraph
+    if (cachedGraphPromise) return cachedGraphPromise
+  }
 
+  const buildPromise = (async () => {
   const { site, theme, i18n } = getBaseConfig()
   const rawPosts = await getCollection('posts')
   let rawNovels = []
@@ -155,7 +173,39 @@ export async function getContentGraph () {
     if (loc.prefix) localeCodeByDir.set(loc.prefix.replace(/\/+$/, '').toLowerCase(), loc.code)
   }
   const localeDirPattern = new RegExp(`^(?:${[...localeCodeByDir.keys()].map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})/`, 'i')
+  const excerptMethod = theme.home?.excerpt?.method
   const excerptMaxLen = Math.max(80, Number(theme.home?.excerpt?.length) || 220)
+  const resolveDocExcerpt = (description, body, encrypted) => {
+    if (encrypted || excerptMethod === false) return ''
+    const desc = description || ''
+    if (excerptMethod === 1) return desc
+    if (excerptMethod === 3) return makeExcerpt(body, excerptMaxLen)
+    return desc || makeExcerpt(body, excerptMaxLen)
+  }
+  const defaultCoverCfg = theme.cover?.default_cover
+  const resolveDocCover = (rawCover, seedId) => {
+    if (rawCover === false) return null
+    if (typeof rawCover === 'string' && rawCover.trim()) return rawCover.trim()
+    if (Array.isArray(defaultCoverCfg) && defaultCoverCfg.length > 0) {
+      let h = 0
+      const str = String(seedId || '')
+      for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0
+      const picked = defaultCoverCfg[Math.abs(h) % defaultCoverCfg.length]
+      return typeof picked === 'string' && picked.trim() ? picked.trim() : null
+    }
+    if (typeof defaultCoverCfg === 'string' && defaultCoverCfg.trim()) return defaultCoverCfg.trim()
+    return null
+  }
+  const localeConfigCache = new Map()
+  const getCachedLocaleContentCfg = lang => {
+    let cfg = localeConfigCache.get(lang)
+    if (!cfg) {
+      const bundle = getLocaleBundle(lang)
+      cfg = normalizeContentConfig(bundle.theme)
+      localeConfigCache.set(lang, cfg)
+    }
+    return cfg
+  }
 
   // 1. 博文集合（posts）
   for (const entry of rawPosts) {
@@ -163,8 +213,7 @@ export async function getContentGraph () {
     const idNorm = entry.id.replace(/\\/g, '/')
     const firstSeg = idNorm.split('/')[0].toLowerCase()
     const lang = entry.data.lang || localeCodeByDir.get(firstSeg) || i18n.defaultLang
-    const bundle = getLocaleBundle(lang)
-    const contentCfg = normalizeContentConfig(bundle.theme)
+    const contentCfg = getCachedLocaleContentCfg(lang)
     const abbrlink = resolveAbbrlink(entry)
     const pref = localePrefix(lang, i18n)
     const url = `/${pref}article/${abbrlink}/`
@@ -199,8 +248,8 @@ export async function getContentGraph () {
       date,
       updated,
       description: encrypted ? '' : (entry.data.description || ''),
-      excerpt: encrypted ? '' : (entry.data.description || makeExcerpt(entry.body, excerptMaxLen)),
-      cover: entry.data.cover || null,
+      excerpt: resolveDocExcerpt(entry.data.description, entry.body, encrypted),
+      cover: resolveDocCover(entry.data.cover, entry.id),
       top_img: entry.data.top_img,
       categories,
       tags: visibleTags,
@@ -213,6 +262,7 @@ export async function getContentGraph () {
       encrypt: encrypted,
       password: entry.data.password ? String(entry.data.password) : null,
       hidden: Boolean(entry.data.hidden),
+      unlisted: Boolean(encrypted && theme.encrypt?.unlisted),
       sticky: Number(entry.data.sticky || entry.data.top || 0),
       showInHome: true,
       showInArchives: true,
@@ -293,8 +343,8 @@ export async function getContentGraph () {
         date,
         updated,
         description: encrypted ? '' : (entry.data.description || ''),
-        excerpt: encrypted ? '' : (entry.data.description || makeExcerpt(entry.body, excerptMaxLen)),
-        cover: entry.data.cover || null,
+        excerpt: resolveDocExcerpt(entry.data.description, entry.body, encrypted),
+        cover: resolveDocCover(entry.data.cover, entry.id),
         top_img: entry.data.top_img,
         categories,
         tags: visibleTags,
@@ -307,6 +357,7 @@ export async function getContentGraph () {
         encrypt: encrypted,
         password: entry.data.password ? String(entry.data.password) : null,
         hidden: Boolean(entry.data.hidden),
+        unlisted: Boolean(encrypted && theme.encrypt?.unlisted),
         sticky: 0,
         showInHome: rule.show_in_home === true,
         showInArchives: rule.show_in_archives !== false,
@@ -407,7 +458,7 @@ export async function getContentGraph () {
     const allLocaleDocs = allDocs
       .filter(d => d.lang === lang)
       .sort((a, b) => (b.sticky - a.sticky) || (b.date.valueOf() - a.date.valueOf()) || a.url.localeCompare(b.url))
-    const docs = allLocaleDocs.filter(d => !d.hidden)
+    const docs = allLocaleDocs.filter(d => !d.hidden && !d.unlisted)
 
     const homeDocs = docs.filter(d => d.showInHome)
     const archiveDocs = docs
@@ -416,6 +467,8 @@ export async function getContentGraph () {
 
     // 按语言隔离构建层级分类树
     const catByPathKey = new Map()
+    const catPostSets = new Map()
+    const catDirectSets = new Map()
     const catRoots = []
     for (const doc of docs) {
       let parentNode = null
@@ -435,14 +488,24 @@ export async function getContentGraph () {
             directPosts: []
           }
           catByPathKey.set(key, node)
+          catPostSets.set(node, new Set())
+          catDirectSets.set(node, new Set())
           if (parentNode) parentNode.children.push(node)
           else catRoots.push(node)
         }
-        if (!node.posts.includes(doc)) node.posts.push(doc)
+        const postSet = catPostSets.get(node)
+        if (!postSet.has(doc)) {
+          postSet.add(doc)
+          node.posts.push(doc)
+        }
         parentNode = node
       }
-      if (parentNode && !parentNode.directPosts.includes(doc)) {
-        parentNode.directPosts.push(doc)
+      if (parentNode) {
+        const directSet = catDirectSets.get(parentNode)
+        if (!directSet.has(doc)) {
+          directSet.add(doc)
+          parentNode.directPosts.push(doc)
+        }
       }
     }
 
@@ -553,7 +616,7 @@ export async function getContentGraph () {
   const rawShuoshuo = readDataYaml('shuoshuo.yml', [])
   const shuoshuoData = Array.isArray(rawShuoshuo) ? rawShuoshuo : []
 
-  cachedGraph = {
+  const graph = {
     site,
     theme,
     i18n,
@@ -565,7 +628,17 @@ export async function getContentGraph () {
     widgetData,
     shuoshuoData
   }
-  return cachedGraph
+  if (!import.meta.env?.DEV) cachedGraph = graph
+  return graph
+  })()
+
+  if (!import.meta.env?.DEV) {
+    cachedGraphPromise = buildPromise.catch(err => {
+      cachedGraphPromise = null
+      throw err
+    })
+  }
+  return buildPromise
 }
 
 export async function getLocaleData (lang) {
@@ -647,13 +720,13 @@ export async function getRelatedForPost (doc, lang) {
   return getRelatedPosts(doc, localeData.docs, theme)
 }
 
-export function encryptRenderedPost (doc, rawHtml, tocHtml, lang) {
+export async function encryptRenderedPost (doc, rawHtml, tocHtml, lang) {
   const { theme } = getLocaleBundle(lang)
   const cfg = theme.encrypt || {}
   const t = getTranslator(lang)
   const postKey = doc.path || doc.url
 
-  const envelope = encryptPayload(
+  const envelope = await encryptPayloadAsync(
     { v: 1, html: rawHtml, toc: tocHtml || '' },
     {
       password: doc.password,
@@ -665,9 +738,9 @@ export function encryptRenderedPost (doc, rawHtml, tocHtml, lang) {
   )
 
   const labels = {
-    abstract: doc.entry?.data?.abstract || t('encrypt.abstract'),
-    message: doc.entry?.data?.message || t('encrypt.message'),
-    wrong_pass_message: doc.entry?.data?.wrong_pass_message || t('encrypt.wrong_pass_message'),
+    abstract: doc.entry?.data?.abstract || cfg.abstract || t('encrypt.abstract'),
+    message: doc.entry?.data?.message || cfg.message || t('encrypt.message'),
+    wrong_pass_message: doc.entry?.data?.wrong_pass_message || cfg.wrong_pass_message || t('encrypt.wrong_pass_message'),
     submit: t('encrypt.submit'),
     unlocking: t('encrypt.unlocking'),
     lock: t('encrypt.lock'),

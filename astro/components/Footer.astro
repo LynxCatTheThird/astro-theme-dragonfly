@@ -1,5 +1,5 @@
 ---
-import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import { getLocaleBundle, getTranslator, getFrameworkVersions, urlFor } from '@dragonfly/core/config.mjs'
 
 interface Props {
   lang: string
@@ -34,6 +34,10 @@ const footerStyle = bgVal
   ? (/^(?:https?:|\/|data:)/i.test(bgVal) ? `background-image: url(${bgVal});` : `background: ${bgVal};`)
   : undefined
 const footerNav = Array.isArray(theme.footer?.nav) ? theme.footer.nav : null
+const showVersion = theme.footer?.copyright?.version !== false
+const versions = showVersion ? getFrameworkVersions() : { astro: '', theme: '' }
+const astroLabel = versions.astro ? `Astro ${versions.astro}` : 'Astro'
+const themeLabel = versions.theme ? `Dragonfly ${versions.theme}` : 'Dragonfly'
 ---
 <footer id="footer" style={footerStyle}>
   {footerNav && (
@@ -67,10 +71,10 @@ const footerNav = Array.isArray(theme.footer?.nav) ? theme.footer.nav : null
         <span class="framework-info">
           {theme.footer?.owner?.enable !== false && footerNav && <span class="footer-separator">|</span>}
           <span>{t('footer.framework') + ' '}</span>
-          <a href="https://astro.build" target="_blank" rel="noopener external nofollow noreferrer">Astro</a>
+          <a href="https://astro.build" target="_blank" rel="noopener external nofollow noreferrer">{astroLabel}</a>
           <span class="footer-separator">|</span>
           <span>{t('footer.theme') + ' '}</span>
-          <a href="https://github.com/LynxCatTheThird/hexo-theme-dragonfly" target="_blank" rel="noopener external nofollow noreferrer">Dragonfly</a>
+          <a href="https://github.com/LynxCatTheThird/astro-theme-dragonfly" target="_blank" rel="noopener external nofollow noreferrer">{themeLabel}</a>
         </span>
       )}
     </div>

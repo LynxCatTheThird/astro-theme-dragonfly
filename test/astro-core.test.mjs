@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly Astro 7 核心模块单元测试套件。
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -8,16 +11,15 @@ import { createTypewriter } from '../browser/subtitle.js'
 
 const require = createRequire(import.meta.url)
 const { resolveMotionConfig } = require('../scripts/common/motion.js')
-const { resolveVisualConfig } = require('../scripts/common/visual.js')
 const { resolveAiNotice, buildAigcMeta } = require('../scripts/common/ai_notice.js')
 const { resolveCoAuthors } = require('../scripts/common/co_authors.js')
 const { analyzeHtmlWords, formatWordCount, estimateReadingMinutes } = require('../scripts/common/wordcount.js')
-const { encryptPayload, renderLockBox } = require('../scripts/common/encrypt.js')
+const { encryptPayload, encryptPayloadAsync, decryptPayloadNode, flushEncryptCache, renderLockBox } = require('../scripts/common/encrypt.js')
 const { transformIconsHtml, deduplicateBodyWrapSvgs } = require('../scripts/common/icons.js')
 const { normalizeI18nConfig, localeUrl, getLocaleSearchPath } = require('../scripts/common/i18n.js')
 const { parseChapterOrder, normalizeContentConfig, resolveSearchText } = require('../scripts/common/content.js')
 const { getRelatedPosts } = require('../scripts/common/related.js')
-const { compileStyles } = require('../scripts/common/styles.js')
+const { compileStyles, compileStyleChunk } = require('../scripts/common/styles.js')
 
 test('motion.js resolves direct options, defaults, and boolean enter fallback cleanly', () => {
   const def = resolveMotionConfig({})
@@ -26,39 +28,19 @@ test('motion.js resolves direct options, defaults, and boolean enter fallback cl
   assert.equal(def.page_transition, 'slide-up')
   assert.equal(def.theme_transition, 'ripple')
   assert.equal(def.home_parallax, true)
-  assert.equal(def.micro, true)
+  assert.equal('micro' in def, false)
 
   const custom = resolveMotionConfig({
-    appearance: { motion: { curve: 'spring', enter: 'stagger-up', page_transition: 'blur-fade', micro: false } }
+    appearance: { motion: { curve: 'spring', enter: 'stagger-up', page_transition: 'blur-fade', home_parallax: false } }
   })
   assert.equal(custom.curve, 'spring')
   assert.equal(custom.enter, 'stagger-up')
   assert.equal(custom.page_transition, 'blur-fade')
-  assert.equal(custom.micro, false)
+  assert.equal(custom.home_parallax, false)
 
   const boolEnter = resolveMotionConfig({ appearance: { motion: { enter: false, curve: 'invalid' } } })
   assert.equal(boolEnter.curve, 'smooth')
   assert.equal(boolEnter.enter, 'none')
-})
-
-test('visual.js resolves direct material options and safe defaults', () => {
-  const def = resolveVisualConfig({})
-  assert.deepEqual(def, {
-    surface: 'solid',
-    nav_glass: 'frosted',
-    dialog_glass: 'frosted',
-    shadow: 'soft',
-    glow: 'none'
-  })
-
-  const mixed = resolveVisualConfig({
-    appearance: { visual: { surface: 'solid', nav_glass: 'liquid', dialog_glass: 'liquid', shadow: 'elevated', glow: 'subtle' } }
-  })
-  assert.equal(mixed.surface, 'solid')
-  assert.equal(mixed.nav_glass, 'liquid')
-  assert.equal(mixed.dialog_glass, 'liquid')
-  assert.equal(mixed.shadow, 'elevated')
-  assert.equal(mixed.glow, 'subtle')
 })
 
 test('ai_notice.js supports both string tags and object tags and builds valid AIGC JSON', () => {
@@ -139,13 +121,17 @@ test('encrypt.js produces AES-256-GCM envelope without leaking plaintext', () =>
   assert.equal(box.includes('Top Secret Dragonfly Payload'), false)
 })
 
-test('icons.js converts Font Awesome tags to inline SVG and deduplicates symbols inside #body-wrap', () => {
+test('icons.js converts Font Awesome tags to inline SVG and deduplicates symbols across <body> or #body-wrap', () => {
   const html = '<div id="body-wrap"><i class="fas fa-home"></i><i class="fas fa-home"></i></div>'
   const svgHtml = transformIconsHtml(html, { icons: { mode: 'svg' } })
   assert.ok(svgHtml.includes('df-svg-icon'))
   const deduped = deduplicateBodyWrapSvgs(svgHtml)
   assert.ok(deduped.includes('<symbol id='))
   assert.ok(deduped.includes('<use href="#'))
+
+  const fullBody = '<body><div id="sidebar"><i class="fas fa-home"></i></div><div id="body-wrap"><i class="fas fa-home"></i></div></body>'
+  const fullDeduped = deduplicateBodyWrapSvgs(transformIconsHtml(fullBody, { icons: { mode: 'svg' } }))
+  assert.equal((fullDeduped.match(/<use href="#/g) || []).length, 2, 'Should deduplicate icons across #sidebar and #body-wrap')
 })
 
 test('i18n.js and content.js handle multi-locale prefixes and chapter ordering', () => {
@@ -199,14 +185,13 @@ test('related.js isolates recommendations by content mode (post vs novel)', () =
   assert.equal(novelRecs[0].path, 'novels/book/ch2/')
 })
 
-test('styles.js compiles Astro CSS cleanly with visual & motion tokens and no missing files', () => {
+test('styles.js compiles Astro CSS cleanly aligned with Hexo palette & materials and no missing files', () => {
   const out = compileStyles({
     hexoConfig: { language: 'zh-CN' },
     themeConfig: {
       appearance: {
         preloader: true,
-        motion: { curve: 'spring', enter: 'stagger-up' },
-        visual: { surface: 'solid', nav_glass: 'liquid', dialog_glass: 'liquid' }
+        motion: { curve: 'spring', enter: 'stagger-up' }
       },
       search: { use: 'fuse' },
       series: { enable: true },
@@ -216,15 +201,31 @@ test('styles.js compiles Astro CSS cleanly with visual & motion tokens and no mi
   })
   assert.ok(out.css.length > 50000)
   assert.ok(out.css.includes('--df-ease-spring:'))
+  assert.match(out.css, /--global-bg:\s*#fff(?:fff)?\b/i, 'Light global-bg must match Hexo #ffffff')
+  assert.match(out.css, /--global-bg:\s*#0d0d0d\b/i, 'Dark global-bg must match Hexo #0d0d0d')
   assert.ok(out.css.includes('backdrop-filter'))
-  assert.ok(!out.css.includes('df-liquid-glass'), 'Must not emit SVG displacement filter on navbar')
-  assert.ok(!out.css.includes('inset 0 1px'), 'Must not emit 1px top hairline stroke')
-  assert.ok(!out.css.includes('inset 0 -1px'), 'Must not emit 1px bottom hairline stroke')
+  assert.ok(!out.css.includes('df-liquid-refract'), 'Must not include liquid glass refraction CSS')
+  assert.ok(!out.css.includes('df-btn-sheen'), 'Must not include button sheen animation')
   assert.ok(out.css.includes('#dragonfly-progress'), 'Preloader CSS must be compiled when enabled')
   assert.ok(out.imports.includes('search/client-search.css'), 'Fuse engine must include client-search.css')
   assert.ok(out.imports.includes('tags/series.css'), 'Series tag CSS must be included when enabled')
   assert.ok(out.css.includes('.post-reward'))
   assert.ok(out.css.includes('#post-comment'))
+
+  const customColor = compileStyles({
+    hexoConfig: { language: 'zh-CN' },
+    themeConfig: {
+      theme_color: {
+        enable: true,
+        main: '#10b981',
+        button_hover: '#f97316',
+        paginator: '#8b5cf6'
+      }
+    }
+  })
+  assert.match(customColor.css, /--theme-color:\s*#10b981\b/i)
+  assert.match(customColor.css, /--btn-hover-color:\s*#f97316\b/i)
+  assert.match(customColor.css, /--theme-paginator-color:\s*#8b5cf6\b/i)
 
   const minimal = compileStyles({
     hexoConfig: { language: 'zh-CN' },
@@ -246,6 +247,25 @@ test('styles.js compiles Astro CSS cleanly with visual & motion tokens and no mi
   assert.ok(!minimal.css.includes('#dragonfly-progress'), 'Disabled preloader CSS must not leak into bundle')
   assert.ok(!minimal.imports.includes('tags/series.css'), 'Disabled series CSS must not leak into bundle')
   assert.ok(!minimal.imports.includes('search/index.css'), 'Disabled search CSS must not leak into bundle')
+
+  // 验证 SVG mask data URI 零重复（通过 --df-mask / --df-note-mask 复用）且拆包后文章专属动态规则不驻留首屏 BaseLayout.css
+  const splitExcluded = ['layout/post.css', 'tags/hide.css', 'tags/note.css', 'highlight/base.css', 'layout/comments.css', 'features/mermaid.css']
+  const baseSplit = compileStyles({
+    hexoConfig: { language: 'zh-CN' },
+    themeConfig: { code_blocks: { mac_style: true }, charts: { mermaid: { enable: true, zoom_pan: true } } },
+    excludeFiles: splitExcluded
+  })
+  assert.equal(baseSplit.css.includes('#post .post-copyright:before'), false, 'Post-only copyright mask must not stay in split BaseLayout.css')
+  assert.equal(baseSplit.css.includes('--df-note-mask'), false, 'Post-only note masks must not stay in split BaseLayout.css')
+  assert.equal(baseSplit.css.includes('.mac-close'), false, 'Post-only code toolbar rules must not stay in split BaseLayout.css')
+
+  const postChunkCss = compileStyleChunk(['layout/post.css', 'tags/hide.css', 'tags/note.css', 'highlight/base.css'], {
+    hexoConfig: { language: 'zh-CN' },
+    themeConfig: { code_blocks: { mac_style: true } }
+  })
+  assert.ok(postChunkCss.includes('#post .post-copyright:before'), 'Post chunk must receive copyright mask dynamic rule')
+  assert.ok(postChunkCss.includes('--df-note-mask'), 'Post chunk must receive deduplicated --df-note-mask rules')
+  assert.ok(postChunkCss.includes('.mac-close'), 'Post chunk must receive mac-style toolbar dynamic rule')
 })
 
 test('subtitle.js typewriter degrades gracefully under prefers-reduced-motion', () => {
@@ -256,4 +276,52 @@ test('subtitle.js typewriter degrades gracefully under prefers-reduced-motion', 
   })
   assert.equal(target.textContent, 'Hello Dragonfly')
   tw.destroy()
+})
+
+test('encryptPayloadAsync supports multi-core derivation, safe disk cache reuse, and invalidation on change', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'df-enc-test-'))
+  try {
+    const payloadA = { v: 1, html: '<p>Confidential Alpha</p>', toc: '' }
+    const env1 = await encryptPayloadAsync(payloadA, {
+      password: 'correct-horse-battery-staple',
+      scope: 'post',
+      canonicalId: 'article/alpha/',
+      iterations: 20000,
+      cacheDir: tmpDir
+    })
+    const dec1 = decryptPayloadNode(env1, 'correct-horse-battery-staple')
+    assert.deepEqual(dec1, payloadA)
+
+    // 未变明文与密码命中缓存，且落盘文件中不含任何明文或密码
+    const env2 = await encryptPayloadAsync(payloadA, {
+      password: 'correct-horse-battery-staple',
+      scope: 'post',
+      canonicalId: 'article/alpha/',
+      iterations: 20000,
+      cacheDir: tmpDir
+    })
+    assert.equal(env2.ct, env1.ct)
+    assert.equal(env2.salt, env1.salt)
+    flushEncryptCache()
+
+    const cacheRaw = fs.readFileSync(path.join(tmpDir, 'encrypt-v1.json'), 'utf8')
+    assert.equal(cacheRaw.includes('Confidential Alpha'), false)
+    assert.equal(cacheRaw.includes('correct-horse-battery-staple'), false)
+
+    // 明文变动 1 个字符必须立即失效并派生全新的盐值与 IV（杜绝 AES-GCM 异文 Nonce 复用）
+    const payloadB = { v: 1, html: '<p>Confidential Beta</p>', toc: '' }
+    const env3 = await encryptPayloadAsync(payloadB, {
+      password: 'correct-horse-battery-staple',
+      scope: 'post',
+      canonicalId: 'article/alpha/',
+      iterations: 20000,
+      cacheDir: tmpDir
+    })
+    assert.notEqual(env3.iv, env1.iv)
+    assert.notEqual(env3.salt, env1.salt)
+    assert.deepEqual(decryptPayloadNode(env3, 'correct-horse-battery-staple'), payloadB)
+    flushEncryptCache()
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
 })

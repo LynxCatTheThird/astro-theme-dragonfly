@@ -33,6 +33,18 @@ export const onRequest = defineMiddleware(async (_context, next) => {
     }
   }
 
+  // 搜索弹窗默认关闭（display:none），将其专属样式表降级为异步非阻塞加载，消除 ~10KB 首屏渲染阻塞且保持预热缓存
+  if (html.includes('/_astro/search-')) {
+    const asyncSearchHtml = html.replace(
+      /<link\s+rel="stylesheet"\s+href="([^"]*\/_astro\/search-[^"]+\.css)"\s*\/?>/g,
+      '<link rel="stylesheet" href="$1" data-df-search-css media="print" onload="this.media=\'all\'">'
+    )
+    if (asyncSearchHtml !== html) {
+      html = asyncSearchHtml
+      changed = true
+    }
+  }
+
   const headers = new Headers(response.headers)
   if (changed) headers.delete('content-length')
   return new Response(html, {

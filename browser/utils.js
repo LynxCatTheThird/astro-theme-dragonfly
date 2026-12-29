@@ -98,7 +98,7 @@
       if (currentPos > pos || isNavFixed) pos = pos - 70
 
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-      window.scrollTo({ top: pos, behavior })
+      window.scrollTo({ top: Math.max(0, pos), behavior })
     },
 
     animateIn: (ele, animation) => {
@@ -410,7 +410,9 @@
 
     addAppEventListener: (ele, event, fn, option = false) => {
       const options = typeof option === 'boolean' ? { capture: option } : option
-      ele.addEventListener(event, fn, { ...options, signal: dragonfly.appSignal })
+      const signal = options.signal && AbortSignal.any ? AbortSignal.any([options.signal, dragonfly.appSignal]) : dragonfly.appSignal
+      if (options.signal?.aborted) return
+      ele.addEventListener(event, fn, { ...options, signal })
     },
 
     switchComments: (el = document, path) => {

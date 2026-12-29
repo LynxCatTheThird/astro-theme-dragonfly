@@ -4,38 +4,32 @@ import { mountSearchController } from './dialog.js'
 import { createFuseIndex, searchFuseIndex, getFuseFacets } from './fuse-core.js'
 
 const initFuseSearch = () => {
-  const config = GLOBAL_CONFIG.fuse
-  if (!config) return
-  const {
-    path,
-    top_n_per_article: topN = 1,
-    sub_results: subResultsLimit = 3,
-    threshold = 0.35,
-    min_match_char_length: minMatchCharLength = 1,
-    use_extended_search: useExtendedSearch = true
-  } = config
+  const initialConfig = GLOBAL_CONFIG.fuse
+  if (!initialConfig) return
 
   let bundle = null
 
   mountSearchController({
     name: 'fuse',
-    config,
+    config: initialConfig,
     debounceMs: 100,
     load: async () => {
-      const response = await fetch(path)
+      const cfg = GLOBAL_CONFIG.fuse || initialConfig
+      const response = await fetch(cfg.path)
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`)
       const docs = await response.json()
       bundle = createFuseIndex(Array.isArray(docs) ? docs : [], {
-        threshold,
-        minMatchCharLength,
-        useExtendedSearch
+        threshold: cfg.threshold ?? 0.35,
+        minMatchCharLength: cfg.min_match_char_length ?? 1,
+        useExtendedSearch: cfg.use_extended_search ?? true
       })
       return getFuseFacets(bundle)
     },
     search: (query, { category, tag }) => {
+      const cfg = GLOBAL_CONFIG.fuse || initialConfig
       const items = searchFuseIndex(bundle, query, {
-        topN,
-        subResultsLimit,
+        topN: cfg.top_n_per_article ?? 1,
+        subResultsLimit: cfg.sub_results ?? 3,
         category,
         tag,
         origin: location.origin

@@ -2,11 +2,11 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { getLocaleBundle, getTranslator, THEME_DIR } from '@dragonfly/core/config.mjs'
+import { getLocaleBundle, getTranslator, resolveLangFromPathname, THEME_DIR } from '@dragonfly/core/config.mjs'
 
 const require = createRequire(import.meta.url)
 const {
-  encryptPayload,
+  encryptPayloadAsync,
   normalizeCacheTtl,
   normalizeIterations,
   renderLockBox
@@ -27,7 +27,7 @@ interface Props {
 
 const {
   password,
-  lang = 'zh-CN',
+  lang: langProp,
   abstract,
   message,
   wrongPassMessage,
@@ -37,6 +37,7 @@ const {
   blockId
 } = Astro.props
 
+const lang = langProp || resolveLangFromPathname(Astro.url.pathname)
 const { theme } = getLocaleBundle(lang)
 const cfg = theme.encrypt || {}
 const t = getTranslator(lang)
@@ -57,7 +58,7 @@ if (cfg.enable === false || !password) {
   }
   const digest = crypto.createHash('sha256').update(`${Astro.url.pathname}:${cleanHtml}`).digest('hex').slice(0, 10)
   const resolvedBlockId = blockId || `block-${digest}`
-  const envelope = encryptPayload(
+  const envelope = await encryptPayloadAsync(
     { v: 1, html: cleanHtml, toc: '' },
     {
       password: String(password),
@@ -74,9 +75,9 @@ if (cfg.enable === false || !password) {
     cacheTtl: normalizeCacheTtl(cacheTtl !== undefined ? cacheTtl : cfg.cache_ttl),
     lockButton: lockButton !== undefined ? lockButton : cfg.lock_button !== false,
     labels: {
-      abstract: abstract || t('encrypt.abstract'),
-      message: message || t('encrypt.message'),
-      wrong_pass_message: wrongPassMessage || t('encrypt.wrong_pass_message'),
+      abstract: abstract || cfg.abstract || t('encrypt.abstract'),
+      message: message || cfg.message || t('encrypt.message'),
+      wrong_pass_message: wrongPassMessage || cfg.wrong_pass_message || t('encrypt.wrong_pass_message'),
       submit: t('encrypt.submit'),
       unlocking: t('encrypt.unlocking'),
       lock: t('encrypt.lock'),

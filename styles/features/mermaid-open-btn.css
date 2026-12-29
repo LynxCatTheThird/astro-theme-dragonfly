@@ -10,29 +10,26 @@
   justify-content: center;
   align-items: center;
   padding: 0;
-  width: 32px;
-  height: 28px;
-  border: 1px solid color-mix(in srgb, var(--font-color) 14%, transparent);
-  border-radius: calc(7px * var(--radius-scale));
-  background: color-mix(in srgb, var(--card-bg) 88%, transparent);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-  color: var(--font-color);
+  width: 34px;
+  height: 25px;
+  border: none;
+  border-radius: 20%;
+  background: #d3d3d3;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  color: #fff;
   font-size: 0;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition: background 0.2s ease;
 }
 .mermaid-wrap .mermaid-open-btn i,
 .mermaid-wrap .mermaid-open-btn .df-svg-icon {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1;
 }
 .mermaid-wrap .mermaid-open-btn:hover,
 .mermaid-wrap .mermaid-open-btn:focus-visible {
-  border-color: color-mix(in srgb, var(--theme-color) 45%, transparent);
-  background: var(--card-bg);
-  color: var(--theme-color);
-  transform: translateY(-1px);
+  background: #c0c0c0;
 }
 .mermaid-wrap .mermaid-open-btn:focus-visible {
   outline: 2px solid var(--theme-color);

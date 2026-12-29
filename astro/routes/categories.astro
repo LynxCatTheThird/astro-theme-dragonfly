@@ -1,8 +1,9 @@
 ---
-import { getBaseConfig, getTranslator } from '@dragonfly/core/config.mjs'
+import { getBaseConfig, getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 import { getLocaleData } from '@dragonfly/core/content.mjs'
 import { buildCategoryPaths } from '@dragonfly/core/routes.mjs'
 import ArchiveView from '@dragonfly/layouts/ArchiveView.astro'
+import HomeView from '@dragonfly/layouts/HomeView.astro'
 
 export async function getStaticPaths () {
   const { site, i18n } = getBaseConfig()
@@ -15,17 +16,34 @@ export async function getStaticPaths () {
 }
 
 const { lang, cat, docs, currentPage, totalPages, totalCount, basePath, currentPath } = Astro.props
+const { theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
+const pageTitle = `${t('page.category')}: ${cat.name}`
+const perImg = theme.banner?.category_per?.[cat.name] || theme.banner?.category_per?.[cat.slugPath]
 ---
-<ArchiveView
-  lang={lang}
-  pageType="category"
-  title={`${t('page.category')}: ${cat.name}`}
-  heading={`${t('page.category')} - ${cat.name}`}
-  totalCount={totalCount}
-  docs={docs}
-  currentPage={currentPage}
-  totalPages={totalPages}
-  basePath={basePath}
-  currentPath={currentPath}
-/>
+{theme.home?.category_ui === 'index' ? (
+  <HomeView
+    lang={lang}
+    pageType="category"
+    title={pageTitle}
+    docs={docs}
+    currentPage={currentPage}
+    totalPages={totalPages}
+    basePath={basePath}
+    topImg={perImg}
+  />
+) : (
+  <ArchiveView
+    lang={lang}
+    pageType="category"
+    title={pageTitle}
+    heading={`${t('page.category')} - ${cat.name}`}
+    totalCount={totalCount}
+    docs={docs}
+    currentPage={currentPage}
+    totalPages={totalPages}
+    basePath={basePath}
+    currentPath={currentPath}
+    topImg={perImg}
+  />
+)}

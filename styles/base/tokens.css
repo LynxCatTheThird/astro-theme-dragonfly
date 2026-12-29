@@ -25,7 +25,7 @@
   --code-background: rgba(27, 31, 35, 0.05);
   --blockquote-padding-color: #49b1f5;
   --blockquote-bg: rgba(73, 177, 245, 0.1);
-  --blockquote-color: #57606a;
+  --blockquote-color: #6a737d;
   --global-font-size: 14px;
   --code-font-size: var(--global-font-size);
   --text-line-height: 2;
@@ -37,24 +37,24 @@
   --radius-scale: 1;
   --echarts-height: 400px;
 
-  /* 语义色与表面变量（统一纸雪浅色基线：柔和画布衬托纯净无描边卡片） */
-  --global-bg: #f6f7f9;
-  --font-color: #3f444c;
+  /* 语义色与表面变量 */
+  --global-bg: #ffffff;
+  --font-color: #4c4948;
   --hr-border: #a4d8fa;
   --hr-before-color: #80c8f8;
-  --search-bg: #ffffff;
-  --search-input-color: #3f444c;
-  --search-a-color: #3f444c;
+  --search-bg: #f6f8fa;
+  --search-input-color: #4c4948;
+  --search-a-color: #4c4948;
   --skeleton-bg: rgba(128, 128, 128, 0.12);
   --skeleton-shine: rgba(128, 128, 128, 0.22);
-  --tab-border-color: #eceef2;
-  --tab-button-bg: #f1f3f6;
+  --tab-border-color: #f0f0f0;
+  --tab-button-bg: #f0f0f0;
   --tab-button-color: #1f2d3d;
-  --tab-button-hover-bg: #e4e7ec;
+  --tab-button-hover-bg: #dcdcdc;
   --tab-button-active-bg: #ffffff;
   --card-bg: #ffffff;
-  --card-meta: #666c75;
-  --sidebar-bg: #f6f7f9;
+  --card-meta: #666666;
+  --sidebar-bg: #f6f8fa;
   --sidebar-menu-bg: #ffffff;
   --btn-hover-color: #ff7242;
   --btn-bg: #49b1f5;

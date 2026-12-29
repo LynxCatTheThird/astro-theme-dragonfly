@@ -87,12 +87,11 @@
         font-size: 0.95em;
         line-height: 1.4;
         text-decoration: none;
-        transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 
         &:hover {
           border-color: var(--theme-color);
           color: var(--theme-color);
-          transform: translateY(-1px);
         }
 
         &.error-btn-primary {

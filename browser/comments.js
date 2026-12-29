@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
-// Dragonfly 统一评论运行时（Artalk / Twikoo / Waline，支持懒加载、双评论切换、暗色同步与灯箱联动）。
+// Dragonfly 统一评论运行时（Artalk / Twikoo / Waline，支持懒加载、双评论切换、说说单条评论、暗色同步与灯箱联动）。
+import { renderIcon } from './shared/icons.js'
+import { ICON_THUMBS_UP, ICON_THUMBS_DOWN } from './shared/ui-icons.js'
 
 (() => {
+  const activeCleanups = new Set()
+  const runActiveCleanups = () => {
+    for (const fn of activeCleanups) {
+      try { fn() } catch {}
+    }
+    activeCleanups.clear()
+  }
+
   const observeOnce = (el, cb) => {
     const signal = dragonfly.pageSignal
     if (!el || signal.aborted) return
@@ -19,8 +29,8 @@
     signal.addEventListener('abort', () => io.disconnect(), { once: true })
   }
 
-  const mountArtalk = async (cfg, signal) => {
-    const wrap = document.getElementById('artalk-wrap')
+  const mountArtalk = async (cfg, signal, scopeRoot = document, pageKeyOverride = '') => {
+    const wrap = scopeRoot.querySelector('#artalk-wrap')
     if (!wrap || !wrap.isConnected || signal.aborted) return
     if (typeof window.Artalk?.init !== 'function') {
       await Promise.all([
@@ -31,10 +41,10 @@
     if (signal.aborted || !wrap.isConnected || typeof window.Artalk?.init !== 'function') return
 
     const opt = cfg.artalk?.option || {}
-    if (cfg.artalk?.vote && !wrap.previousElementSibling?.classList.contains('artalk-vote')) {
+    if (cfg.artalk?.vote && !pageKeyOverride && !wrap.previousElementSibling?.classList.contains('artalk-vote')) {
       const vote = document.createElement('div')
       vote.className = 'artalk-vote'
-      vote.innerHTML = '<span class="artalk-page-vote-up"><i class="fas fa-thumbs-up" aria-hidden="true"></i><span class="artalk-page-vote-up-count"></span></span><span class="artalk-page-vote-down"><i class="fas fa-thumbs-down" aria-hidden="true"></i><span class="artalk-page-vote-down-count"></span></span>'
+      vote.innerHTML = `<span class="artalk-page-vote-up">${renderIcon(ICON_THUMBS_UP, 'fas fa-thumbs-up', 'aria-hidden="true"')}<span class="artalk-page-vote-up-count"></span></span><span class="artalk-page-vote-down">${renderIcon(ICON_THUMBS_DOWN, 'fas fa-thumbs-down', 'aria-hidden="true"')}<span class="artalk-page-vote-down-count"></span></span>`
       wrap.before(vote)
     }
 
@@ -45,9 +55,9 @@
       darkMode: document.documentElement.getAttribute('data-theme') === 'dark',
       pvEl: '#ArtalkPV',
       countEl: '#ArtalkCount',
-      pageVote: Boolean(cfg.artalk?.vote),
+      pageVote: Boolean(cfg.artalk?.vote && !pageKeyOverride),
       ...opt,
-      pageKey: opt.pageKey || location.pathname
+      pageKey: pageKeyOverride || opt.pageKey || location.pathname
     })
 
     if (GLOBAL_CONFIG.lightbox !== 'null') {
@@ -59,19 +69,22 @@
       })
     }
 
-    dragonfly.addPageFn('themeChange', theme => {
-      if (instance) instance.setDarkMode(theme === 'dark')
-    }, 'artalk')
-    dragonfly.addGlobalFn('pageCleanup', () => {
+    const destroy = () => {
+      activeCleanups.delete(destroy)
       if (instance) {
         instance.destroy()
         instance = null
       }
-    }, 'destroyArtalk')
+    }
+    activeCleanups.add(destroy)
+    dragonfly.addPageFn('themeChange', theme => {
+      if (instance) instance.setDarkMode(theme === 'dark')
+    }, 'artalk')
+    dragonfly.addGlobalFn('pageCleanup', destroy, 'destroyArtalk')
   }
 
-  const mountTwikoo = async (cfg, signal) => {
-    const wrap = document.getElementById('twikoo-wrap')
+  const mountTwikoo = async (cfg, signal, scopeRoot = document, pageKeyOverride = '') => {
+    const wrap = scopeRoot.querySelector('#twikoo-wrap')
     if (!wrap || !wrap.isConnected || signal.aborted) return
     if (typeof window.twikoo?.init !== 'function' && cfg.assets.twikoo) {
       await dragonfly.getScript(cfg.assets.twikoo)
@@ -85,14 +98,14 @@
       region: cfg.twikoo?.region || undefined,
       onCommentLoaded: () => {
         if (GLOBAL_CONFIG.lightbox !== 'null') {
-          dragonfly.loadLightbox(document.querySelectorAll('#twikoo .tk-content img:not(.tk-owo-emotion)'))
+          dragonfly.loadLightbox(scopeRoot.querySelectorAll('#twikoo .tk-content img:not(.tk-owo-emotion)'))
         }
       },
       ...opt,
-      path: opt.path || location.pathname
+      path: pageKeyOverride || opt.path || location.pathname
     })
 
-    if (cfg.count && GLOBAL_CONFIG_SITE.pageType === 'post') {
+    if (cfg.count && !pageKeyOverride && GLOBAL_CONFIG_SITE.pageType === 'post') {
       const countEl = document.getElementById('twikoo-count')
       if (countEl && typeof window.twikoo.getCommentsCount === 'function') {
         window.twikoo.getCommentsCount({
@@ -108,8 +121,8 @@
   }
 
   let cachedWalineInit = null
-  const mountWaline = async (cfg, signal) => {
-    const wrap = document.getElementById('waline-wrap')
+  const mountWaline = async (cfg, signal, scopeRoot = document, pageKeyOverride = '') => {
+    const wrap = scopeRoot.querySelector('#waline-wrap')
     if (!wrap || !wrap.isConnected || signal.aborted) return
     if (!cachedWalineInit) {
       const [, mod] = await Promise.all([
@@ -124,11 +137,11 @@
     const waline = cachedWalineInit({
       el: wrap,
       serverURL: cfg.waline?.server_url || '',
-      pageview: cfg.lazyload ? false : Boolean(cfg.waline?.pageview),
+      pageview: (cfg.lazyload || pageKeyOverride) ? false : Boolean(cfg.waline?.pageview),
       dark: 'html[data-theme="dark"]',
-      comment: cfg.lazyload ? false : Boolean(cfg.count),
+      comment: (cfg.lazyload || pageKeyOverride) ? false : Boolean(cfg.count),
       ...opt,
-      path: opt.path || location.pathname
+      path: pageKeyOverride || opt.path || location.pathname
     })
 
     let lbObserver = null
@@ -148,56 +161,72 @@
     }
 
     let destroyed = false
-    dragonfly.addGlobalFn('pageCleanup', () => {
+    const destroy = () => {
       if (destroyed) return
       destroyed = true
+      activeCleanups.delete(destroy)
       lbObserver?.disconnect()
       waline?.destroy?.()
-    }, 'waline')
+    }
+    activeCleanups.add(destroy)
+    dragonfly.addGlobalFn('pageCleanup', destroy, 'waline')
   }
 
-  const mountProvider = (name, cfg, signal) => {
+  const mountProvider = (name, cfg, signal, scopeRoot, pageKeyOverride) => {
     const fn = name === 'Artalk'
       ? mountArtalk
       : (name === 'Twikoo' ? mountTwikoo : (name === 'Waline' ? mountWaline : null))
     if (!fn) return
-    fn(cfg, signal).catch(err => console.error(`[comments:${name}]`, err))
+    fn(cfg, signal, scopeRoot, pageKeyOverride).catch(err => console.error(`[comments:${name}]`, err))
   }
 
-  const init = () => {
-    const marker = document.querySelector('#post-comment script[data-comments-config]')
+  const mountCommentRoot = (commentRoot, { pageKey = '', immediate = false } = {}) => {
+    if (!commentRoot || commentRoot.dataset.dfCommentsMounted === '1') return
+    const marker = commentRoot.querySelector('script[data-comments-config]')
     if (!marker) return
     let cfg
     try { cfg = JSON.parse(marker.dataset.commentsConfig || '{}') } catch { return }
     const providers = Array.isArray(cfg.use) ? cfg.use : []
     if (!providers.length) return
+    commentRoot.dataset.dfCommentsMounted = '1'
     const signal = dragonfly.pageSignal
     const loaded = new Set()
 
     const loadNamed = name => {
       if (loaded.has(name)) return
       loaded.add(name)
-      mountProvider(name, cfg, signal)
+      mountProvider(name, cfg, signal, commentRoot, pageKey)
     }
 
-    const wrapFor = name => document.getElementById(`${name.toLowerCase()}-wrap`)
+    const wrapFor = name => commentRoot.querySelector(`#${name.toLowerCase()}-wrap`)
     const primary = providers[0]
-    if (cfg.lazyload) {
-      observeOnce(wrapFor(primary) || document.getElementById('post-comment'), () => loadNamed(primary))
+    if (cfg.lazyload && !immediate) {
+      observeOnce(wrapFor(primary) || commentRoot, () => loadNamed(primary))
     } else {
       loadNamed(primary)
     }
 
-    const switchBtn = document.getElementById('switch-btn')
+    const switchBtn = commentRoot.querySelector('#switch-btn')
     if (switchBtn && providers.length > 1) {
-      const commentWrap = document.querySelector('#post-comment .comment-wrap')
       dragonfly.addPageEventListener(switchBtn, 'click', () => {
-        const checked = switchBtn.classList.toggle('move')
+        const checked = commentRoot.classList.toggle('move')
         switchBtn.setAttribute('aria-checked', checked ? 'true' : 'false')
-        commentWrap?.classList.toggle('second', checked)
         if (checked) loadNamed(providers[1])
       })
     }
+  }
+
+  window.shuoshuoComment = {
+    destroyComments: runActiveCleanups,
+    loadComment: (container, key) => {
+      const commentRoot = container?.querySelector?.('#post-comment')
+      if (commentRoot) mountCommentRoot(commentRoot, { pageKey: key, immediate: true })
+    }
+  }
+
+  const init = () => {
+    const commentRoot = document.getElementById('post-comment')
+    if (commentRoot) mountCommentRoot(commentRoot)
   }
 
   dragonfly.addAppEventListener(document, 'theme:page-load', init)

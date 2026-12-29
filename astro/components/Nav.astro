@@ -24,7 +24,8 @@ function parseGroupLabel (rawKey: string) {
   const parts = String(rawKey || '').split('||').map(s => s.trim())
   return {
     label: parts[0] || '',
-    icon: parts[1] || ''
+    icon: parts[1] || '',
+    hide: parts[2] === 'hide'
   }
 }
 
@@ -60,13 +61,14 @@ const homeHref = urlFor('/', lang)
       </div>
     )}
 
+    {menuEntries.length > 0 && (
     <div class="menus_items">
       {menuEntries.map(([label, val]) => {
         if (typeof val === 'object' && val !== null) {
           const group = parseGroupLabel(label)
           return (
             <div class="menus_item">
-              <span class="site-page group" role="button" tabindex="0" aria-expanded="false">
+              <span class={`site-page group${group.hide ? ' hide' : ''}`} role="button" tabindex="0" aria-expanded="false">
                 {group.icon && <i class={`fa-fw ${group.icon}`}></i>}
                 <span> {group.label}</span>
                 <i class="fas fa-chevron-down"></i>
@@ -98,6 +100,7 @@ const homeHref = urlFor('/', lang)
         )
       })}
     </div>
+    )}
 
     {showSwitcher && (
       <div class="menus_items i18n-switcher">
@@ -127,10 +130,12 @@ const homeHref = urlFor('/', lang)
       </div>
     )}
 
-    <div id="toggle-menu">
-      <button class="site-page" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidebar-menus">
-        <i class="fas fa-bars fa-fw"></i>
-      </button>
-    </div>
+    {(menuEntries.length > 0 || showSwitcher) && (
+      <div id="toggle-menu">
+        <button class="site-page" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidebar-menus">
+          <i class="fas fa-bars fa-fw"></i>
+        </button>
+      </div>
+    )}
   </div>
 </nav>

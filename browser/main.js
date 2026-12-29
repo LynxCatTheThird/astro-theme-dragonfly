@@ -12,26 +12,39 @@ const initMain = () => {
   let goUpElement = null
   let scrollPercentElement = null
 
+  const measureHeaderContentWidth = () => {
+    const blogInfo = document.querySelector('#blog-info > a')
+    const menus = document.getElementById('menus')
+    const blogInfoWidth = blogInfo ? Array.from(blogInfo.children).reduce((w, i) => w + i.offsetWidth, 0) : 0
+    const menusWidth = menus ? Array.from(menus.children).reduce((w, i) => w + i.offsetWidth, 0) : 0
+    headerContentWidth = blogInfoWidth + menusWidth
+  }
+
   const adjustMenu = init => {
     if (init) {
-      const blogInfo = document.querySelector('#blog-info > a')
-      const menus = document.getElementById('menus')
-      const blogInfoWidth = blogInfo ? Array.from(blogInfo.children).reduce((w, i) => w + i.offsetWidth, 0) : 0
-      const menusWidth = menus ? Array.from(menus.children).reduce((w, i) => w + i.offsetWidth, 0) : 0
-      headerContentWidth = blogInfoWidth + menusWidth
       $nav = document.getElementById('nav')
+      if (window.innerWidth > 768) {
+        $nav?.classList.remove('hide-menu')
+        measureHeaderContentWidth()
+      } else {
+        headerContentWidth = null
+      }
+    } else if (headerContentWidth == null && window.innerWidth > 768 && $nav) {
+      $nav.classList.remove('hide-menu')
+      measureHeaderContentWidth()
     }
     if (!$nav) return
-    const hideMenuIndex = window.innerWidth <= 768 || headerContentWidth > $nav.offsetWidth - 120
+    const hideMenuIndex = window.innerWidth <= 768 || (headerContentWidth != null && headerContentWidth > $nav.offsetWidth - 120)
     $nav.classList.toggle('hide-menu', hideMenuIndex)
   }
 
-  // 初始化页头：先加 .show 再测宽度，避免触发 opacity 0 -> 1 的过渡闪烁。
+  // 初始化页头：先加 .show 再测宽度，避免触发 opacity 0 -> 1 的过渡闪烁；暴露给 navigation.js 在 after-swap 新帧截屏前同步调用。
   const initAdjust = () => {
     $nav = document.getElementById('nav')
     $nav?.classList.add('show')
     adjustMenu(true)
   }
+  dragonfly.syncHeaderLayout = initAdjust
 
   // 移动端侧栏菜单。
   const syncToggleMenuExpanded = expanded => {
@@ -247,7 +260,14 @@ const initMain = () => {
       bindScroll()
     }
     if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(measureDocHeight)
+      let skipInitialResize = true
+      const observer = new ResizeObserver(() => {
+        if (skipInitialResize) {
+          skipInitialResize = false
+          return
+        }
+        measureDocHeight()
+      })
       observer.observe(document.body)
       dragonfly.pageSignal.addEventListener('abort', () => observer.disconnect(), { once: true })
     }
@@ -434,10 +454,10 @@ const initMain = () => {
     if (!cardCategory) return
 
     const handleToggleBtn = e => {
-      const target = e.target
-      if (target.nodeName === 'I') {
+      const caret = e.target?.closest?.('a.card-category-list-link > i')
+      if (caret && cardCategory.contains(caret)) {
         e.preventDefault()
-        target.parentNode.classList.toggle('expand')
+        caret.parentElement?.classList.toggle('expand')
       }
     }
     dragonfly.addPageEventListener(cardCategory, 'click', handleToggleBtn, true)
@@ -570,7 +590,7 @@ const initMain = () => {
     mermaid_runtime: () => Boolean(document.querySelector('#article-container .mermaid-wrap, #article-container pre > code.mermaid, #article-container pre > code.language-mermaid')),
     chartjs_runtime: () => Boolean(document.querySelector('#article-container .chartjs-container')),
     subtitle_runtime: () => Boolean(document.getElementById('subtitle')),
-    comments_runtime: () => Boolean(document.getElementById('post-comment')),
+    comments_runtime: () => Boolean(document.getElementById('post-comment') || document.getElementById('shuoshuo-comment-template')),
     vercount_runtime: () => Boolean(document.querySelector('script[data-vercount-config]'))
   }
 

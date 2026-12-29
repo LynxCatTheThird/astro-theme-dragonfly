@@ -60,57 +60,19 @@
   animation: scroll-down-effect 1.5s infinite;
 }
 
-/* 主 CTA / 胶囊按钮：斜向单程镜面扫光（仅悬停触发一次，离开不倒放）+ 物理按压反馈 */
 :where(
   .button--animated,
   .container .btn-beautify,
   .hide-inline > .hide-button,
   .hide-block > .hide-button,
-  #aside-content .card-info #card-info-btn
+  #aside-content .card-info #card-info-btn,
+  #rightside > div > button,
+  #rightside > div > a
 ) {
-  position: relative;
-  overflow: hidden;
-  transition:
-    transform var(--df-dur-base, 240ms) var(--df-ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1)),
-    box-shadow var(--df-dur-base, 240ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    background-color var(--df-dur-fast, 160ms) ease,
-    color var(--df-dur-fast, 160ms) ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 
-  &::before {
-    position: absolute;
-    top: -15%;
-    bottom: -15%;
-    left: 0;
-    z-index: 1;
-    width: 55%;
-    pointer-events: none;
-    opacity: 0;
-    background: linear-gradient(
-      115deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.06) 28%,
-      rgba(255, 255, 255, 0.32) 50%,
-      rgba(255, 255, 255, 0.06) 72%,
-      transparent 100%
-    );
-    content: '';
-    transform: translate3d(-160%, 0, 0) skewX(-20deg);
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.18);
-      text-decoration: none;
-      transform: translate3d(0, -1px, 0);
-    }
-    &:hover::before {
-      animation: df-btn-sheen 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-  }
-
-  &:active {
-    transition-duration: 70ms;
-    transform: translate3d(0, 0, 0) scale(0.97);
+  &:hover {
+    text-decoration: none;
   }
 
   & i {
@@ -121,37 +83,6 @@
     margin-left: 6px;
     vertical-align: middle;
   }
-  & > * {
-    position: relative;
-    z-index: 2;
-  }
-}
-
-/* 右下角小图标按钮：克制的物理浮起与按压反馈（不叠加横扫光带） */
-:where(#rightside > div > button, #rightside > div > a) {
-  transition:
-    transform var(--df-dur-fast, 160ms) var(--df-ease-spring, cubic-bezier(0.34, 1.32, 0.64, 1)),
-    box-shadow var(--df-dur-fast, 160ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    background-color var(--df-dur-fast, 160ms) ease,
-    color var(--df-dur-fast, 160ms) ease;
-
-  @media (hover: hover) {
-    &:hover {
-      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.18);
-      transform: translate3d(0, -1px, 0) scale(1.03);
-    }
-  }
-  &:active {
-    transition-duration: 65ms;
-    transform: scale(0.94);
-  }
-}
-
-@keyframes df-btn-sheen {
-  0% { opacity: 0; transform: translate3d(-140%, 0, 0) skewX(-20deg); }
-  18% { opacity: 1; }
-  82% { opacity: 0.9; }
-  100% { opacity: 0; transform: translate3d(290%, 0, 0) skewX(-20deg); }
 }
 
 @keyframes scroll-down-effect {
@@ -167,8 +98,8 @@
   100% { opacity: 0; }
 }
 @keyframes sub_menus {
-  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.96); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes sidebarItem {
   0% { transform: translateX(200px); }

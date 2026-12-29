@@ -4,33 +4,29 @@ import { mountSearchController } from './dialog.js'
 import { createMiniSearchIndex, searchMiniIndex, getMiniSearchFacets } from './minisearch-core.js'
 
 const initMiniSearch = () => {
-  const config = GLOBAL_CONFIG.minisearch
-  if (!config) return
-  const {
-    path,
-    top_n_per_article: topN = 1,
-    sub_results: subResultsLimit = 3,
-    fuzzy_distance: fuzzyDistance = 1
-  } = config
+  const initialConfig = GLOBAL_CONFIG.minisearch
+  if (!initialConfig) return
 
   let index = null
 
   mountSearchController({
     name: 'minisearch',
-    config,
+    config: initialConfig,
     debounceMs: 100,
     load: async () => {
-      const response = await fetch(path)
+      const cfg = GLOBAL_CONFIG.minisearch || initialConfig
+      const response = await fetch(cfg.path)
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`)
       const docs = await response.json()
       index = createMiniSearchIndex(Array.isArray(docs) ? docs : [])
       return getMiniSearchFacets(index)
     },
     search: (query, { category, tag }) => {
+      const cfg = GLOBAL_CONFIG.minisearch || initialConfig
       const items = searchMiniIndex(index, query, {
-        topN,
-        subResultsLimit,
-        fuzzyDistance,
+        topN: cfg.top_n_per_article ?? 1,
+        subResultsLimit: cfg.sub_results ?? 3,
+        fuzzyDistance: cfg.fuzzy_distance ?? 1,
         category,
         tag,
         origin: location.origin

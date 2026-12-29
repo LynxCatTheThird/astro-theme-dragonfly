@@ -4,13 +4,13 @@ import { getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 interface Props {
   lang: string
   isPost?: boolean
+  hasAside?: boolean
   hasToc?: boolean
   hasComments?: boolean
 }
-const { lang, isPost = false, hasToc = false, hasComments = false } = Astro.props
+const { lang, isPost = false, hasAside = true, hasToc = false, hasComments = false } = Astro.props
 const { theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
-const spinClass = theme._motion?.micro !== false ? ' fa-spin' : ''
 
 const orderCfg = theme.rightside?.item_order || {}
 const parseOrder = (raw: any, fallback: string[]) => (
@@ -18,13 +18,14 @@ const parseOrder = (raw: any, fallback: string[]) => (
     ? raw.split(',').map(s => s.trim()).filter(Boolean)
     : fallback
 )
-const hideItems = parseOrder(orderCfg.hide, ['readmode', 'darkmode', 'hideAside'])
+const hideItems = parseOrder(orderCfg.hide, ['readmode', 'darkmode', 'hide_aside'])
 const showItems = parseOrder(orderCfg.show, ['toc', 'chat', 'comment'])
+const isHideAsideId = (id: string) => id === 'hide_aside' || id === 'hideAside'
 
 const canRenderHide = (id: string) => {
   if (id === 'readmode') return Boolean(isPost && theme.post?.readmode)
   if (id === 'darkmode') return Boolean(theme.darkmode?.enable && theme.darkmode?.button)
-  if (id === 'hideAside') return Boolean(theme.aside?.enable && theme.aside?.button)
+  if (isHideAsideId(id)) return Boolean(hasAside && theme.aside?.enable && theme.aside?.button)
   return false
 }
 const activeHide = hideItems.filter(canRenderHide)
@@ -41,7 +42,7 @@ const activeShow = showItems.filter(id => (id === 'toc' && hasToc) || (id === 'c
         <button id="darkmode" type="button" title={t('rightside.night_mode_title')} aria-label={t('rightside.night_mode_title')}>
           <i class="fas fa-adjust"></i>
         </button>
-      ) : id === 'hideAside' ? (
+      ) : isHideAsideId(id) ? (
         <button id="hide-aside-btn" type="button" title={t('rightside.aside')} aria-label={t('rightside.aside')}>
           <i class="fas fa-arrows-alt-h"></i>
         </button>
@@ -51,7 +52,7 @@ const activeShow = showItems.filter(id => (id === 'toc' && hasToc) || (id === 'c
   <div id="rightside-config-show">
     {activeHide.length > 0 && (
       <button id="rightside-config" type="button" title={t('rightside.setting')} aria-label={t('rightside.setting')} aria-expanded="false" aria-controls="rightside-config-hide">
-        <i class={`fas fa-cog${spinClass}`}></i>
+        <i class="fas fa-cog fa-spin"></i>
       </button>
     )}
     {activeShow.map(id => (

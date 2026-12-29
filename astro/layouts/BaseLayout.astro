@@ -256,16 +256,26 @@ const atomUrl = urlFor('/atom.xml', lang)
 const authorMeta = [site.author, ...((doc?.coAuthors || []).map((c: any) => c.name))].filter(Boolean).join(', ')
 const injectHead = Array.isArray(theme.inject?.head) ? theme.inject.head : []
 const injectBottom = Array.isArray(theme.inject?.bottom) ? theme.inject.bottom : []
+const ogCfg = theme.seo?.open_graph || {}
+const ogEnabled = ogCfg.enable !== false
 const ogImageRaw = (typeof doc?.cover === 'string' && doc.cover) || theme.avatar?.img || ''
 const ogImage = ogImageRaw ? fullUrlFor(ogImageRaw) : ''
-const twitterId = theme.seo?.open_graph?.twitter_id || ''
-const defaultThemeColor = theme.darkmode?.default === 'dark' ? '#0d0d0d' : '#ffffff'
+const twitterCard = ogCfg.option?.twitter_card || (ogImage ? 'summary_large_image' : 'summary')
+const twitterId = ogCfg.option?.twitter_id || ogCfg.twitter_id || ''
+const defaultThemeColor = theme.darkmode?.default === 'dark'
+  ? ((theme.theme_color?.enable && theme.theme_color?.meta_theme_color_dark) || '#0d0d0d')
+  : ((theme.theme_color?.enable && theme.theme_color?.meta_theme_color_light) || '#ffffff')
 const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, '\\u003c')
 const bodyWrapClass = pageType === 'post'
   ? 'post'
   : (doc?.type ? `page type-${doc.type}` : 'page')
 const htmlHideAside = theme.aside?.enable && theme.aside?.hide ? 'hide-aside' : undefined
-const asideDisabled = !showAside || !theme.aside?.enable || doc?.aside === false
+const asideHiddenByPageType = (
+  (pageType === 'archive' && theme.aside?.display?.archive === false) ||
+  (pageType === 'category' && theme.aside?.display?.category === false) ||
+  (pageType === 'tag' && theme.aside?.display?.tag === false)
+)
+const asideDisabled = !showAside || !theme.aside?.enable || doc?.aside === false || asideHiddenByPageType
 const layoutClass = asideDisabled ? 'hide-aside' : (theme.aside?.position === 'left' ? 'layout_left' : '')
 const siteVerifications = Array.isArray(theme.seo?.site_verification) ? theme.seo.site_verification : []
 const commentsUseList = Array.isArray(theme.comments?.use)
@@ -314,10 +324,17 @@ if (!asideDisabled && pageType !== 'post' && theme.aside?.card_newest_comments?.
     }
   }
 }
-const webBgRaw = !Array.isArray(theme.appearance?.background) ? theme.appearance?.background : ''
-const webBgStyle = typeof webBgRaw === 'string' && webBgRaw
-  ? (/^(?:https?:|\/|data:)/i.test(webBgRaw) ? `background-image: url(${webBgRaw});` : `background: ${webBgRaw};`)
+const formatBgRule = (raw: string) => /^(?:https?:|\/|data:)/i.test(raw) ? `background-image: url(${raw});` : `background: ${raw};`
+const rawBgCfg = theme.appearance?.background
+const webBgList = Array.isArray(rawBgCfg)
+  ? rawBgCfg.filter((x: any) => typeof x === 'string' && x.trim()).map((x: string) => formatBgRule(x.trim()))
+  : []
+const webBgRaw = !Array.isArray(rawBgCfg) ? rawBgCfg : ''
+const webBgStyle = typeof webBgRaw === 'string' && webBgRaw.trim()
+  ? formatBgRule(webBgRaw.trim())
   : undefined
+const titleFontLink = theme.font?.title_link ? urlFor(theme.font.title_link) : ''
+const faFontCssUrl = theme.icons?.mode === 'font' && theme.asset?.fontawesome ? urlFor(theme.asset.fontawesome) : ''
 
 // 首屏头图 URL（用于 <link rel="preload" as="image" fetchpriority="high"> 加速 LCP）
 let heroBannerUrl = ''
@@ -335,17 +352,21 @@ if (theme.banner?.enable !== false && topImg !== false) {
   }
 }
 
-// 预连接外部静态资源域名（最多 3 个，避免无效建连开销）
+// 预连接外部静态资源域名（最多 4 个，涵盖首屏头图、头像、自定义外部字体 CDN 与统计接口）
 const preconnectOrigins: string[] = []
 const addOrigin = (raw?: string) => {
   if (!raw || !/^https?:\/\//i.test(raw)) return
   try {
     const o = new URL(raw).origin
-    if (o && !preconnectOrigins.includes(o) && preconnectOrigins.length < 3) preconnectOrigins.push(o)
+    if (o && !preconnectOrigins.includes(o) && preconnectOrigins.length < 4) preconnectOrigins.push(o)
   } catch {}
 }
 addOrigin(heroBannerUrl)
 addOrigin(theme.avatar?.img)
+for (const snippet of injectHead) {
+  const m = typeof snippet === 'string' ? snippet.match(/\bhref=["'](https?:\/\/[^"']+)["']/i) : null
+  if (m) addOrigin(m[1])
+}
 if (vercountConfig?.api_url) addOrigin(vercountConfig.api_url)
 
 // JSON-LD 结构化数据（WebSite / BlogPosting）
@@ -397,6 +418,7 @@ if (theme.seo?.structured_data?.enable !== false) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{fullTitle}</title>
   <meta name="author" content={authorMeta} />
+  <meta name="copyright" content={site.author} />
   <meta name="description" content={pageDesc} />
   <meta name="format-detection" content="telephone=no" />
   {noIndex && <meta name="robots" content="noindex, nofollow" />}
@@ -412,24 +434,35 @@ if (theme.seo?.structured_data?.enable !== false) {
   {hreflangs.map(h => <link rel="alternate" hreflang={h.hreflang} href={h.href} />)}
   <link rel="alternate" type="application/rss+xml" title={`${site.title} RSS`} href={rssUrl} />
   <link rel="alternate" type="application/atom+xml" title={`${site.title} Atom`} href={atomUrl} />
-  <meta property="og:type" content={pageType === 'post' ? 'article' : 'website'} />
-  <meta property="og:title" content={fullTitle} />
-  <meta property="og:url" content={canonicalUrl} />
-  <meta property="og:site_name" content={site.title} />
-  <meta property="og:description" content={pageDesc} />
-  <meta property="og:locale" content={lang.replace('-', '_')} />
-  {ogImage && <meta property="og:image" content={ogImage} />}
-  {pageType === 'post' && doc?.date && <meta property="article:published_time" content={doc.date.toISOString()} />}
-  {pageType === 'post' && (doc?.updated || doc?.date) && <meta property="article:modified_time" content={(doc.updated || doc.date).toISOString()} />}
-  <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
-  {twitterId && <meta name="twitter:site" content={twitterId} />}
-  {twitterId && <meta name="twitter:creator" content={twitterId} />}
+  {ogEnabled && (
+    <>
+      <meta property="og:type" content={pageType === 'post' ? 'article' : 'website'} />
+      <meta property="og:title" content={fullTitle} />
+      <meta property="og:url" content={canonicalUrl} />
+      <meta property="og:site_name" content={site.title} />
+      <meta property="og:description" content={pageDesc} />
+      <meta property="og:locale" content={lang.replace('-', '_')} />
+      {ogImage && <meta property="og:image" content={ogImage} />}
+      {pageType === 'post' && doc?.date && <meta property="article:published_time" content={doc.date.toISOString()} />}
+      {pageType === 'post' && (doc?.updated || doc?.date) && <meta property="article:modified_time" content={(doc.updated || doc.date).toISOString()} />}
+      <meta name="twitter:card" content={twitterCard} />
+      {twitterId && <meta name="twitter:site" content={twitterId} />}
+      {twitterId && <meta name="twitter:creator" content={twitterId} />}
+    </>
+  )}
   {jsonLd && <script type="application/ld+json" set:html={safeJson(jsonLd)} />}
+  {faFontCssUrl && (
+    <>
+      <link rel="stylesheet" href={faFontCssUrl} media="print" onload="this.media='all'" />
+      <noscript><link rel="stylesheet" href={faFontCssUrl} /></noscript>
+    </>
+  )}
+  {titleFontLink && <link rel="stylesheet" href={titleFontLink} media="print" onload="this.media='all'" />}
   {hasKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
   {injectHead.map((html: string) => <Fragment set:html={html} />)}
   {theme.navigation?.enable && <ClientRouter fallback="swap" />}
   <script is:inline set:html={headBootstrapJs} />
-  <script is:inline set:html={`const GLOBAL_CONFIG = ${safeJson(globalConfig)};`} />
+  <script id="global-config" is:inline data-astro-rerun set:html={`var GLOBAL_CONFIG = ${safeJson(globalConfig)};`} />
   <script id="config-diff" is:inline data-astro-rerun set:html={`var GLOBAL_CONFIG_SITE = ${safeJson(globalConfigSite)};`} />
 </head>
 <body>
@@ -477,6 +510,24 @@ if (theme.seo?.structured_data?.enable !== false) {
     </>
   )}
   {webBgStyle && <div id="web_bg" class="bg-animation" style={webBgStyle}></div>}
+  {webBgList.length > 0 && (
+    <>
+      <div id="web_bg" class="bg-animation"></div>
+      <script is:inline set:html={`(() => {
+        const arr = ${safeJson(webBgList)};
+        const apply = () => {
+          const el = document.getElementById('web_bg');
+          if (!el || !arr.length) return;
+          el.setAttribute('style', arr[Math.floor(Math.random() * arr.length)]);
+        };
+        apply();
+        if (!window.__dfRandomBgBound) {
+          window.__dfRandomBgBound = true;
+          document.addEventListener('theme:page-load', apply);
+        }
+      })();`} />
+    </>
+  )}
   <MobileSidebar lang={lang} switcherLocales={switcherLocales} />
   <div class={bodyWrapClass} id="body-wrap">
     <Header lang={lang} pageType={pageType} title={title} topImg={topImg} doc={doc} switcherLocales={switcherLocales} />
@@ -488,7 +539,7 @@ if (theme.seo?.structured_data?.enable !== false) {
     </main>
     <Footer lang={lang} pageType={pageType} topImg={topImg} doc={doc} />
   </div>
-  <Rightside lang={lang} isPost={pageType === 'post'} hasToc={showTocFlag || Boolean(doc?.encrypted)} hasComments={hasComments} />
+  <Rightside lang={lang} isPost={pageType === 'post'} hasAside={!asideDisabled} hasToc={showTocFlag || Boolean(doc?.encrypted)} hasComments={hasComments} />
   <SearchDialog lang={lang} />
 
   <div class="page-scripts">

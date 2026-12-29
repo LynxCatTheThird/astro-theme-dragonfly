@@ -31,7 +31,8 @@ const hasEcharts = /(?:`{3,}|~{3,})\s*echarts\b|<ECharts\b/i.test(rawBody)
 const hasChartjs = /(?:`{3,}|~{3,})\s*chartjs\b|<ChartJs\b/i.test(rawBody)
 const hasMermaid = /(?:`{3,}|~{3,})\s*mermaid\b|<Mermaid\b/i.test(rawBody)
 const hasInlineEncrypt = /<Encrypt\b/.test(rawBody)
-const noCardClass = isAbout && pageDoc.card !== true ? 'nc' : ''
+const noCardClass = (isShuoshuo || (isAbout && pageDoc.card !== true)) ? 'nc' : ''
+const showInlinePageTitle = Boolean((theme.banner?.enable === false || pageDoc.top_img === false) && pageDoc.title)
 const showAside = pageDoc.aside !== false
 const commentsUse = Array.isArray(theme.comments?.use)
   ? theme.comments.use
@@ -88,6 +89,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, '\\u003c')
   hasMermaid={hasMermaid}
 >
   <div id="page" class={noCardClass || undefined}>
+    {showInlinePageTitle && <div class="page-title">{pageDoc.title}</div>}
     {isFlink ? (
       <div id="article-container" class="container" data-pagefind-body={pagefindIndexable ? '' : undefined}>
         {pagefindIndexable && <span data-pagefind-meta="title" hidden>{pageDoc.title}</span>}

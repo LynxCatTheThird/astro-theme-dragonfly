@@ -1,7 +1,7 @@
 {
   "_comment": "Dragonfly 项目修改；采用 Apache-2.0，来源与原作者署名见 NOTICE。",
-  "name": "hexo-theme-dragonfly",
-  "version": "6.0.0-alpha.7",
+  "name": "astro-theme-dragonfly",
+  "version": "1.0.0-alpha.1",
   "description": "Dragonfly：基于 Astro 7 的现代静态博客主题",
   "main": "astro/integration.mjs",
   "scripts": {
@@ -16,10 +16,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/LynxCatTheThird/hexo-theme-dragonfly.git"
+    "url": "https://github.com/LynxCatTheThird/astro-theme-dragonfly.git"
   },
   "bugs": {
-    "url": "https://github.com/LynxCatTheThird/hexo-theme-dragonfly/issues"
+    "url": "https://github.com/LynxCatTheThird/astro-theme-dragonfly/issues"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
@@ -30,7 +30,7 @@
   "peerDependencies": {
     "astro": "^7.0.0"
   },
-  "homepage": "https://github.com/LynxCatTheThird/hexo-theme-dragonfly#readme",
+  "homepage": "https://github.com/LynxCatTheThird/astro-theme-dragonfly#readme",
   "author": "LynxCatTheThird <contact@lynx3.me>",
   "license": "Apache-2.0",
   "devDependencies": {

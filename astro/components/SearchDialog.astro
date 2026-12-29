@@ -10,7 +10,7 @@ const t = getTranslator(lang)
 const provider = theme.search?.use
 ---
 {(provider === 'minisearch' || provider === 'fuse' || provider === 'pagefind') && (
-  <div id={`${provider}-search`} data-search-provider={provider} transition:persist="df-search">
+  <div id={`${provider}-search`} data-search-provider={provider} transition:persist={`df-search-${lang}`}>
     <dialog class="search-dialog" id={`${provider}-search-dialog`} aria-label={t('search.title')}>
       <div class="search-header">
         <div class="search-input">

@@ -150,32 +150,19 @@ export async function buildSearchJsonResponse (lang) {
     const headings = []
     const sections = []
     const lines = raw.split(/\r?\n/)
-    let currentTitle = ''
-    let currentId = ''
-    let currentBuf = []
     let inFence = false
-
-    const flushSection = () => {
-      if (!currentTitle) return
-      const text = currentBuf.join(' ').replace(/\s+/g, ' ').trim().slice(0, 400)
-      sections.push({ id: currentId, title: currentTitle, content: text })
-    }
 
     for (const line of lines) {
       if (/^(`{3,}|~{3,})/.test(line.trim())) { inFence = !inFence; continue }
       if (inFence) continue
       const hm = line.match(/^#{1,6}\s+(.+)$/)
       if (hm) {
-        flushSection()
-        currentTitle = hm[1].trim()
-        currentId = slugify(currentTitle)
-        headings.push(currentTitle)
-        currentBuf = []
-      } else {
-        currentBuf.push(line)
+        const title = hm[1].trim()
+        const id = slugify(title)
+        headings.push(title)
+        if (id && title) sections.push({ id, title })
       }
     }
-    flushSection()
 
     const cleanContent = resolveSearchText(raw, '', 0)
 
@@ -217,12 +204,21 @@ function stripMdxForFeed (raw) {
     .trim()
 }
 
+const feedHtmlCache = new Map()
+
 export async function renderFeedHtml (rawBody) {
   const cleaned = stripMdxForFeed(rawBody)
   if (!cleaned) return ''
-  const processor = await getFeedMarkdownProcessor()
-  const { code } = await processor.render(cleaned)
-  return String(code || '').trim()
+  let pending = feedHtmlCache.get(cleaned)
+  if (!pending) {
+    pending = (async () => {
+      const processor = await getFeedMarkdownProcessor()
+      const { code } = await processor.render(cleaned)
+      return String(code || '').trim()
+    })()
+    feedHtmlCache.set(cleaned, pending)
+  }
+  return pending
 }
 
 function selectFeedDocs (localeData, theme) {
@@ -238,8 +234,7 @@ export async function buildRssItems (lang) {
   const includeContent = theme?.feed?.content !== false
   const docs = selectFeedDocs(localeData, theme)
 
-  const items = []
-  for (const post of docs) {
+  return Promise.all(docs.map(async post => {
     const item = {
       title: post.title,
       pubDate: post.date,
@@ -251,9 +246,8 @@ export async function buildRssItems (lang) {
       const html = await renderFeedHtml(post.entry?.body || post.rawBody || '')
       if (html) item.content = html
     }
-    items.push(item)
-  }
-  return items
+    return item
+  }))
 }
 
 function escapeXml (str) {
@@ -275,22 +269,21 @@ export async function buildAtomResponse (lang) {
   const homeUrl = fullUrlFor(`/${pref}`)
   const updated = (items[0]?.updated || new Date()).toISOString()
 
-  const entries = []
-  for (const post of items) {
+  const entries = await Promise.all(items.map(async post => {
     const link = fullUrlFor(post.url)
     const contentHtml = includeContent && !post.encrypted
       ? await renderFeedHtml(post.entry?.body || post.rawBody || '')
       : ''
     const contentTag = contentHtml ? `\n    <content type="html">${escapeXml(contentHtml)}</content>` : ''
-    entries.push(`  <entry>
+    return `  <entry>
     <title>${escapeXml(post.title)}</title>
     <link href="${escapeXml(link)}"/>
     <id>${escapeXml(link)}</id>
     <published>${post.date.toISOString()}</published>
     <updated>${post.updated.toISOString()}</updated>
     <summary type="text">${escapeXml(post.description || post.excerpt)}</summary>${contentTag}
-  </entry>`)
-  }
+  </entry>`
+  }))
 
   const xml = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${escapeXml(lang)}">

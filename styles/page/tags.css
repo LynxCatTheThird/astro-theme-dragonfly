@@ -21,7 +21,7 @@
       font-size: 0.95em;
       line-height: 1.4;
       text-decoration: none;
-      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 
       & .tag-pill-hash {
         color: var(--theme-color);
@@ -48,7 +48,6 @@
         border-color: var(--theme-color);
         background: color-mix(in srgb, var(--theme-color) 11%, transparent);
         color: var(--theme-color);
-        transform: translateY(-1px);
 
         & .tag-pill-hash { opacity: 1; }
         & .tag-pill-count {
@@ -108,7 +107,7 @@
       border-radius: calc(7px * var(--radius-scale));
       color: #fff;
       text-decoration: none;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      transition: box-shadow 0.2s ease, filter 0.2s ease;
 
       & .tag-classic-count {
         font-size: 0.75em;
@@ -119,7 +118,6 @@
       &:hover {
         filter: brightness(1.08);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
-        transform: translateY(-1px);
       }
     }
   }

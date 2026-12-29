@@ -43,20 +43,20 @@ const sortFilterKeys = obj => Object.entries(obj || {})
   .map(([key]) => key)
 
 const initPagefind = () => {
-  const config = GLOBAL_CONFIG.pagefind
-  if (!config) return
-  const { bundlePath, sub_results: subResultsLimit = 3 } = config
-  const normalizedBundle = String(bundlePath || '/pagefind').replace(/\/+$/, '')
+  const initialConfig = GLOBAL_CONFIG.pagefind
+  if (!initialConfig) return
 
   let pf = null
   let attemptCount = 0
 
   mountSearchController({
     name: 'pagefind',
-    config,
+    config: initialConfig,
     debounceMs: 150,
     maxUnpaginated: 30,
     load: async () => {
+      const cfg = GLOBAL_CONFIG.pagefind || initialConfig
+      const normalizedBundle = String(cfg.bundlePath || '/pagefind').replace(/\/+$/, '')
       const suffix = attemptCount > 0 ? `?retry=${attemptCount}` : ''
       attemptCount++
       const runtimeUrl = `${normalizedBundle}/pagefind.js${suffix}`
@@ -75,6 +75,8 @@ const initPagefind = () => {
       }
     },
     search: async (query, { category, tag }) => {
+      const cfg = GLOBAL_CONFIG.pagefind || initialConfig
+      const subResultsLimit = cfg.sub_results ?? 3
       const filters = {}
       if (category) filters.category = [category]
       if (tag) filters.tag = [tag]

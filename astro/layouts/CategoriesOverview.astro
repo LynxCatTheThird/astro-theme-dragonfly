@@ -18,6 +18,17 @@ const cfg = theme.home?.categories_page || {}
 const rawStyle = cfg.style || 'card'
 const catStyle = ['card', 'tree', 'classic'].includes(rawStyle) ? rawStyle : 'card'
 const showCount = cfg.show_count !== false
+const orderBy = cfg.order_by || 'name'
+const rawOrder = cfg.order !== undefined ? cfg.order : 1
+const dir = (rawOrder === -1 || rawOrder === '-1' || String(rawOrder).toLowerCase() === 'desc') ? -1 : 1
+const sortCatTree = (nodes: any[]): any[] => (nodes || []).slice().sort((a: any, b: any) => {
+  const va = orderBy === 'length' ? a.posts.length : a.name
+  const vb = orderBy === 'length' ? b.posts.length : b.name
+  if (va < vb) return -dir
+  if (va > vb) return dir
+  return a.name.localeCompare(b.name)
+}).map((n: any) => ({ ...n, children: n.children?.length ? sortCatTree(n.children) : [] }))
+const sortedCatRoots = sortCatTree(localeData.catRoots)
 const maxDepth = Number.isFinite(Number(cfg.depth)) ? Math.max(0, Math.floor(Number(cfg.depth))) : 0
 const treeShowPosts = Boolean(cfg.tree?.show_posts ?? (catStyle === 'tree' && cfg.show_posts === true))
 const cardShowPosts = Number.isFinite(Number(cfg.card?.show_posts)) ? Math.max(0, Math.floor(Number(cfg.card.show_posts))) : 3
@@ -44,7 +55,7 @@ const renderClassicList = (nodes: any[]): string => {
       {catStyle === 'tree' && (
         <ul class="cat-tree-root">
           <CategoryTreeBranch
-            nodes={localeData.catRoots}
+            nodes={sortedCatRoots}
             showCount={showCount}
             showPosts={treeShowPosts}
             maxDepth={maxDepth}
@@ -55,7 +66,7 @@ const renderClassicList = (nodes: any[]): string => {
       )}
       {catStyle === 'card' && (
         <div class="cat-card-grid">
-          {localeData.catRoots.map((cat: any) => (
+          {sortedCatRoots.map((cat: any) => (
             <section class="cat-card">
               <div class="cat-card-header">
                 <a class="cat-card-title-link" href={cat.url}>
@@ -93,7 +104,7 @@ const renderClassicList = (nodes: any[]): string => {
         </div>
       )}
       {catStyle === 'classic' && (
-        <ul class="category-list" set:html={renderClassicList(localeData.catRoots)} />
+        <ul class="category-list" set:html={renderClassicList(sortedCatRoots)} />
       )}
     </div>
   </div>

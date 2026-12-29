@@ -17,8 +17,8 @@
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
 
-/* SPA 切页正在执行整页 ViewTransition 时，暂停局部 df-enter-* 避免新帧截屏捕到 opacity:0 造成切完闪现 */
-html.df-vt-swap :is(
+/* SPA 切页走整页 ViewTransition 时，全程与落定后均抑制局部 df-enter-*，防止新帧截屏 opacity:0 以及过渡结束移除类后二次重播入场跳动 */
+html:is(.df-vt-swap, .df-vt-entered) :is(
   #site-title,
   #site-subtitle,
   #post-info .post-title,
@@ -32,7 +32,8 @@ html.df-vt-swap :is(
   #category,
   #tag,
   #content-inner,
-  #footer
+  #footer,
+  #web_bg.bg-animation
 ) {
   animation: none !important;
 }

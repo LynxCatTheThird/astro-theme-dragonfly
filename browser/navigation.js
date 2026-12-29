@@ -31,6 +31,39 @@
   const excludeSet = new Set(Array.isArray(settings.exclude) ? settings.exclude : [])
   const homeScrollByPath = new Map()
 
+  // 首屏完全安静不抢带宽；用户首次滚动/移动指针/触屏时利用既有 HTTP/2|3 连接静默预热跨路由共享 CSS，消除大陆高 RTT 首次切页样式串行等待。
+  const warmCssList = ['__DF_WARM_CSS__'].filter(href => href.startsWith('/') || href.startsWith('http'))
+  if (warmCssList.length && settings.preload !== false) {
+    let warmed = false
+    const warmEvents = ['scroll', 'mouseover', 'touchstart', 'keydown']
+    const warmRouteStyles = () => {
+      if (warmed) return
+      warmed = true
+      for (const evt of warmEvents) window.removeEventListener(evt, warmRouteStyles)
+      const conn = navigator.connection
+      if (conn?.saveData || /^(?:slow-)?2g$/i.test(conn?.effectiveType || '')) return
+      const loaded = new Set(
+        Array.from(document.querySelectorAll('link[rel="stylesheet"], link[rel="prefetch"]'), el => {
+          try { return new URL(el.href, location.origin).pathname } catch { return '' }
+        })
+      )
+      for (const href of warmCssList) {
+        let pathname = href
+        try { pathname = new URL(href, location.origin).pathname } catch {}
+        if (loaded.has(pathname)) continue
+        loaded.add(pathname)
+        const link = document.createElement('link')
+        link.rel = 'prefetch'
+        link.as = 'style'
+        link.href = href
+        document.head.appendChild(link)
+      }
+    }
+    for (const evt of warmEvents) {
+      window.addEventListener(evt, warmRouteStyles, { once: true, passive: true })
+    }
+  }
+
   let fromPost = false
   let pendingNavType = 'push'
   let pendingVtMode = ''
@@ -81,15 +114,16 @@
       newRoot.classList.toggle('hide-aside', curRoot.classList.contains('hide-aside'))
       if (useVt) {
         newRoot.dataset.vtMode = pendingVtMode
-        newRoot.classList.add('df-vt-swap')
+        newRoot.classList.add('df-vt-swap', 'df-vt-entered')
       } else {
         delete newRoot.dataset.vtMode
-        newRoot.classList.remove('df-vt-swap')
+        newRoot.classList.remove('df-vt-swap', 'df-vt-entered')
       }
       ev.newDocument.getElementById('nav')?.classList.add('show')
       const themeColorMeta = ev.newDocument.head?.querySelector('meta[name="theme-color"]')
       if (themeColorMeta) {
-        themeColorMeta.setAttribute('content', theme === 'dark' ? '#0d0d0d' : '#ffffff')
+        const activeThemeColor = document.head?.querySelector('meta[name="theme-color"]')?.getAttribute('content')
+        themeColorMeta.setAttribute('content', activeThemeColor || (theme === 'dark' ? '#0d0d0d' : '#ffffff'))
       }
     }
 
@@ -115,8 +149,9 @@
   })
 
   dragonfly.addAppEventListener(document, 'astro:after-swap', () => {
-    // View Transition 捕获新帧前同步完成顶栏状态、文章返主页滚动定位与右下角显隐，杜绝切页后二次跳变
+    // View Transition 捕获新帧前同步完成顶栏宽度自适应、文章返主页滚动定位与右下角显隐，杜绝切页后二次跳变
     document.getElementById('nav')?.classList.add('show')
+    dragonfly.syncHeaderLayout?.()
     if (pendingNavType !== 'traverse' && !location.hash && fromPost && document.querySelector('#page-header.full_page')) {
       const contentInner = document.getElementById('content-inner')
       const minListTop = contentInner ? Math.max(0, Math.round(contentInner.getBoundingClientRect().top + window.scrollY)) : 0

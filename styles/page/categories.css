@@ -42,12 +42,11 @@
       border: 1px solid color-mix(in srgb, var(--font-color) 12%, transparent);
       border-radius: calc(10px * var(--radius-scale));
       background: color-mix(in srgb, var(--font-color) 3%, transparent);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
       &:hover {
         border-color: color-mix(in srgb, var(--theme-color) 55%, transparent);
         box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.14);
-        transform: translateY(-1px);
       }
     }
 

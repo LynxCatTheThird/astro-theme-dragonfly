@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly Astro 集成：统一注册虚拟 CSS 模块、Markdown/Shiki/KaTeX 管线、路径别名、SVG 中间件与 KaTeX 静态资源同步。
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
@@ -9,12 +10,14 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import remarkDirective from 'remark-directive'
 import rehypeKatex from 'rehype-katex'
-import { clearConfigCache, getBaseConfig, THEME_DIR } from './core/config.mjs'
+import { clearConfigCache, getBaseConfig, THEME_DIR, urlFor } from './core/config.mjs'
 import { remarkDragonfly, rehypeDragonfly, createDragonflyShikiTransformer } from './core/markdown.mjs'
 
 const require = createRequire(import.meta.url)
 const { compileStyles, compileStyleChunk } = require(path.join(THEME_DIR, 'scripts', 'common', 'styles.js'))
 const { getLocaleSearchPath } = require(path.join(THEME_DIR, 'scripts', 'common', 'i18n.js'))
+const { flushEncryptCache } = require(path.join(THEME_DIR, 'scripts', 'common', 'encrypt.js'))
+const { flushMermaidCache } = require(path.join(THEME_DIR, 'scripts', 'common', 'mermaid.js'))
 
 const VIRTUAL_CSS_ID = 'virtual:dragonfly.css'
 const RESOLVED_VIRTUAL_CSS_ID = '\0virtual:dragonfly.css'
@@ -33,6 +36,7 @@ const ROUTE_CSS_CHUNKS = {
   'flink.css': ['page/flink.css'],
   'shuoshuo.css': ['page/shuoshuo.css'],
   '404.css': ['page/404.css'],
+  'search.css': ['search/index.css', 'search/client-search.css'],
   'post-core.css': [
     'layout/post.css',
     'layout/relatedposts.css',
@@ -201,6 +205,10 @@ function getEnabledChunkFiles (chunkKey, theme, rootDir = process.cwd()) {
   const files = ROUTE_CSS_CHUNKS[chunkKey]
   if (!files) return []
   if (chunkKey === '404.css') return theme.error_404?.enable ? files : []
+  if (chunkKey === 'search.css') {
+    if (!theme.search?.use) return []
+    return ['minisearch', 'fuse', 'pagefind'].includes(theme.search.use) ? files : ['search/index.css']
+  }
   if (chunkKey === 'shuoshuo.css') return hasContentPageType(rootDir, 'shuoshuo') ? files : []
   if (chunkKey === 'post-core.css') {
     return files.filter(f => {
@@ -348,8 +356,41 @@ export function dragonflyIntegration (options = {}) {
           return `window.__dfModuleLoaders = {\n${entries.join(',\n')}\n};\n`
         }
 
+        const mdxComponentsDir = fileURLToPath(new URL('./components/mdx', import.meta.url)).replace(/\\/g, '/')
+        const mdxComponentFiles = new Set(
+          fs.existsSync(mdxComponentsDir)
+            ? fs.readdirSync(mdxComponentsDir).filter(f => f.endsWith('.astro')).map(f => f.slice(0, -6))
+            : []
+        )
+
         const vitePlugin = {
           name: 'dragonfly-virtual-css',
+          transform (code, id) {
+            // 将 MDX 中的桶导入 `import { Tab, Tabs } from '@dragonfly/mdx'` 精确改写为按组件直连导入，
+            // 避免未引用 Bento / Flink 的普通 MDX 文章被桶文件静态拖入 about.css（21+ KB）与 flink.css。
+            if (!code.includes('@dragonfly/mdx')) return null
+            const cleanId = id.split('?')[0]
+            if (!/\.(?:mdx|astro|jsx|tsx|js|ts|mjs)$/i.test(cleanId)) return null
+            let changed = false
+            const next = code.replace(
+              /import\s*\{([^}]+)\}\s*from\s*['"]@dragonfly\/mdx['"]\s*;?/g,
+              (full, specifiers) => {
+                const parts = specifiers.split(',').map(s => s.trim()).filter(Boolean)
+                if (!parts.length) return full
+                const lines = []
+                for (const part of parts) {
+                  const m = part.match(/^([A-Za-z0-9_]+)(?:\s+as\s+([A-Za-z0-9_]+))?$/)
+                  if (!m || !mdxComponentFiles.has(m[1])) return full
+                  const exported = m[1]
+                  const local = m[2] || exported
+                  lines.push(`import ${local} from ${JSON.stringify(`${mdxComponentsDir}/${exported}.astro`)};`)
+                }
+                changed = true
+                return lines.join('\n')
+              }
+            )
+            return changed ? { code: next, map: null } : null
+          },
           resolveId (id) {
             if (id === VIRTUAL_CSS_ID) return RESOLVED_VIRTUAL_CSS_ID
             if (id === VIRTUAL_LOADERS_ID) return RESOLVED_VIRTUAL_LOADERS_ID
@@ -374,7 +415,11 @@ export function dragonflyIntegration (options = {}) {
               const chunkKey = id.slice(RESOLVED_CHUNK_PREFIX.length)
               const files = getEnabledChunkFiles(chunkKey, curTheme, rootDir)
               if (!files.length) return ''
-              return compileStyleChunk(files, { development: Boolean(curTheme.cdn?.development) })
+              return compileStyleChunk(files, {
+                hexoConfig: { syntax_highlighter: 'shiki', ...site },
+                themeConfig: curTheme,
+                development: Boolean(curTheme.cdn?.development)
+              })
             }
           },
           handleHotUpdate ({ file, server }) {
@@ -395,8 +440,12 @@ export function dragonflyIntegration (options = {}) {
           }
         }
 
+        const defaultConcurrency = Math.max(4, Math.min(8, os.availableParallelism ? os.availableParallelism() : os.cpus().length))
         updateConfig({
           prefetch: theme.navigation?.preload !== false,
+          build: {
+            concurrency: config?.build?.concurrency > 1 ? config.build.concurrency : defaultConcurrency
+          },
           markdown: {
             syntaxHighlight,
             shikiConfig,
@@ -417,6 +466,16 @@ export function dragonflyIntegration (options = {}) {
             })
           },
           vite: {
+            build: {
+              // 将 <= 10KB 的零碎路由专属 CSS（如分类页、文档演示块等）直接内联进对应 HTML，消除弱网/高 RTT 下的小文件往返；
+              // 保留 search-*.css 外置异步加载，保留 BaseLayout / Comments 等跨页共享大样式表外置强缓存。
+              assetsInlineLimit (filePath, content) {
+                if (typeof filePath === 'string' && filePath.endsWith('.css')) {
+                  if (filePath.includes('search-')) return false
+                  return content.byteLength <= 10240
+                }
+              }
+            },
             resolve: {
               alias: {
                 '@dragonfly/mdx': fileURLToPath(new URL('./components/mdx/index.ts', import.meta.url)),
@@ -428,9 +487,30 @@ export function dragonflyIntegration (options = {}) {
         })
       },
       async 'astro:build:done' ({ dir, logger }) {
+        flushEncryptCache()
+        flushMermaidCache()
+
+        const outDir = fileURLToPath(dir)
+        const astroAssetDir = path.join(outDir, '_astro')
+        if (fs.existsSync(astroAssetDir)) {
+          const files = fs.readdirSync(astroAssetDir)
+          const warmCssUrls = files
+            .filter(f => f.endsWith('.css') && !f.startsWith('BaseLayout.') && !f.startsWith('search-'))
+            .map(f => urlFor(`_astro/${f}`))
+          if (warmCssUrls.length) {
+            const replacement = warmCssUrls.map(u => JSON.stringify(u)).join(',')
+            for (const f of files) {
+              if (!f.endsWith('.js')) continue
+              const jsPath = path.join(astroAssetDir, f)
+              const code = fs.readFileSync(jsPath, 'utf8')
+              if (!code.includes('__DF_WARM_CSS__')) continue
+              fs.writeFileSync(jsPath, code.replace(/['"`]__DF_WARM_CSS__['"`]/g, replacement), 'utf8')
+            }
+          }
+        }
+
         const { theme } = getBaseConfig()
         if (theme.search?.use !== 'pagefind') return
-        const outDir = fileURLToPath(dir)
         const cfg = theme.search.pagefind || {}
         const bundlePath = String(cfg.bundle_path || 'pagefind').replace(/^\/+|\/+$/g, '') || 'pagefind'
         const outputPath = path.join(outDir, bundlePath)

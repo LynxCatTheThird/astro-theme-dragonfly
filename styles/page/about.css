@@ -49,18 +49,17 @@
 
   &.style-elevated > .df-bento-card {
     box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
-    transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+    transition: border-color 0.22s ease, box-shadow 0.22s ease;
 
     @media (hover: hover) {
       &:hover {
-        transform: translateY(-2px);
         box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
       }
     }
   }
 }
 
-/* 2. 统一卡片视觉语言（所有 About 积木共享，保持无外描边） */
+/* 2. 统一卡片视觉语言（所有 About 积木共享） */
 .df-bento-card {
   position: relative;
   display: flex;
@@ -69,22 +68,24 @@
   grid-row: span var(--df-row, 1);
   min-width: 0;
   padding: 20px 22px;
-  border: none;
+  border: 1px solid color-mix(in srgb, var(--font-color) 11%, transparent);
   border-radius: calc(14px * var(--radius-scale));
   background: var(--card-bg);
   box-shadow: var(--card-box-shadow);
   color: var(--font-color);
-  transition: box-shadow 0.22s ease, transform 0.22s ease;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
 
   &:hover {
-    box-shadow: var(--card-hover-box-shadow);
+    border-color: color-mix(in srgb, var(--theme-color) 36%, transparent);
   }
 
   &.tone-soft {
+    border-color: color-mix(in srgb, var(--theme-color) 20%, transparent);
     background: color-mix(in srgb, var(--theme-color) 6%, var(--card-bg));
   }
 
   &.tone-accent {
+    border-color: color-mix(in srgb, var(--theme-color) 28%, transparent);
     background: linear-gradient(
       135deg,
       color-mix(in srgb, var(--theme-color) 14%, var(--card-bg)),
@@ -95,7 +96,7 @@
   &.tone-outline {
     background: transparent;
     box-shadow: none;
-    border: 1px dashed color-mix(in srgb, var(--font-color) 18%, transparent);
+    border-style: dashed;
     border-color: color-mix(in srgb, var(--font-color) 22%, transparent);
   }
 
@@ -522,12 +523,11 @@
   border: 1px solid color-mix(in srgb, var(--font-color) 10%, transparent);
   border-radius: calc(10px * var(--radius-scale));
   background: color-mix(in srgb, var(--font-color) 2.5%, transparent);
-  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 
   &:hover {
     border-color: color-mix(in srgb, var(--theme-color) 42%, transparent);
     background: color-mix(in srgb, var(--theme-color) 5%, transparent);
-    transform: translateY(-1px);
   }
 
   & .df-project-head {
@@ -801,7 +801,8 @@
 
     &.has-cover {
       color: #f8f9fa;
-      & .df-banner-title { color: #ffffff; }
+      & #article-container .df-banner-title,
+  & .df-banner-title { color: #ffffff; }
       & .df-banner-sub,
       & .df-banner-extra { color: rgba(255, 255, 255, 0.86); }
       & .df-banner-badge {
@@ -836,6 +837,7 @@
     font-weight: 600;
   }
 
+  & #article-container .df-banner-title,
   & .df-banner-title {
     margin: 0;
     padding: 0;

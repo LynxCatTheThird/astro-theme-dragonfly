@@ -14,23 +14,26 @@ interface Props {
 const { code, config = {} } = Astro.props
 const { theme } = getBaseConfig()
 const raw = String(code || '').trim()
-let html = ''
-if (raw) {
-  if (theme.charts?.mermaid?.render !== 'client') {
-    try {
-      const rendered = await renderMermaidBlock(raw, {
-        themeConfig: theme,
-        blockConfig: config
-      })
-      if (rendered?.html) html = rendered.html
-    } catch {}
-  }
+const hasBlockConfig = config && typeof config === 'object' && Object.keys(config).length > 0
+let b64Html = ''
+if (raw && theme.charts?.mermaid?.render !== 'client') {
+  try {
+    const rendered = await renderMermaidBlock({
+      source: raw,
+      blockConfig: config,
+      mermaidConfig: theme.charts?.mermaid || {},
+      darkmodeEnabled: theme.darkmode?.enable !== false
+    })
+    if (typeof rendered === 'string' && rendered) {
+      b64Html = Buffer.from(rendered, 'utf8').toString('base64')
+    }
+  } catch {}
 }
 ---
-{html ? (
-  <Fragment set:html={html} />
+{b64Html ? (
+  <div data-df-mermaid-ssr={b64Html}></div>
 ) : (
   <div class="mermaid-wrap">
-    <pre class="mermaid-src" hidden>{raw}</pre>
+    <pre class="mermaid-src" data-config={hasBlockConfig ? JSON.stringify(config) : undefined} hidden>{raw}</pre>
   </div>
 )}

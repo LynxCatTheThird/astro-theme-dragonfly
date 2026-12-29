@@ -3,7 +3,7 @@
 
 # Dragonfly
 
-基于 Astro 7 与 Vite 的静态博客主题，提供响应式卡片布局、深浅色与液态/磨砂玻璃材质系统、原生 ClientRouter 无刷新切页、搜索、数学公式与图表，并通过路由级 CSS 分包、SVG 图标精灵图与按需懒加载控制浏览器资源开销。
+基于 Astro 7 与 Vite 的静态博客主题，提供响应式卡片布局、深浅色模式、原生 ClientRouter 无刷新切页、搜索、数学公式与图表，并通过路由级 CSS 分包、SVG 图标精灵图与按需懒加载控制浏览器资源开销。
 
 [![版本](https://img.shields.io/github/package-json/v/LynxCatTheThird/hexo-theme-dragonfly/astro)](package.json)
 [![测试](https://img.shields.io/github/actions/workflow/status/LynxCatTheThird/hexo-theme-dragonfly/test.yml?branch=astro)](https://github.com/LynxCatTheThird/hexo-theme-dragonfly/actions/workflows/test.yml)
@@ -31,7 +31,7 @@
 
 ## 常用功能
 
-- **布局与视觉**：响应式无描边卡片布局、侧栏、嵌套折叠目录、阅读模式、深色模式（View Transitions 波纹/淡入切换）、独立平铺的 `appearance.motion` 动效与 `appearance.visual` 材质（纯色 / 半透明 / 磨砂玻璃 / 液态玻璃）配置。
+- **布局与视觉**：响应式卡片布局、侧栏、嵌套折叠目录、阅读模式、深色模式（View Transitions 波纹/淡入切换）、`theme_color` 主题配色覆写与 `appearance.motion` 切页/入场动效配置。
 - **导航与性能**：基于 Astro 7 原生 `<ClientRouter />` 与 Prefetch 的 SPA 切页（支持多模式过渡动画与后退反向）、路由级 CSS 分包、内联 SVG 图标精灵图去重。
 - **写作与渲染**：MD 与 MDX 双兼容；内置 `:::note` 容器、扩展行内语法（`==mark==`、`!!spoiler!!`、`++ins++`、`^sup^`、`~sub~`、缩写与定义列表）、`HideInline` / `HideBlock` / `HideToggle`、Shiki 构建期双主题代码高亮、KaTeX + `mhchem` 化学方程式、Mermaid 13 构建期双主题 SVG 预渲染、ECharts 与 Chart.js，以及 12 套模块化 Bento 关于页组件。
 - **多语言与多模式内容**：内置多语言路由、语言隔离检索/RSS/Atom/Sitemap、`hreflang` 与语言切换器；支持 `post`（博文）、`novel`（连载）与 `docs`（文档）分路径索引模式。

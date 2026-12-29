@@ -1,5 +1,5 @@
 ---
-import { getLocaleBundle } from '@dragonfly/core/config.mjs'
+import { getLocaleBundle, resolveLangFromPathname } from '@dragonfly/core/config.mjs'
 import { getLocaleData } from '@dragonfly/core/content.mjs'
 
 interface Props {
@@ -10,7 +10,8 @@ interface Props {
   number?: boolean
 }
 
-const { name, lang = 'zh-CN', orderBy, order, number } = Astro.props
+const { name, lang: langProp, orderBy, order, number } = Astro.props
+const lang = langProp || resolveLangFromPathname(Astro.url.pathname)
 const { theme } = getLocaleBundle(lang)
 const seriesCfg = theme.series || {}
 const enabled = seriesCfg.enable !== false

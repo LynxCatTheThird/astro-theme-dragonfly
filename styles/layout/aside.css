@@ -14,6 +14,14 @@
     overflow: hidden;
     margin-bottom: 20px;
     padding: 20px 24px;
+    background: var(--card-bg);
+    box-shadow: var(--card-box-shadow);
+    transition: box-shadow 0.3s;
+    border-radius: calc(8px * var(--radius-scale));
+
+    &:hover {
+      box-shadow: var(--card-hover-box-shadow);
+    }
   }
 
   & .card-info {
@@ -278,20 +286,15 @@
       & ol { margin: 0; padding-left: 18px; }
       & .toc-link {
         display: block;
-        margin: 3px 0;
-        padding: 3px 10px;
+        margin: 4px 0;
+        padding: 1px 8px;
         color: var(--toc-link-color);
-        transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
         border-radius: calc(6px * var(--radius-scale));
-        &:hover {
-          color: var(--theme-color);
-          background: color-mix(in srgb, var(--font-color) 5%, transparent);
-        }
+        &:hover { color: var(--theme-color); }
         &.active {
-          background: color-mix(in srgb, var(--theme-toc-color) 11%, transparent);
-          color: color-mix(in srgb, var(--theme-toc-color) 78%, #0f172a);
-          font-weight: 600;
-          box-shadow: inset 2.5px 0 0 var(--theme-toc-color);
+          background: var(--theme-toc-color);
+          color: #fff;
         }
       }
     }

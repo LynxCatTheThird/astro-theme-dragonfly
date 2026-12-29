@@ -1,6 +1,6 @@
 ---
 import 'virtual:dragonfly-chunk/archives.css'
-import { getTranslator } from '@dragonfly/core/config.mjs'
+import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
 import { formatDate } from '@dragonfly/core/content.mjs'
 import BaseLayout from './BaseLayout.astro'
 
@@ -15,15 +15,20 @@ interface Props {
   totalPages: number
   basePath: string
   currentPath: string
+  topImg?: string | boolean | null
 }
 
-const { lang, pageType, title, heading, totalCount, docs, currentPage, totalPages, basePath, currentPath } = Astro.props
+const { lang, pageType, title, heading, totalCount, docs, currentPage, totalPages, basePath, currentPath, topImg } = Astro.props
+const { theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
 const pageUrl = (n: number) => n <= 1 ? basePath : `${basePath}page/${n}/`
 const idAttr = pageType === 'category' ? 'category' : (pageType === 'tag' ? 'tag' : 'archive')
+const archivesCoverEnabled = theme.cover?.archives_enable !== false
+const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jpg').replace(/'/g, "\\'")
+const isImgCover = (cover: any) => typeof cover === 'string' && /^(?:https?:|\/|data:)/i.test(cover.trim())
 let lastYear: number | null = null
 ---
-<BaseLayout lang={lang} pageType={pageType} title={title} currentPath={currentPath}>
+<BaseLayout lang={lang} pageType={pageType} title={title} currentPath={currentPath} topImg={topImg}>
   <div id={idAttr}>
     <div class="article-sort-title">{heading} - {totalCount}</div>
     <div class="article-sort">
@@ -31,14 +36,24 @@ let lastYear: number | null = null
         const y = post.date.getFullYear()
         const showYear = y !== lastYear
         lastYear = y
+        const showCover = Boolean(archivesCoverEnabled && post.cover)
         return (
           <>
             {showYear && <div class="article-sort-item year">{y}</div>}
-            <div class="article-sort-item no-article-cover">
+            <div class={`article-sort-item${showCover ? '' : ' no-article-cover'}`}>
+              {showCover && (
+                <a class="article-sort-item-img" href={post.url} title={post.title}>
+                  {isImgCover(post.cover) ? (
+                    <img src={post.cover} alt={post.title} loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${postFallbackImg}'`} />
+                  ) : (
+                    <div style={`background: ${post.cover}`}></div>
+                  )}
+                </a>
+              )}
               <div class="article-sort-item-info">
                 <div class="article-sort-item-time">
                   <i class="far fa-calendar-alt"></i>
-                  <time class="post-meta-date-created" datetime={post.date.toISOString()}>
+                  <time class="post-meta-date-created" datetime={post.date.toISOString()} title={`${t('post.created')} ${formatDate(post.date)}`}>
                     {formatDate(post.date)}
                   </time>
                 </div>

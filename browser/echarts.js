@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly 项目文件；来源与署名见 NOTICE。
 (() => {
-  const markerEl = document.querySelector('script[data-echarts-src]')
-  if (!markerEl) return
-  const src = markerEl.dataset.echartsSrc
-  const config = JSON.parse(markerEl.dataset.echartsConfig || '{}')
+  const getRuntimeConfig = () => {
+    const markerEl = document.querySelector('script[data-echarts-src]')
+    if (!markerEl) return null
+    let config = {}
+    try { config = JSON.parse(markerEl.dataset.echartsConfig || '{}') } catch {}
+    return {
+      src: markerEl.dataset.echartsSrc,
+      config
+    }
+  }
   const charts = new Map()
   let generation = 0
   let lazyObserver = null
@@ -112,7 +118,7 @@
     return { value: node, hasThemed: false }
   }
 
-  const prepareOption = (rawOption, modeKey, bodyFont) => {
+  const prepareOption = (rawOption, modeKey, bodyFont, config) => {
     const { value: option, hasThemed } = resolveThemedOption(rawOption, modeKey)
     if (option && typeof option === 'object') {
       if (bodyFont && !option.textStyle?.fontFamily) {
@@ -158,7 +164,9 @@
     charts.clear()
   }
 
-  const mountElements = async elements => {
+  const mountElements = async (elements, runtime = getRuntimeConfig()) => {
+    if (!runtime) return
+    const { src, config } = runtime
     const active = elements.filter(el => el && el.isConnected)
     if (!active.length) return
     const signal = dragonfly.pageSignal
@@ -169,14 +177,14 @@
     } catch (error) {
       if (signal.aborted || current !== generation) return
       console.error('[echarts] Failed to load runtime:', error)
-      active.filter(el => el.isConnected && !charts.has(el)).forEach(el => showRetry(el))
+      active.filter(el => el.isConnected && !charts.has(el)).forEach(el => showRetry(el, config))
       return
     }
     const bodyFont = getComputedStyle(document.body).fontFamily || ''
     ensureBuiltinThemes(bodyFont)
     const isDark = document.documentElement.dataset.theme === 'dark'
     const modeKey = isDark ? 'dark-mode' : 'light-mode'
-    const theme = config.theme[isDark ? 'dark' : 'light']
+    const theme = config.theme?.[isDark ? 'dark' : 'light']
 
     active.forEach(el => {
       if (!el.isConnected) return
@@ -193,7 +201,7 @@
             existing.theme = theme
           }
           if (existing.hasThemed && existing.modeKey !== modeKey) {
-            const { option } = prepareOption(existing.rawOption, modeKey, bodyFont)
+            const { option } = prepareOption(existing.rawOption, modeKey, bodyFont, config)
             existing.chart.setOption(option)
           }
           existing.modeKey = modeKey
@@ -202,7 +210,7 @@
         const optionEl = document.getElementById(`${el.id}-option`)
         if (!optionEl) return
         const rawOption = JSON.parse(optionEl.textContent)
-        const { option, hasThemed } = prepareOption(rawOption, modeKey, bodyFont)
+        const { option, hasThemed } = prepareOption(rawOption, modeKey, bodyFont, config)
         if (existing) {
           existing.observer.disconnect()
           existing.chart.dispose()
@@ -210,7 +218,14 @@
         }
         el.querySelector('.echarts-error')?.remove()
         const chart = echarts.init(el, theme, config.init_options)
-        const resize = () => { if (el.isConnected && !chart.isDisposed()) chart.resize() }
+        let skipInitial = true
+        const resize = () => {
+          if (skipInitial) {
+            skipInitial = false
+            return
+          }
+          if (el.isConnected && !chart.isDisposed()) chart.resize()
+        }
         const observer = new ResizeObserver(resize)
         try { chart.setOption(option) } catch (error) { chart.dispose(); throw error }
         charts.set(el, { chart, observer, theme, modeKey, rawOption, hasThemed })
@@ -218,12 +233,14 @@
       } catch (error) {
         if (signal.aborted || current !== generation) return
         console.error('[echarts] Failed to render chart:', error)
-        showRetry(el)
+        showRetry(el, config)
       }
     })
   }
 
   const init = () => {
+    const runtime = getRuntimeConfig()
+    if (!runtime) return
     const elements = [...document.querySelectorAll('#article-container .echarts-container')]
     if (!elements.length) return
     const immediate = []
@@ -252,7 +269,7 @@
         lazyObserver.observe(el)
       })
     }
-    if (immediate.length) return mountElements(immediate)
+    if (immediate.length) return mountElements(immediate, runtime)
   }
 
   // 切深浅色时只更新已挂载图表，尚未滚动到视口的图表在挂载时自然采用新主题。
@@ -261,12 +278,12 @@
     return mountElements([...charts.keys()])
   }
 
-  const showRetry = el => {
+  const showRetry = (el, config = getRuntimeConfig()?.config || {}) => {
     if (el.querySelector('.echarts-error')) return
     const retry = document.createElement('button')
     retry.type = 'button'
     retry.className = 'echarts-error'
-    retry.textContent = config.retryText
+    retry.textContent = config.retryText || 'Retry'
     retry.addEventListener('click', () => mountElements([el]))
     el.appendChild(retry)
   }

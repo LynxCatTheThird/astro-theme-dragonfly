@@ -10,9 +10,12 @@ interface Props {
   currentPage: number
   totalPages: number
   basePath: string
+  pageType?: 'home' | 'category' | 'tag'
+  title?: string
+  topImg?: string | boolean | null
 }
 
-const { lang, docs, currentPage, totalPages, basePath } = Astro.props
+const { lang, docs, currentPage, totalPages, basePath, pageType = 'home', title, topImg } = Astro.props
 const { site, theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
 
@@ -24,11 +27,12 @@ const dateType = theme.post_meta?.page?.date_type || 'created'
 const commentsUseList = Array.isArray(theme.comments?.use)
   ? theme.comments.use
   : (typeof theme.comments?.use === 'string' && theme.comments.use.trim() ? [theme.comments.use.trim()] : [])
-const homeCommentProvider = Boolean(theme.comments?.count && !theme.comments?.lazyload && commentsUseList.length > 0)
+const homeCommentProvider = Boolean(theme.comments?.card_post_count && commentsUseList.length > 0)
   ? commentsUseList[0]
   : null
+const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jpg').replace(/'/g, "\\'")
 ---
-<BaseLayout lang={lang} pageType="home" title={site.title} currentPath={currentPath}>
+<BaseLayout lang={lang} pageType={pageType} title={title || site.title} currentPath={currentPath} topImg={topImg}>
   <div class={`recent-posts nc${masonryClass}`} id="recent-posts">
     <div class="recent-post-items">
       {docs.map((post, idx) => {
@@ -43,7 +47,7 @@ const homeCommentProvider = Boolean(theme.comments?.count && !theme.comments?.la
               <div class={`post_cover${leftOrRight ? ' ' + leftOrRight : ''}`}>
                 <a href={post.url} title={post.title}>
                   {isImgCover ? (
-                    <img class="post-bg" src={post.cover} alt={post.title} loading="lazy" decoding="async" />
+                    <img class="post-bg" src={urlFor(post.cover)} alt={post.title} loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${postFallbackImg}'`} />
                   ) : (
                     <div class="post-bg" style={`background: ${post.cover}`}></div>
                   )}
@@ -52,7 +56,7 @@ const homeCommentProvider = Boolean(theme.comments?.count && !theme.comments?.la
             )}
             <div class={`recent-post-info${hasCover ? '' : ' no-cover'}`}>
               <a class="article-title" href={post.url} title={post.title}>
-                {post.sticky > 0 && <i class="fas fa-thumbtack sticky"></i>}
+                {pageType === 'home' && post.sticky > 0 && <i class="fas fa-thumbtack sticky"></i>}
                 {post.title}
               </a>
               <div class="article-meta-wrap">

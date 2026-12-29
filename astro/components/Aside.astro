@@ -25,13 +25,54 @@ const showToc = Boolean(tocHtml) && !doc?.encrypted
 const tocStyleSimple = Boolean(theme.toc?.style_simple)
 const simplePostToc = pageType === 'post' && showToc && tocStyleSimple
 
-const seriesItems = doc?.series ? (localeData.seriesMap.get(doc.series) || []) : []
+const rawSeriesItems = doc?.series ? (localeData.seriesMap.get(doc.series) || []) : []
+const seriesCfg = theme.aside?.card_post_series || {}
+const seriesOrderBy = seriesCfg.order_by || 'date'
+const seriesDir = (seriesCfg.order === 1 || seriesCfg.order === '1' || String(seriesCfg.order || '').toLowerCase() === 'asc') ? 1 : -1
+const seriesItems = rawSeriesItems.slice().sort((a: any, b: any) => {
+  const ha = typeof a._content_order === 'number'
+  const hb = typeof b._content_order === 'number'
+  if (ha && hb && a._content_order !== b._content_order) return a._content_order - b._content_order
+  if (ha !== hb) return ha ? -1 : 1
+  const va = seriesOrderBy === 'title' ? String(a.title || '') : a.date.valueOf()
+  const vb = seriesOrderBy === 'title' ? String(b.title || '') : b.date.valueOf()
+  if (va < vb) return -seriesDir
+  if (va > vb) return seriesDir
+  return a.title.localeCompare(b.title)
+})
+const recentSortByUpdated = theme.aside?.card_recent_post?.sort === 'updated'
 const recentLimit = theme.aside?.card_recent_post?.limit === 0
   ? localeData.homeDocs.length
   : (theme.aside?.card_recent_post?.limit || 5)
-const recentPosts = localeData.homeDocs.slice(0, recentLimit)
-const topTags = localeData.tags.slice(0, theme.aside?.card_tags?.limit || 40)
-const topArchives = localeData.archiveMonths.slice(0, theme.aside?.card_archives?.limit || 8)
+const recentPool = recentSortByUpdated
+  ? localeData.homeDocs.slice().sort((a: any, b: any) => (b.updated || b.date).valueOf() - (a.updated || a.date).valueOf())
+  : localeData.homeDocs
+const recentPosts = recentPool.slice(0, recentLimit)
+const asideCoverEnabled = theme.cover?.aside_enable !== false
+const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jpg').replace(/'/g, "\\'")
+const isImgCover = (cover: any) => typeof cover === 'string' && /^(?:https?:|\/|data:)/i.test(cover.trim())
+
+const tagCfg = theme.aside?.card_tags || {}
+const tagLimit = tagCfg.limit === 0 ? localeData.tags.length : (tagCfg.limit || 40)
+const tagOrderBy = tagCfg.order_by || 'random'
+const tagDir = (tagCfg.order === -1 || tagCfg.order === '-1' || String(tagCfg.order || '').toLowerCase() === 'desc') ? -1 : 1
+
+const archCfg = theme.aside?.card_archives || {}
+const archType = archCfg.type === 'yearly' ? 'yearly' : 'monthly'
+const archDir = (archCfg.order === 1 || archCfg.order === '1' || String(archCfg.order || '').toLowerCase() === 'asc') ? 1 : -1
+const archLimit = archCfg.limit === 0 ? 0 : (archCfg.limit || 8)
+const allArchiveBuckets = archType === 'yearly'
+  ? [...localeData.archiveByYear.entries()].map(([year, posts]: [number, any[]]) => ({
+      label: String(year),
+      url: `/${localeData.prefix}archives/${year}/`,
+      posts,
+      year,
+      month: 0
+    }))
+  : localeData.archiveMonths.slice()
+allArchiveBuckets.sort((a: any, b: any) => archDir * ((a.year - b.year) || (a.month - b.month)))
+const topArchives = archLimit > 0 ? allArchiveBuckets.slice(0, archLimit) : allArchiveBuckets
+const hasMoreArchives = allArchiveBuckets.length > topArchives.length
 
 const socialEntries = Object.entries(theme.social || {}).map(([icon, rawVal]) => {
   const parts = String(rawVal || '').split('||').map(s => s.trim())
@@ -58,6 +99,15 @@ const catCfg = theme.aside?.card_categories || {}
 const catLimit = catCfg.limit === 0 ? localeData.categories.length : (catCfg.limit || 8)
 const catExpand = catCfg.expand !== 'none'
 const catExpandDefault = catExpand && catCfg.expand === true ? ' expand' : ''
+const catOrderBy = catCfg.order_by || 'name'
+const catDir = (catCfg.order === -1 || catCfg.order === '-1' || String(catCfg.order || '').toLowerCase() === 'desc') ? -1 : 1
+const sortAsideCatList = (nodes: any[]) => nodes.slice().sort((a: any, b: any) => {
+  const va = catOrderBy === 'length' ? a.posts.length : a.name
+  const vb = catOrderBy === 'length' ? b.posts.length : b.name
+  if (va < vb) return -catDir
+  if (va > vb) return catDir
+  return a.name.localeCompare(b.name)
+})
 const escapeHtml = (s: string) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -65,7 +115,7 @@ function buildAsideCatHtml (roots: any[], limit: number) {
   let remaining = limit
   const renderLevel = (nodes: any[]): string => {
     let out = ''
-    for (const node of nodes) {
+    for (const node of sortAsideCatList(nodes)) {
       if (remaining <= 0) break
       remaining -= 1
       const childHtml = node.children?.length ? renderLevel(node.children) : ''
@@ -100,10 +150,25 @@ const hashStr = (str: string) => {
   }
   return h >>> 0
 }
+const sortedAsideTags = localeData.tags.slice().sort((a: any, b: any) => {
+  if (tagOrderBy === 'random') {
+    const ha = hashStr(a.name), hb = hashStr(b.name)
+    return ha !== hb ? ha - hb : a.name.localeCompare(b.name)
+  }
+  const va = tagOrderBy === 'length' ? a.posts.length : a.name
+  const vb = tagOrderBy === 'length' ? b.posts.length : b.name
+  if (va < vb) return -tagDir
+  if (va > vb) return tagDir
+  return a.name.localeCompare(b.name)
+})
+const topTags = sortedAsideTags.slice(0, tagLimit)
+const tagPalette = Array.isArray(tagCfg.custom_colors) && tagCfg.custom_colors.length > 0
+  ? tagCfg.custom_colors
+  : CURATED_TAG_COLORS
 const tagSizes = [...new Set(topTags.map((tItem: any) => tItem.posts.length))].sort((a: number, b: number) => a - b)
 const tagSizeMap = new Map(tagSizes.map((s, i) => [s, i]))
 const tagSizeSpan = Math.max(0, tagSizes.length - 1)
-const tagColorful = Boolean(theme.aside?.card_tags?.color)
+const tagColorful = Boolean(tagCfg.color)
 const runtimeDate = theme.aside?.card_webinfo?.runtime_date
 ---
 <div class="aside-content" id="aside-content">
@@ -202,14 +267,26 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
           <span>{theme.aside.card_post_series.series_title ? doc.series : t('aside.card_post_series')}</span>
         </div>
         <div class="aside-list">
-          {seriesItems.map((item: any) => (
-            <div class="aside-list-item no-cover">
-              <div class="content">
-                <a class="title" href={item.url} title={item.title}>{item.title}</a>
-                <time datetime={item.date.toISOString()} title={`${t('post.created')} ${formatDate(item.date)}`}>{formatDate(item.date)}</time>
+          {seriesItems.map((item: any) => {
+            const showCover = Boolean(asideCoverEnabled && item.cover)
+            return (
+              <div class={`aside-list-item${showCover ? '' : ' no-cover'}`}>
+                {showCover && (
+                  <a class="thumbnail" href={item.url} title={item.title}>
+                    {isImgCover(item.cover) ? (
+                      <img src={item.cover} alt={item.title} loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${postFallbackImg}'`} />
+                    ) : (
+                      <div style={`background: ${item.cover}`}></div>
+                    )}
+                  </a>
+                )}
+                <div class="content">
+                  <a class="title" href={item.url} title={item.title}>{item.title}</a>
+                  <time datetime={item.date.toISOString()} title={`${t('post.created')} ${formatDate(item.date)}`}>{formatDate(item.date)}</time>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
     )}
@@ -221,14 +298,28 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
           <span>{t('aside.card_recent_post')}</span>
         </div>
         <div class="aside-list">
-          {recentPosts.map((item: any) => (
-            <div class="aside-list-item no-cover">
-              <div class="content">
-                <a class="title" href={item.url} title={item.title}>{item.title}</a>
-                <time datetime={item.date.toISOString()} title={`${t('post.created')} ${formatDate(item.date)}`}>{formatDate(item.date)}</time>
+          {recentPosts.map((item: any) => {
+            const showCover = Boolean(asideCoverEnabled && item.cover)
+            const displayDate = recentSortByUpdated ? (item.updated || item.date) : item.date
+            const dateLabel = recentSortByUpdated ? t('post.updated') : t('post.created')
+            return (
+              <div class={`aside-list-item${showCover ? '' : ' no-cover'}`}>
+                {showCover && (
+                  <a class="thumbnail" href={item.url} title={item.title}>
+                    {isImgCover(item.cover) ? (
+                      <img src={item.cover} alt={item.title} loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${postFallbackImg}'`} />
+                    ) : (
+                      <div style={`background: ${item.cover}`}></div>
+                    )}
+                  </a>
+                )}
+                <div class="content">
+                  <a class="title" href={item.url} title={item.title}>{item.title}</a>
+                  <time datetime={displayDate.toISOString()} title={`${dateLabel} ${formatDate(displayDate)}`}>{formatDate(displayDate)}</time>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
     )}
@@ -280,7 +371,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
           {topTags.map((tag: any) => {
             const ratio = tagSizeSpan ? (tagSizeMap.get(tag.posts.length) || 0) / tagSizeSpan : 0
             const size = (1.1 + 0.35 * ratio).toFixed(2)
-            const colorStyle = tagColorful ? ` color: ${CURATED_TAG_COLORS[hashStr(tag.name) % CURATED_TAG_COLORS.length]};` : ''
+            const colorStyle = tagColorful ? ` color: ${tagPalette[hashStr(tag.name) % tagPalette.length]};` : ''
             return <a href={tag.url} style={`font-size: ${size}em;${colorStyle}`}>{tag.name}</a>
           })}
         </div>
@@ -292,6 +383,11 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
         <div class="item-headline">
           <i class="fas fa-archive"></i>
           <span>{t('aside.card_archives')}</span>
+          {hasMoreArchives && (
+            <a class="card-more-btn" href={urlFor('/archives/', lang)} title={t('aside.more_button')}>
+              <i class="fas fa-angle-right"></i>
+            </a>
+          )}
         </div>
         <ul class="card-archive-list">
           {topArchives.map((item: any) => (

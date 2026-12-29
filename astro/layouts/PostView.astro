@@ -57,9 +57,15 @@ const commentViews = activePrimaryComment === 'Waline' && theme.comments?.waline
       : (activePrimaryComment === 'Artalk' && theme.comments?.artalk?.visitor ? 'Artalk' : null))
 const showPagePv = Boolean(commentViews || counterCfg.page_pv)
 const showCommentCount = Boolean(theme.comments?.count && !theme.comments?.lazyload && commentsEnabled)
-const coverStyle = (cover: any) => (typeof cover === 'string' && cover.trim())
-  ? (/^(?:https?:|\/|data:)/i.test(cover.trim()) ? `background-image: url(${cover.trim()})` : `background: ${cover.trim()}`)
+const isImgCover = (cover: any) => typeof cover === 'string' && /^(?:https?:|\/|data:)/i.test(cover.trim())
+const coverBgStyle = (cover: any) => (typeof cover === 'string' && cover.trim())
+  ? `background: ${cover.trim()}`
   : 'background: var(--default-bg-color)'
+const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jpg').replace(/'/g, "\\'")
+const relatedDateUpdated = theme.post?.related?.date_type === 'updated'
+const editUrl = (theme.post?.edit?.enable && theme.post?.edit?.url && doc.entry?.filePath)
+  ? `${String(theme.post.edit.url).replace(/\/+$/, '')}/${String(doc.entry.filePath).replace(/^\/+/, '')}`
+  : ''
 
 // 时效提示条（由 browser/dates.js 计算并展示）
 const outdateCfg = theme.notice?.outdate || {}
@@ -89,10 +95,13 @@ const aiName = aiLevelKey ? t(`post.ai_notice.levels.${aiLevelKey}.name`) : ''
 const aiDesc = aiInfo?.note || (aiLevelKey ? t(`post.ai_notice.levels.${aiLevelKey}.desc`) : '')
 const aiPolicyUrl = aiCfg.policy_url ? urlFor(aiCfg.policy_url, lang) : ''
 
-const postFullUrl = fullUrlFor(doc.url)
+const postFullUrl = doc.entry?.data?.copyright_url || fullUrlFor(doc.url)
+const copyrightEnabled = theme.post?.copyright?.enable !== false && doc.entry?.data?.copyright !== false
+const copyrightAuthor = doc.entry?.data?.copyright_author || site.author
+const copyrightAuthorHref = doc.entry?.data?.copyright_author_href || theme.post?.copyright?.author_href || site.url
 const licenseText = theme.post?.copyright?.license || 'CC BY-NC-SA 4.0'
 const licenseUrl = theme.post?.copyright?.license_url || 'https://creativecommons.org/licenses/by-nc-sa/4.0/'
-const copyrightNoticeHtml = t('post.copyright.copyright_content')
+const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright.copyright_content')
   .replace('%s', licenseUrl)
   .replace('%s', licenseText)
   .replace('%s', site.url)
@@ -118,7 +127,14 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
   <div id="post">
     {showInlinePostInfo && (
       <div id="post-info">
-        <h1 class="post-title">{doc.title}</h1>
+        <h1 class="post-title">
+          {doc.title}
+          {editUrl && (
+            <a class="post-edit-link" href={editUrl} title={t('post.edit')} target="_blank" rel="noopener noreferrer">
+              <i class="fas fa-pencil-alt"></i>
+            </a>
+          )}
+        </h1>
         <div id="post-meta">
           <div class="meta-firstline">
             {dateType && (
@@ -141,7 +157,10 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
                   <>
                     <i class={`${dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw post-meta-icon`}></i>
                     <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
-                    <time datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}>
+                    <time
+                      datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}
+                      title={`${dateType === 'updated' ? t('post.updated') : t('post.created')} ${formatDate(dateType === 'updated' ? doc.updated : doc.date)}`}
+                    >
                       {formatDate(dateType === 'updated' ? doc.updated : doc.date)}
                     </time>
                   </>
@@ -301,12 +320,12 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
       )}
     </article>
 
-    {theme.post?.copyright?.enable !== false && (
+    {copyrightEnabled && (
       <div class="post-copyright">
         <div class="post-copyright__author">
           <span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>{t('post.copyright.author') + ': '}</span>
           <span class="post-copyright-info">
-            <a href={theme.post?.copyright?.author_href || site.url}>{site.author}</a>
+            <a href={copyrightAuthorHref}>{copyrightAuthor}</a>
           </span>
         </div>
         {doc.coAuthors?.length > 0 && (
@@ -367,7 +386,11 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
       <nav id="pagination" class="pagination-post" aria-label={t('pagination.prev') + ' / ' + t('pagination.next')}>
         {pagination.prev && (
           <a class={`pagination-related${pagination.next ? '' : ' full-width'}${pagination.prev.description ? '' : ' no-desc'}`} href={pagination.prev.url} title={pagination.prev.title}>
-            <div class="cover" style={coverStyle(pagination.prev.cover)}></div>
+            {isImgCover(pagination.prev.cover) ? (
+              <img class="cover" src={urlFor(pagination.prev.cover)} alt={`cover of previous post`} loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${postFallbackImg}'`} />
+            ) : (
+              <div class="cover" style={coverBgStyle(pagination.prev.cover)}></div>
+            )}
             <div class="info">
               <div class="info-1">
                 <div class="info-item-1">{t('pagination.prev')}</div>
@@ -379,7 +402,11 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
         )}
         {pagination.next && (
           <a class={`pagination-related${pagination.prev ? '' : ' full-width'}${pagination.next.description ? '' : ' no-desc'}`} href={pagination.next.url} title={pagination.next.title}>
-            <div class="cover" style={coverStyle(pagination.next.cover)}></div>
+            {isImgCover(pagination.next.cover) ? (
+              <img class="cover" src={urlFor(pagination.next.cover)} alt={`cover of next post`} loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${postFallbackImg}'`} />
+            ) : (
+              <div class="cover" style={coverBgStyle(pagination.next.cover)}></div>
+            )}
             <div class="info text-right">
               <div class="info-1">
                 <div class="info-item-1">{t('pagination.next')}</div>
@@ -401,12 +428,20 @@ const copyrightNoticeHtml = t('post.copyright.copyright_content')
         <div class="relatedPosts-list">
           {relatedPosts.map((item: any) => {
             const desc = item.post?.description || ''
+            const itemCover = item.post?.cover
+            const itemDate = relatedDateUpdated ? (item.updated || item.created) : item.created
             return (
               <a class={`pagination-related${desc ? '' : ' no-desc'}`} href={item.post.url} title={item.title}>
-                <div class="cover" style={coverStyle(item.post?.cover)}></div>
+                {isImgCover(itemCover) ? (
+                  <img class="cover" src={urlFor(itemCover)} alt="cover" loading="lazy" decoding="async" onerror={`this.onerror=null;this.src='${postFallbackImg}'`} />
+                ) : (
+                  <div class="cover" style={coverBgStyle(itemCover)}></div>
+                )}
                 <div class="info text-center">
                   <div class="info-1">
-                    <div class="info-item-1"><i class="fas fa-calendar-alt fa-fw"></i> {formatDate(item.created)}</div>
+                    <div class="info-item-1">
+                      <i class={`${relatedDateUpdated ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw`}></i> {formatDate(itemDate)}
+                    </div>
                     <div class="info-item-2">{item.title}</div>
                   </div>
                   {desc && <div class="info-2"><div class="info-item-1">{desc}</div></div>}

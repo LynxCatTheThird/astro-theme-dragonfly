@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
 // 共用原生搜索弹层与统一搜索控制器，各引擎仅负责索引加载与检索排序。
+import 'virtual:dragonfly-chunk/search.css'
 import { escapeHtml, safeUrl } from '../shared/html.js'
+
+const promoteSearchCss = () => {
+  document.querySelectorAll('link[data-df-search-css]').forEach(link => {
+    if (link.media !== 'all') link.media = 'all'
+  })
+}
+if (typeof document !== 'undefined') promoteSearchCss()
 import { renderIcon } from '../shared/icons.js'
 import { ICON_FOLDER_OPEN, ICON_ANGLE_LEFT, ICON_ANGLE_RIGHT, ICON_LOCK, ICON_FOLDER, ICON_TIMES, ICON_HISTORY } from '../shared/ui-icons.js'
 import { highlightInlineText, highlightSearchWords } from './highlight.js'
@@ -137,10 +145,11 @@ const isEditableElement = el => Boolean(
   el && typeof el.matches === 'function' && (el.matches('input, textarea, select') || el.isContentEditable)
 )
 
-export const createSearchDialog = (dialog, { onOpen, onClose, listSelector = '.search-result-list a[href]' } = {}) => {
+export const createSearchDialog = (dialog, { onOpen, onClose, listSelector = '.search-result-list a[href]', signal } = {}) => {
   let opener
   let startedOutside = false
   let activeIndex = -1
+  const listenOpts = signal ? { signal } : false
 
   const getLinks = () => Array.from(dialog.querySelectorAll(listSelector))
 
@@ -176,15 +185,15 @@ export const createSearchDialog = (dialog, { onOpen, onClose, listSelector = '.s
     onOpen?.()
   }
 
-  dragonfly.addAppEventListener(dialog, 'pointerdown', event => { startedOutside = outside(event) })
-  dragonfly.addAppEventListener(dialog, 'click', event => { if (startedOutside && outside(event)) close() })
+  dragonfly.addAppEventListener(dialog, 'pointerdown', event => { startedOutside = outside(event) }, listenOpts)
+  dragonfly.addAppEventListener(dialog, 'click', event => { if (startedOutside && outside(event)) close() }, listenOpts)
   dragonfly.addAppEventListener(dialog, 'close', () => {
     if (dialog.open) return
     resetActive()
     onClose?.()
     if (opener?.isConnected && document.activeElement !== opener) opener.focus({ preventScroll: true })
     opener = null
-  })
+  }, listenOpts)
 
   dragonfly.addAppEventListener(dialog, 'keydown', event => {
     if (!dialog.open || event.isComposing) return
@@ -204,7 +213,7 @@ export const createSearchDialog = (dialog, { onOpen, onClose, listSelector = '.s
         target.click()
       }
     }
-  })
+  }, listenOpts)
 
   dragonfly.addAppEventListener(document, 'keydown', event => {
     if (event.defaultPrevented || event.isComposing) return
@@ -219,9 +228,9 @@ export const createSearchDialog = (dialog, { onOpen, onClose, listSelector = '.s
       event.preventDefault()
       open()
     }
-  })
+  }, listenOpts)
 
-  dragonfly.addAppEventListener(document, 'theme:page-leave', close)
+  dragonfly.addAppEventListener(document, 'theme:page-leave', close, listenOpts)
 
   return { open, close, resetActive }
 }
@@ -289,7 +298,10 @@ export const mountSearchController = ({
   const $closeBtn = document.querySelector(`${rootSelector} .search-close-button`)
 
   if (!$searchDialog || !$input || !$results || !$statsItem) return
+  promoteSearchCss()
 
+  const controller = new AbortController()
+  const listenOpts = { signal: controller.signal }
   const initialLoadingHtml = $loadDataItem ? $loadDataItem.innerHTML : ''
 
   let isReady = false
@@ -414,6 +426,7 @@ export const mountSearchController = ({
   }
 
   const { open: openSearch, close: closeSearch, resetActive } = createSearchDialog($searchDialog, {
+    signal: controller.signal,
     onOpen: () => {
       syncClearButton()
       if (isReady) {
@@ -541,12 +554,12 @@ export const mountSearchController = ({
     runSearch()
   }
 
-  dragonfly.addAppEventListener($input, 'compositionstart', () => { isComposing = true })
+  dragonfly.addAppEventListener($input, 'compositionstart', () => { isComposing = true }, listenOpts)
   dragonfly.addAppEventListener($input, 'compositionend', () => {
     isComposing = false
     scheduleSearch()
-  })
-  dragonfly.addAppEventListener($input, 'input', scheduleSearch)
+  }, listenOpts)
+  dragonfly.addAppEventListener($input, 'input', scheduleSearch, listenOpts)
 
   if ($clearBtn) {
     dragonfly.addAppEventListener($clearBtn, 'click', () => {
@@ -554,10 +567,10 @@ export const mountSearchController = ({
       syncClearButton()
       $input.focus({ preventScroll: true })
       runSearch()
-    })
+    }, listenOpts)
   }
 
-  if ($closeBtn) dragonfly.addAppEventListener($closeBtn, 'click', closeSearch)
+  if ($closeBtn) dragonfly.addAppEventListener($closeBtn, 'click', closeSearch, listenOpts)
 
   if ($filters) {
     dragonfly.addAppEventListener($filters, 'click', event => {
@@ -576,7 +589,7 @@ export const mountSearchController = ({
       if (clearTagBtn) {
         applyFilter({ tag: '' })
       }
-    })
+    }, listenOpts)
   }
 
   if ($zeroState) {
@@ -609,7 +622,7 @@ export const mountSearchController = ({
         const tag = tagBtn.dataset.searchTag || ''
         applyFilter({ tag: activeTag === tag ? '' : tag })
       }
-    })
+    }, listenOpts)
   }
 
   dragonfly.addAppEventListener($results, 'click', event => {
@@ -633,7 +646,7 @@ export const mountSearchController = ({
     if (link && currentQuery) {
       recordHistory(currentQuery)
     }
-  })
+  }, listenOpts)
 
   if (enablePagination && $pagination) {
     dragonfly.addAppEventListener($pagination, 'click', async event => {
@@ -652,11 +665,11 @@ export const mountSearchController = ({
           if (requestId === searchRequestId) setSearching(false)
         }
       }
-    })
+    }, listenOpts)
   }
 
   dragonfly.addAppEventListener(window, 'search:loaded', () => {
-    const $loadingEl = document.getElementById('loading-database')
+    const $loadingEl = $searchDialog.querySelector('#loading-database')
     if (!isReady) {
       if (!$loadingEl) return
       const retry = document.createElement('button')
@@ -679,7 +692,7 @@ export const mountSearchController = ({
       $input.focus({ preventScroll: true })
     }
     runSearch()
-  })
+  }, listenOpts)
 
   window.__dfSearchOpen = openSearch
   if (preload) ensureLoaded()
@@ -690,6 +703,17 @@ export const mountSearchController = ({
 
   dragonfly.addGlobalFn('encrypt', () => highlightSearchWords(document.getElementById('article-container')), 'search')
   dragonfly.addAppEventListener(window, 'theme:page-load', () => {
+    promoteSearchCss()
+    if (!$searchDialog.isConnected) {
+      clearTimeout(searchTimeout)
+      controller.abort()
+      window.__dfSearchOpen = null
+      const nextConfig = GLOBAL_CONFIG?.[name]
+      if (nextConfig) {
+        mountSearchController({ name, config: nextConfig, debounceMs, maxUnpaginated, load, search })
+      }
+      return
+    }
     closeSearch()
     $input.value = ''
     activeCategory = ''
@@ -701,5 +725,5 @@ export const mountSearchController = ({
     }
     highlightSearchWords(document.getElementById('article-container'))
     bindSearchTriggers(openSearch, prefetchData)
-  })
+  }, listenOpts)
 }

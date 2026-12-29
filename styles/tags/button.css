@@ -37,10 +37,6 @@
 
     &.larger {
       padding: 6px 15px;
-      &:hover {
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-        transform: translateY(-2px) scale(1.03);
-      }
     }
 
     &.outline {
@@ -49,8 +45,7 @@
       color: var(--btn-beautify-color, var(--btn-default-color));
 
       & i,
-      & span { transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-      &::before { background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.1), transparent); }
+      & span { transition: color 0.2s ease; }
       &:hover {
         border-color: var(--btn-beautify-color, var(--btn-default-color));
         background-color: var(--btn-beautify-color, var(--btn-default-color));

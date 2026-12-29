@@ -32,24 +32,21 @@
 
 .toggle {
   margin-bottom: 20px;
-  border: 1px solid color-mix(in srgb, var(--font-color) 12%, transparent);
-  border-radius: calc(8px * var(--radius-scale));
+  border: 1px solid #f0f0f0;
+  border-radius: calc(5px * var(--radius-scale));
   overflow: hidden;
 
   & > .toggle-content {
-    margin: 18px 20px;
+    margin: 30px 24px;
   }
 
   & > .toggle-button {
-    padding: 8px 16px;
-    background: color-mix(in srgb, var(--font-color) 5%, transparent);
-    color: var(--text-highlight-color);
-    font-weight: 500;
+    padding: 6px 15px;
+    background: #f0f0f0;
+    color: #1f2d3d;
     list-style: none;
     cursor: pointer;
-    transition: background-color 0.2s ease;
 
-    &:hover { background: color-mix(in srgb, var(--font-color) 8%, transparent); }
     &::-webkit-details-marker { display: none; }
     &::before {
       display: inline-block;

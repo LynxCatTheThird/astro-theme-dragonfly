@@ -103,6 +103,7 @@ a {
 
 .text-center { text-align: center; }
 .text-right { text-align: right; }
+.search-dialog:not([open]) { display: none; }
 
 img[src=''],
 img:not([src]) { opacity: 0; }
