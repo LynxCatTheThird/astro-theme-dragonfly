@@ -356,6 +356,7 @@
 
       &:is(:hover, :focus-within) {
         & .menus_item_child { display: block; }
+        & > .site-page:not(.child):after { width: 100%; }
         & > span > i:last-child { transform: rotate(180deg); }
       }
       & > span > i:last-child {
@@ -370,13 +371,14 @@
         z-index: 20;
         display: none;
         margin-top: 12px;
-        padding: 0;
+        padding: 5px;
         width: max-content;
+        min-width: 140px;
         background: var(--df-nav-surface, rgba(255, 255, 255, 0.92));
         border: 1px solid rgba(0, 0, 0, 0.08);
         box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.22);
         animation: sub_menus var(--df-dur-fast, 160ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
-        border-radius: calc(6px * var(--radius-scale));
+        border-radius: calc(10px * var(--radius-scale));
         @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
           -webkit-backdrop-filter: saturate(180%) blur(12px);
           backdrop-filter: saturate(180%) blur(12px);
@@ -392,18 +394,24 @@
         }
         & li {
           list-style: none;
-          &:hover { background: var(--text-bg-hover); }
           & a,
           & .i18n-active {
             display: flex;
             align-items: center;
             justify-content: flex-start;
-            gap: 6px;
-            padding: 8px 16px;
+            gap: 8px;
+            padding: 6px 12px;
             width: 100%;
-            line-height: 2;
+            border-radius: calc(6px * var(--radius-scale));
+            line-height: 1.8;
             color: var(--font-color) !important;
             text-shadow: none !important;
+            transition: background-color 0.18s ease, color 0.18s ease;
+          }
+          & a:hover,
+          & a:focus-visible {
+            background: color-mix(in srgb, var(--theme-color) 14%, transparent);
+            color: var(--theme-color) !important;
           }
           & .i18n-active {
             justify-content: space-between;

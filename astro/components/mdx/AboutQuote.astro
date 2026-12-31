@@ -12,7 +12,7 @@ interface Props {
   tone?: string
 }
 
-const { title = '', author = '', icon, badge = '', span = 6, row = 1, tone = 'soft' } = Astro.props
+const { title = '', author = '', icon, badge = '', span = 6, row = 1, tone = '' } = Astro.props
 const resolvedIcon = icon || (title ? 'ph:quotes' : '')
 const safeSpan = parseSpan(span, 6)
 const safeRow = clampInt(row, 1, 4, 1)

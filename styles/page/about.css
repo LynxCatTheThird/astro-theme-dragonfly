@@ -108,7 +108,7 @@
     border-color: color-mix(in srgb, var(--theme-color) 22%, transparent);
     background:
       radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--theme-color) 16%, transparent), transparent 55%),
-      radial-gradient(circle at 88% 82%, color-mix(in srgb, var(--pseudo-hover, var(--theme-color)) 14%, transparent), transparent 58%),
+      radial-gradient(circle at 88% 82%, color-mix(in srgb, var(--theme-paginator-color, var(--theme-color)) 14%, transparent), transparent 58%),
       var(--card-bg);
   }
 }
