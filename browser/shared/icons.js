@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
-// Dragonfly 项目文件；来源与署名见 NOTICE。
-const isSvgMode = () => typeof GLOBAL_CONFIG === 'undefined' || GLOBAL_CONFIG.iconMode !== 'font'
-
+// Dragonfly 浏览器端动态图标渲染（Iconify SVG 元组：[viewBox, innerBody]）。
 const svgMarkup = icon => icon
-  ? `<svg aria-hidden="true" viewBox="${icon[0]}"><path fill="currentColor" d="${icon[1]}"/></svg>`
+  ? `<svg class="df-ic" aria-hidden="true" viewBox="${icon[0]}">${icon[1]}</svg>`
   : ''
 
-export const renderIcon = (icon, className, attrs = '') => {
+export const renderIcon = (icon, className = '', attrs = '') => {
   const attrPart = attrs ? ` ${attrs}` : ''
-  if (!isSvgMode() || !icon) return `<i class="${className}"${attrPart}></i>`
-  return `<i class="${className} df-svg-icon"${attrPart}>${svgMarkup(icon)}</i>`
+  const cls = className ? `df-svg-icon ${className}` : 'df-svg-icon'
+  return `<i class="${cls}"${attrPart}>${svgMarkup(icon)}</i>`
 }
 
-export const updateIcon = (el, icon, className) => {
+export const updateIcon = (el, icon, className = '') => {
   if (!el) return
-  const useSvg = isSvgMode() && Boolean(icon)
-  el.className = useSvg ? `${className} df-svg-icon` : className
-  el.innerHTML = useSvg ? svgMarkup(icon) : ''
+  el.className = className ? `df-svg-icon ${className}` : 'df-svg-icon'
+  el.innerHTML = svgMarkup(icon)
 }

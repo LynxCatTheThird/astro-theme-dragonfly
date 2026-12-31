@@ -3,6 +3,8 @@ import 'virtual:dragonfly-chunk/archives.css'
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
 import { formatDate } from '@dragonfly/core/content.mjs'
 import BaseLayout from './BaseLayout.astro'
+import DfIcon from '@dragonfly/components/DfIcon.astro'
+import RatingBadge from '@dragonfly/components/RatingBadge.astro'
 
 interface Props {
   lang: string
@@ -52,12 +54,15 @@ let lastYear: number | null = null
               )}
               <div class="article-sort-item-info">
                 <div class="article-sort-item-time">
-                  <i class="far fa-calendar-alt"></i>
+                  <DfIcon name="ph:calendar-blank" />
                   <time class="post-meta-date-created" datetime={post.date.toISOString()} title={`${t('post.created')} ${formatDate(post.date)}`}>
                     {formatDate(post.date)}
                   </time>
                 </div>
-                <a class="article-sort-item-title" href={post.url} title={post.title}>{post.title}</a>
+                <a class="article-sort-item-title" href={post.url} title={post.title}>
+                  {post.title}
+                  <RatingBadge doc={post} lang={lang} class="df-title-rating" />
+                </a>
               </div>
             </div>
           </>
@@ -70,7 +75,7 @@ let lastYear: number | null = null
         <div class="pagination">
           {currentPage > 1 && (
             <a class="extend prev" rel="prev" href={pageUrl(currentPage - 1)} aria-label={t('pagination.prev')}>
-              <i class="fas fa-chevron-left fa-fw" aria-hidden="true"></i>
+              <DfIcon name="ph:caret-left" class="df-fw" />
               <span class="sr-only">{t('pagination.prev')}</span>
             </a>
           )}
@@ -81,7 +86,7 @@ let lastYear: number | null = null
           ))}
           {currentPage < totalPages && (
             <a class="extend next" rel="next" href={pageUrl(currentPage + 1)} aria-label={t('pagination.next')}>
-              <i class="fas fa-chevron-right fa-fw" aria-hidden="true"></i>
+              <DfIcon name="ph:caret-right" class="df-fw" />
               <span class="sr-only">{t('pagination.next')}</span>
             </a>
           )}

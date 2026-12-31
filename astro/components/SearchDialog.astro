@@ -1,5 +1,6 @@
 ---
 import { getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
+import DfIcon from './DfIcon.astro'
 
 interface Props {
   lang: string
@@ -15,7 +16,7 @@ const provider = theme.search?.use
       <div class="search-header">
         <div class="search-input">
           <span class="search-input-icon" aria-hidden="true">
-            <i class="fas fa-search"></i>
+            <DfIcon name="ph:magnifying-glass" />
             <span class="df-spinner" id="loading-status" hidden></span>
           </span>
           <input
@@ -27,11 +28,11 @@ const provider = theme.search?.use
             autofocus
           />
           <button class="search-clear-button" type="button" aria-label={t('search.clear_input')} hidden>
-            <i class="fas fa-times-circle"></i>
+            <DfIcon name="ph:x-circle" />
           </button>
         </div>
         <button class="search-close-button" type="button" aria-label={t('search.close')}>
-          <i class="fas fa-times"></i>
+          <DfIcon name="ph:x" />
         </button>
       </div>
 

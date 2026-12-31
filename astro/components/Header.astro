@@ -2,6 +2,7 @@
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
 import { formatDate } from '@dragonfly/core/content.mjs'
 import Nav from './Nav.astro'
+import DfIcon from './DfIcon.astro'
 
 interface Props {
   lang: string
@@ -98,13 +99,13 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
                 title={s.title}
                 rel="external nofollow noreferrer"
               >
-                <i class={s.icon} style={s.color ? `color: ${s.color};` : undefined}></i>
+                <DfIcon name={s.icon} style={s.color ? `color: ${s.color};` : undefined} />
               </a>
             ))}
           </div>
         )}
       </div>
-      <div id="scroll-down"><i class="fas fa-angle-down scroll-down-effects"></i></div>
+      <div id="scroll-down"><DfIcon name="ph:caret-down" class="scroll-down-effects" /></div>
     </>
   )}
 
@@ -114,7 +115,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
         {doc.title}
         {editUrl && (
           <a class="post-edit-link" href={editUrl} title={t('post.edit')} target="_blank" rel="noopener noreferrer">
-            <i class="fas fa-pencil-alt"></i>
+            <DfIcon name="ph:pencil-simple" />
           </a>
         )}
       </h1>
@@ -124,13 +125,13 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
             <span class="post-meta-date">
               {dateType === 'both' ? (
                 <>
-                  <i class="fas fa-calendar-alt fa-fw post-meta-icon"></i>
+                  <DfIcon name="ph:calendar-blank" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.created')}</span>
                   <time class="post-meta-date-created" datetime={doc.date.toISOString()} title={`${t('post.created')} ${formatDate(doc.date)}`}>
                     {formatDate(doc.date)}
                   </time>
                   <span class="post-meta-separator">|</span>
-                  <i class="fas fa-history fa-fw post-meta-icon"></i>
+                  <DfIcon name="ph:clock-clockwise" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.updated')}</span>
                   <time class="post-meta-date-updated" datetime={doc.updated.toISOString()} title={`${t('post.updated')} ${formatDate(doc.updated)}`}>
                     {formatDate(doc.updated)}
@@ -138,7 +139,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
                 </>
               ) : (
                 <>
-                  <i class={`${dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw post-meta-icon`}></i>
+                  <DfIcon name={dateType === 'updated' ? 'ph:clock-clockwise' : 'ph:calendar-blank'} class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
                   <time
                     datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}
@@ -153,13 +154,13 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
           {theme.post_meta?.post?.categories !== false && doc.categories?.length > 0 && (
             <span class="post-meta-categories">
               {dateType && <span class="post-meta-separator">|</span>}
+              <DfIcon name="ph:folder-simple" class="df-fw post-meta-icon" />
               {doc.categories.map((cat: string, idx: number) => {
                 const catPath = `/categories/${doc.categories.slice(0, idx + 1).join('/')}/`
                 return (
                   <>
-                    <i class="fas fa-inbox fa-fw post-meta-icon"></i>
                     <a class="post-meta-categories" href={urlFor(catPath, lang)}>{cat}</a>
-                    {idx < doc.categories.length - 1 && <i class="fas fa-angle-right post-meta-separator"></i>}
+                    {idx < doc.categories.length - 1 && <DfIcon name="ph:caret-right" class="post-meta-separator" />}
                   </>
                 )
               })}
@@ -174,7 +175,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
                 <span class="post-meta-wordcount">
                   {theme.post?.wordcount?.post_wordcount !== false && (
                     <>
-                      <i class="fas fa-file-word fa-fw post-meta-icon"></i>
+                      <DfIcon name="ph:article" class="df-fw post-meta-icon" />
                       <span class="post-meta-label">{t('post.wordcount')}:</span>
                       <span class="word-count">{doc.wordCountText}</span>
                       {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
@@ -182,7 +183,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
                   )}
                   {theme.post?.wordcount?.min2read !== false && (
                     <>
-                      <i class="fas fa-clock fa-fw post-meta-icon"></i>
+                      <DfIcon name="ph:clock" class="df-fw post-meta-icon" />
                       <span class="post-meta-label">{t('post.min2read')}:</span>
                       <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
                     </>
@@ -194,7 +195,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
               <>
                 <span class="post-meta-separator">|</span>
                 <span class="post-meta-pv-cv">
-                  <i class="fas fa-eye fa-fw post-meta-icon"></i>
+                  <DfIcon name="ph:eye" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.page_pv')}:</span>
                   {commentViews === 'Waline' ? (
                     <span class="waline-pageview-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
@@ -212,7 +213,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
               <>
                 <span class="post-meta-separator">|</span>
                 <span class="post-meta-commentcount">
-                  <i class="fas fa-comments fa-fw post-meta-icon"></i>
+                  <DfIcon name="ph:chats-circle" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.comments')}:</span>
                   <a href={`${doc.url}#post-comment`}>
                     {commentsUse[0] === 'Waline' ? (

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly 评论系统容器组件（支持 Artalk / Twikoo / Waline 及双评论切换）。
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import DfIcon from './DfIcon.astro'
 
 interface Props {
   lang: string
@@ -40,7 +41,7 @@ const runtimeConfig = active ? {
     <div id="post-comment">
       <div class="comment-head">
         <div class="comment-headline">
-          <i class="fas fa-comments fa-fw" aria-hidden="true"></i>
+          <DfIcon name="ph:chats-circle" class="df-fw" />
           <span>{' ' + t('comment')}</span>
         </div>
         {providers.length > 1 && (

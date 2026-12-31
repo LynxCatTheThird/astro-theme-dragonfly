@@ -19,7 +19,7 @@ const deepMerge = (target, source) => {
   return out
 }
 const { resolveMotionConfig } = require('./motion')
-const { resolveFaUnicode, toMaskDataUri } = require('./icons')
+const { toMaskDataUri } = require('./icons')
 
 const DEFAULT_STYLES_DIR = path.resolve(__dirname, '../../styles')
 const CSS_TARGETS = ['chrome120', 'firefox117', 'safari17.2']
@@ -369,29 +369,20 @@ function buildDynamicRules ({ merged, hlFlags }, { excludeSet = null, onlySet = 
   const rules = []
   const rounded = merged.appearance?.rounded_corners !== false
   const siteNameFont = merged.font?.title_family ? String(merged.font.title_family).trim() : null
-  const svgIcons = merged.icons?.mode !== 'font'
   const maskStyle = maskUri => `--df-mask: ${maskUri}; content: ''; background-color: currentColor; -webkit-mask: var(--df-mask) no-repeat center / contain; mask: var(--df-mask) no-repeat center / contain;`
 
-  // 文章版权角标与折叠块三角箭头：svg 模式下改用 SVG mask，无需加载 Font Awesome 字体。
-  if (svgIcons) {
-    if (isIncluded('layout/post.css')) {
-      const copyrightMask = toMaskDataUri(resolveFaUnicode('\\f1f9'))
-      if (copyrightMask) {
-        rules.push(`#post .post-copyright:before { top: 10px; width: 1em; height: 1em; ${maskStyle(copyrightMask)} }`)
-      }
+  // 文章版权角标（非 ARR 协议语义使用 Copyleft，ARR 协议使用 Copyright）与折叠块三角箭头：均基于 Phosphor SVG Mask 渲染。
+  if (isIncluded('layout/post.css')) {
+    const isArr = /(?:all\s+rights?\s+reserved|\bARR\b|保留所有权利|版权所有)/i.test(String(merged.post?.copyright?.license || ''))
+    const copyrightMask = toMaskDataUri(isArr ? 'ph:copyright' : 'ph:copyleft')
+    if (copyrightMask) {
+      rules.push(`#post .post-copyright:before { top: 10px; width: 1em; height: 1em; ${maskStyle(copyrightMask)} }`)
     }
-    if (isIncluded('tags/hide.css')) {
-      const caretMask = toMaskDataUri(resolveFaUnicode('\\f0d7'))
-      if (caretMask) {
-        rules.push(`.toggle > .toggle-button::before { width: 0.7em; height: 1em; vertical-align: -0.15em; ${maskStyle(caretMask)} }`)
-      }
-    }
-  } else {
-    if (isIncluded('layout/post.css')) {
-      rules.push("#post .post-copyright:before { top: 2px; font-weight: 600; font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free'; text-rendering: auto; -webkit-font-smoothing: antialiased; content: '\\f1f9'; }")
-    }
-    if (isIncluded('tags/hide.css')) {
-      rules.push(".toggle > .toggle-button::before { font-weight: 600; font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free'; text-rendering: auto; -webkit-font-smoothing: antialiased; content: '\\f0d7'; }")
+  }
+  if (isIncluded('tags/hide.css')) {
+    const caretMask = toMaskDataUri('ph:caret-down')
+    if (caretMask) {
+      rules.push(`.toggle > .toggle-button::before { width: 0.9em; height: 1em; vertical-align: -0.15em; ${maskStyle(caretMask)} }`)
     }
   }
 
@@ -419,12 +410,10 @@ function buildDynamicRules ({ merged, hlFlags }, { excludeSet = null, onlySet = 
     const hrSelectors = `.custom-hr${beautifyHr}`
     const hrHoverBefore = hrSelectors.split(', ').map(s => `${s}:hover::before`).join(', ')
     const hrBefore = hrSelectors.split(', ').map(s => `${s}::before`).join(', ')
-    const hrMask = svgIcons ? toMaskDataUri(resolveFaUnicode(merged.appearance.hr_icon.icon || '\\f0c4')) : null
+    const hrMask = toMaskDataUri(merged.appearance.hr_icon.icon || 'ph:scissors')
     const hrGlyph = hrMask
       ? `width: 1em; height: 1em; ${maskStyle(hrMask)}`
-      : (svgIcons
-        ? 'content: var(--hr-icon); font-weight: 600;'
-        : "content: var(--hr-icon); font-weight: 600; font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free'; text-rendering: auto; -webkit-font-smoothing: antialiased;")
+      : 'content: var(--hr-icon); font-weight: 600;'
     rules.push(`${hrSelectors} { width: calc(100% - 4px); }
 ${hrHoverBefore} { left: calc(95% - 20px); }
 ${hrBefore} { position: absolute; top: var(--hr-icon-top); left: 5%; z-index: 1; color: var(--hr-before-color); font-size: 20px; line-height: 1; transition: all 1s ease-in-out; display: inline-block; ${hrGlyph} }`)
@@ -571,12 +560,10 @@ ${hrBefore} { position: absolute; top: var(--hr-icon-top); left: 5%; z-index: 1;
       const headingCss = headings.map(([h, fs]) =>
         `${scope} ${h} { padding-left: ${fs + 8}px; } ${scope} ${h}::before { font-size: ${fs - 2}px; } ${scope} ${h}:hover { padding-left: ${fs + 12}px; }`
       ).join('\n')
-      const titleMask = svgIcons ? toMaskDataUri(resolveFaUnicode(merged.article_style.beautify.title_prefix_icon || '\\f0c1')) : null
+      const titleMask = toMaskDataUri(merged.article_style.beautify.title_prefix_icon || 'ph:link-simple')
       const titleBefore = titleMask
         ? `position: absolute; top: 50%; left: 0; width: 1em; height: 1em; margin-top: -0.5em; color: var(--title-prefix-icon-color); line-height: 1; transition: all .2s ease-out; display: inline-block; ${maskStyle(titleMask)}`
-        : (svgIcons
-          ? 'position: absolute; top: calc(50% - 7px); left: 0; color: var(--title-prefix-icon-color); content: var(--title-prefix-icon); line-height: 1; transition: all .2s ease-out; display: inline-block; font-weight: 600;'
-          : "position: absolute; top: calc(50% - 7px); left: 0; color: var(--title-prefix-icon-color); content: var(--title-prefix-icon); line-height: 1; transition: all .2s ease-out; display: inline-block; font-weight: 600; font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free'; text-rendering: auto; -webkit-font-smoothing: antialiased;")
+        : 'position: absolute; top: calc(50% - 7px); left: 0; color: var(--title-prefix-icon-color); content: var(--title-prefix-icon); line-height: 1; transition: all .2s ease-out; display: inline-block; font-weight: 600;'
       rules.push(`${scope} :is(h1, h2, h3, h4, h5, h6) { transition: all .2s ease-out; }
 ${scope} :is(h1, h2, h3, h4, h5, h6)::before { ${titleBefore} }
 ${scope} :is(h1, h2, h3, h4, h5, h6):hover::before { color: var(--theme-color); }
@@ -595,29 +582,19 @@ ${scope} hr { position: relative; margin: 40px auto; border: 2px dashed var(--hr
   if (isIncluded('tags/note.css')) {
     if (merged.article_style?.note?.icons) {
       const noteIcons = [
-        ['default', '\\f0a9'], ['primary', '\\f055'], ['info', '\\f05a'],
-        ['success', '\\f058'], ['warning', '\\f06a'], ['danger', '\\f056']
+        ['default', 'ph:arrow-circle-right'], ['primary', 'ph:plus-circle'], ['info', 'ph:info'],
+        ['success', 'ph:check-circle'], ['warning', 'ph:warning'], ['danger', 'ph:prohibit']
       ]
       const typeList = noteIcons.map(([t]) => `.${t}`).join(', ')
       const sharedNote = `.note:is(${typeList}):not(.no-icon):not(.icon-padding)`
-      if (svgIcons) {
-        const iconRules = noteIcons.map(([t, code]) => {
-          const uri = toMaskDataUri(resolveFaUnicode(code))
-          return `.note.${t}:not(.no-icon):not(.icon-padding)::before { --df-note-mask: ${uri}; } .note.${t}:not(.no-icon):not(.icon-padding):not(.modern)::before { color: var(--note-${t}-text); }`
-        }).join('\n')
-        rules.push(`.note :is(h2, h3, h4, h5, h6) { margin-top: 3px; }
+      const iconRules = noteIcons.map(([t, iconName]) => {
+        const uri = toMaskDataUri(iconName)
+        return `.note.${t}:not(.no-icon):not(.icon-padding)::before { --df-note-mask: ${uri}; } .note.${t}:not(.no-icon):not(.icon-padding):not(.modern)::before { color: var(--note-${t}-text); }`
+      }).join('\n')
+      rules.push(`.note :is(h2, h3, h4, h5, h6) { margin-top: 3px; }
 ${sharedNote} { padding-left: 3em; }
 ${sharedNote}::before { position: absolute; top: 50%; left: .8em; width: 1em; height: 1em; transform: translateY(-50%); font-size: larger; display: inline-block; content: ''; background-color: currentColor; -webkit-mask: var(--df-note-mask) no-repeat center / contain; mask: var(--df-note-mask) no-repeat center / contain; }
 ${iconRules}`)
-      } else {
-        const iconRules = noteIcons.map(([t, code]) =>
-          `.note.${t}:not(.no-icon):not(.icon-padding)::before { content: '${code}'; } .note.${t}:not(.no-icon):not(.icon-padding):not(.modern)::before { color: var(--note-${t}-text); }`
-        ).join('\n')
-        rules.push(`.note :is(h2, h3, h4, h5, h6) { margin-top: 3px; }
-${sharedNote} { padding-left: 3em; }
-${sharedNote}::before { position: absolute; top: calc(50% - .95em); left: .8em; font-size: larger; display: inline-block; font-weight: 600; font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free'; text-rendering: auto; -webkit-font-smoothing: antialiased; }
-${iconRules}`)
-      }
     } else {
       rules.push('.note :is(h2, h3, h4, h5, h6) { margin-top: 0; }')
     }

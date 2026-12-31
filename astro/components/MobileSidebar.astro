@@ -1,6 +1,7 @@
 ---
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
 import { getLocaleData } from '@dragonfly/core/content.mjs'
+import DfIcon from './DfIcon.astro'
 
 interface Props {
   lang: string
@@ -63,9 +64,9 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
           return (
             <div class="menus_item">
               <span class={`site-page group${group.hide ? ' hide' : ''}`} role="button" tabindex="0" aria-expanded={group.hide ? 'false' : 'true'}>
-                {group.icon && <i class={`fa-fw ${group.icon}`}></i>}
+                {group.icon && <DfIcon name={group.icon} class="df-fw" />}
                 <span> {group.label}</span>
-                <i class="fas fa-chevron-down"></i>
+                <DfIcon name="ph:caret-down" />
               </span>
               <ul class="menus_item_child">
                 {Object.entries(val as Record<string, string>).map(([subLabel, subVal]) => {
@@ -73,7 +74,7 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
                   return (
                     <li>
                       <a class="site-page child" href={sub.href}>
-                        {sub.icon && <i class={`fa-fw ${sub.icon}`}></i>}
+                        {sub.icon && <DfIcon name={sub.icon} class="df-fw" />}
                         <span> {subLabel}</span>
                       </a>
                     </li>
@@ -87,7 +88,7 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
         return (
           <div class="menus_item">
             <a class="site-page" href={item.href}>
-              {item.icon && <i class={`fa-fw ${item.icon}`}></i>}
+              {item.icon && <DfIcon name={item.icon} class="df-fw" />}
               <span> {label}</span>
             </a>
           </div>
@@ -100,9 +101,9 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
       <div class="menus_items i18n-switcher-mobile">
         <div class="menus_item">
           <span class="site-page group" role="button" tabindex="0" aria-expanded="true" aria-label={t('nav.language')}>
-            <i class="fas fa-globe fa-fw"></i>
+            <DfIcon name="ph:globe" class="df-fw" />
             <span> {t('nav.language')}</span>
-            <i class="fas fa-chevron-down"></i>
+            <DfIcon name="ph:caret-down" />
           </span>
           <ul class="menus_item_child">
             {switcherLocales.map(loc => (
@@ -110,7 +111,7 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
                 {loc.isCurrent ? (
                   <span class="site-page child i18n-active" aria-current="page">
                     <span>{loc.label}</span>
-                    <i class="fas fa-check fa-fw"></i>
+                    <DfIcon name="ph:check" class="df-fw" />
                   </span>
                 ) : (
                   <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-astro-reload>

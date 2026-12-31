@@ -55,7 +55,7 @@
           transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
           transform: translateX(3px);
         }
-        & i:first-child { width: 15%; text-align: left; }
+        & i:first-child { width: 15%; justify-content: flex-start; text-align: left; }
         &.group {
           & > i:last-child {
             position: absolute;

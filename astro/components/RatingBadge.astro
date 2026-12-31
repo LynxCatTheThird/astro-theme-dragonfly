@@ -1,0 +1,32 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// Dragonfly 内容分级紧凑徽章（用于首页卡片、归档、分类树、系列侧栏等列表视图）。
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { getLocaleBundle, getTranslator, THEME_DIR } from '@dragonfly/core/config.mjs'
+
+const require = createRequire(import.meta.url)
+const { shouldShowRatingBadge } = require(path.join(THEME_DIR, 'scripts', 'common', 'rating.js'))
+
+interface Props {
+  doc: any
+  lang: string
+  class?: string
+}
+
+const { doc, lang, class: extraClass = '' } = Astro.props
+const { theme } = getLocaleBundle(lang)
+const ratingCfg = theme.notice?.rating || {}
+const show = shouldShowRatingBadge(doc, ratingCfg)
+const t = show ? getTranslator(lang) : null
+const level = show ? doc.rating.level : ''
+const badgeText = show && t ? t(`post.rating_notice.levels.${level}.badge`) : ''
+const fullName = show && t ? t(`post.rating_notice.levels.${level}.name`) : ''
+const warnings: string[] = show && Array.isArray(doc.rating?.warnings) ? doc.rating.warnings : []
+const tooltip = warnings.length ? `${fullName} · ${warnings.join(' / ')}` : fullName
+---
+{show && badgeText && (
+  <span class:list={['df-rating-badge', `is-${level}`, extraClass]} title={tooltip}>
+    {badgeText}
+  </span>
+)}

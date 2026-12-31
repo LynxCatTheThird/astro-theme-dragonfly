@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// Dragonfly Astro 中间件：解包 Mermaid/Chart.js Base64 占位容器，并将 Font Awesome <i> 转为内联 SVG Sprite。
+// Dragonfly Astro 中间件：解包 Mermaid/Chart.js Base64 占位容器，并将重复的内联 Iconify SVG 折叠为页内 Sprite。
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { defineMiddleware } from 'astro:middleware'
-import { getBaseConfig, THEME_DIR } from './core/config.mjs'
+import { THEME_DIR } from './core/config.mjs'
 
 const require = createRequire(import.meta.url)
 const { transformIconsHtml, deduplicateBodyWrapSvgs } = require(path.join(THEME_DIR, 'scripts', 'common', 'icons.js'))
@@ -13,7 +13,6 @@ export const onRequest = defineMiddleware(async (_context, next) => {
   const contentType = response.headers.get('content-type') || ''
   if (!contentType.includes('text/html')) return response
 
-  const { theme } = getBaseConfig()
   let html = await response.text()
   let changed = false
 
@@ -25,12 +24,11 @@ export const onRequest = defineMiddleware(async (_context, next) => {
     changed = true
   }
 
-  if (theme.icons?.mode !== 'font') {
-    const nextHtml = deduplicateBodyWrapSvgs(transformIconsHtml(html, theme))
-    if (nextHtml !== html) {
-      html = nextHtml
-      changed = true
-    }
+  // 轻量兜底转换用户正文手写的历史 <i class="fas fa-..."></i>，并将重复的内联 Iconify SVG 折叠为页内 <symbol> Sprite
+  const nextHtml = deduplicateBodyWrapSvgs(transformIconsHtml(html))
+  if (nextHtml !== html) {
+    html = nextHtml
+    changed = true
   }
 
   // 搜索弹窗默认关闭（display:none），将其专属样式表降级为异步非阻塞加载，消除 ~10KB 首屏渲染阻塞且保持预热缓存

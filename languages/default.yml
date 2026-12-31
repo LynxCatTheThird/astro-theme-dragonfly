@@ -65,6 +65,33 @@ post:
     aria_label: Outdated Content Notice
     title: Outdated Notice
     message: "It has been ${days} days since the last update, and the content of the article may be outdated."
+  rating_notice:
+    aria_label: Content Rating and Warnings
+    warnings_label: Content Warnings
+    gate_title: Content & Age Warning
+    gate_confirm: I am of legal adult age — Continue Reading
+    gate_back: Go Back
+    levels:
+      all:
+        badge: G
+        name: General Audiences
+        desc: Suitable for all ages; contains no mature or graphic depictions.
+      teen:
+        badge: T · 13+
+        name: Teen & Up Audiences
+        desc: Contains mild tension, suspense, or moderate violence; intended for readers aged 13+.
+      mature:
+        badge: M · 16+
+        name: Mature Audiences
+        desc: Contains heavier mature themes, horror, or intense violence; intended for readers aged 16+.
+      adult:
+        badge: E · 18+
+        name: Explicit (18+)
+        desc: Contains explicit adult content; restricted to readers aged 18 and older.
+      extreme:
+        badge: 18+ Graphic
+        name: Explicit · Graphic Violence / Horror
+        desc: Contains graphic depictions of violence, gore, or disturbing horror; strictly for adult readers (18+).
   translation_fallback:
     title: Untranslated
     message: This article is not yet available in the current language. Showing the original version.

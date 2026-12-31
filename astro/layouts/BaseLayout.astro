@@ -15,6 +15,7 @@ import SearchDialog from '@dragonfly/components/SearchDialog.astro'
 const require = createRequire(import.meta.url)
 const { getLocaleSearchPath } = require(path.join(THEME_DIR, 'scripts', 'common', 'i18n.js'))
 const { buildAigcMeta } = require(path.join(THEME_DIR, 'scripts', 'common', 'ai_notice.js'))
+const { resolveAdultMetaContent } = require(path.join(THEME_DIR, 'scripts', 'common', 'rating.js'))
 
 interface Props {
   lang: string
@@ -83,7 +84,6 @@ const searchLanguages = {
 
 const globalConfig = {
   root: site.root || '/',
-  iconMode: theme.icons?.mode === 'font' ? 'font' : 'svg',
   minisearch: theme.search?.use === 'minisearch'
     ? {
         path: theme.search.minisearch?.cdn || urlFor(searchPath),
@@ -250,6 +250,9 @@ const aiDisclosureLevel = pageType === 'post' && doc?.aiNotice && aiMetaEnabled 
   ? doc.aiNotice.level
   : null
 const aiPolicyHref = aiDisclosureLevel && aiCfg.policy_url ? fullUrlFor(urlFor(aiCfg.policy_url, lang)) : ''
+const adultMetaContent = pageType === 'post' && doc
+  ? resolveAdultMetaContent(doc, theme.notice?.rating || {})
+  : null
 const noIndex = Boolean(noIndexProp || doc?.hidden || (doc?.encrypted && theme.encrypt?.noindex !== false))
 const rssUrl = urlFor('/rss2.xml', lang)
 const atomUrl = urlFor('/atom.xml', lang)
@@ -334,7 +337,6 @@ const webBgStyle = typeof webBgRaw === 'string' && webBgRaw.trim()
   ? formatBgRule(webBgRaw.trim())
   : undefined
 const titleFontLink = theme.font?.title_link ? urlFor(theme.font.title_link) : ''
-const faFontCssUrl = theme.icons?.mode === 'font' && theme.asset?.fontawesome ? urlFor(theme.asset.fontawesome) : ''
 
 // 首屏头图 URL（用于 <link rel="preload" as="image" fetchpriority="high"> 加速 LCP）
 let heroBannerUrl = ''
@@ -426,6 +428,7 @@ if (theme.seo?.structured_data?.enable !== false) {
   {aiDisclosureLevel && <meta name="ai-disclosure" content={aiDisclosureLevel} />}
   {aiPolicyHref && <link rel="ai-policy" href={aiPolicyHref} />}
   {aigcMeta && <meta name="AIGC" content={aigcMeta} />}
+  {adultMetaContent && <meta name="rating" content={adultMetaContent} />}
   <meta name="theme-color" content={defaultThemeColor} />
   <link rel="shortcut icon" href={theme.favicon || '/favicon.ico'} />
   {preconnectOrigins.map(origin => <link rel="preconnect" href={origin} crossorigin />)}
@@ -451,12 +454,6 @@ if (theme.seo?.structured_data?.enable !== false) {
     </>
   )}
   {jsonLd && <script type="application/ld+json" set:html={safeJson(jsonLd)} />}
-  {faFontCssUrl && (
-    <>
-      <link rel="stylesheet" href={faFontCssUrl} media="print" onload="this.media='all'" />
-      <noscript><link rel="stylesheet" href={faFontCssUrl} /></noscript>
-    </>
-  )}
   {titleFontLink && <link rel="stylesheet" href={titleFontLink} media="print" onload="this.media='all'" />}
   {hasKatex && <link rel="stylesheet" href={urlFor(theme.asset?.katex_css || '/vendor/katex/katex.min.css')} />}
   {injectHead.map((html: string) => <Fragment set:html={html} />)}
@@ -469,7 +466,7 @@ if (theme.seo?.structured_data?.enable !== false) {
   {theme.appearance?.preloader && (
     <>
       <div id="dragonfly-progress" aria-hidden="true"></div>
-      <script is:inline>{`(() => {
+      <script is:inline>(() => {
         if (window.__dfProgressBound) return;
         window.__dfProgressBound = true;
         const DELAY = 150;
@@ -525,7 +522,7 @@ if (theme.seo?.structured_data?.enable !== false) {
         document.addEventListener('astro:before-preparation', start);
         document.addEventListener('dragonfly:quick-nav', quickSweep);
         document.addEventListener('astro:page-load', done);
-      })();`}</script>
+      })();</script>
     </>
   )}
   {webBgStyle && <div id="web_bg" class="bg-animation" style={webBgStyle}></div>}

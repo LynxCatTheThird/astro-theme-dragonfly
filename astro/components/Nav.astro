@@ -1,5 +1,6 @@
 ---
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import DfIcon from './DfIcon.astro'
 
 interface Props {
   lang: string
@@ -44,7 +45,7 @@ const homeHref = urlFor('/', lang)
       <a class="nav-page-title" href={homeHref}>
         <span class="site-name">{postTitle || site.title}</span>
         <span class="site-name">
-          <i class="fa-solid fa-circle-arrow-left"></i>
+          <DfIcon name="ph:arrow-circle-left" />
           <span>{'  ' + t('post.back_to_home')}</span>
         </span>
       </a>
@@ -55,8 +56,8 @@ const homeHref = urlFor('/', lang)
     {theme.search?.use && (
       <div id="search-button">
         <button class="site-page social-icon search" type="button" aria-haspopup="dialog" aria-label={t('search.title')}>
-          <i class="fas fa-search fa-fw"></i>
-          <span> {t('search.title')}</span>
+          <DfIcon name="ph:magnifying-glass" class="df-fw" />
+          <span>{t('search.title')}</span>
         </button>
       </div>
     )}
@@ -69,9 +70,9 @@ const homeHref = urlFor('/', lang)
           return (
             <div class="menus_item">
               <span class={`site-page group${group.hide ? ' hide' : ''}`} role="button" tabindex="0" aria-expanded="false">
-                {group.icon && <i class={`fa-fw ${group.icon}`}></i>}
-                <span> {group.label}</span>
-                <i class="fas fa-chevron-down"></i>
+                {group.icon && <DfIcon name={group.icon} class="df-fw" />}
+                <span>{group.label}</span>
+                <DfIcon name="ph:caret-down" />
               </span>
               <ul class="menus_item_child">
                 {Object.entries(val as Record<string, string>).map(([subLabel, subVal]) => {
@@ -79,8 +80,8 @@ const homeHref = urlFor('/', lang)
                   return (
                     <li>
                       <a class="site-page child" href={sub.href}>
-                        {sub.icon && <i class={`fa-fw ${sub.icon}`}></i>}
-                        <span> {subLabel}</span>
+                        {sub.icon && <DfIcon name={sub.icon} class="df-fw" />}
+                        <span>{subLabel}</span>
                       </a>
                     </li>
                   )
@@ -93,8 +94,8 @@ const homeHref = urlFor('/', lang)
         return (
           <div class="menus_item">
             <a class="site-page" href={item.href}>
-              {item.icon && <i class={`fa-fw ${item.icon}`}></i>}
-              <span> {label}</span>
+              {item.icon && <DfIcon name={item.icon} class="df-fw" />}
+              <span>{label}</span>
             </a>
           </div>
         )
@@ -106,9 +107,9 @@ const homeHref = urlFor('/', lang)
       <div class="menus_items i18n-switcher">
         <div class="menus_item">
           <span class="site-page group" role="button" tabindex="0" aria-label={`${currentLoc?.label || lang} - ${t('nav.language')}`} aria-haspopup="true">
-            <i class="fas fa-globe fa-fw"></i>
-            <span> {currentLoc?.label || lang}</span>
-            <i class="fas fa-chevron-down"></i>
+            <DfIcon name="ph:globe" class="df-fw" />
+            <span>{currentLoc?.label || lang}</span>
+            <DfIcon name="ph:caret-down" />
           </span>
           <ul class="menus_item_child">
             {switcherLocales.map(loc => (
@@ -116,7 +117,7 @@ const homeHref = urlFor('/', lang)
                 {loc.isCurrent ? (
                   <span class="site-page child i18n-active" aria-current="page">
                     <span>{loc.label}</span>
-                    <i class="fas fa-check fa-fw"></i>
+                    <DfIcon name="ph:check" class="df-fw" />
                   </span>
                 ) : (
                   <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-astro-reload>
@@ -133,7 +134,7 @@ const homeHref = urlFor('/', lang)
     {(menuEntries.length > 0 || showSwitcher) && (
       <div id="toggle-menu">
         <button class="site-page" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sidebar-menus">
-          <i class="fas fa-bars fa-fw"></i>
+          <DfIcon name="ph:list" class="df-fw" />
         </button>
       </div>
     )}

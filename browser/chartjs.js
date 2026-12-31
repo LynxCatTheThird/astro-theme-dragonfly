@@ -15,6 +15,7 @@
   const isNearViewport = el => {
     if (typeof IntersectionObserver !== 'function' || typeof el.getBoundingClientRect !== 'function') return true
     const rect = el.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) return false
     const vh = window.innerHeight || 900
     return rect.bottom >= -500 && rect.top <= vh + 500
   }

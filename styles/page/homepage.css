@@ -65,6 +65,7 @@
       & .df-spinner { margin: 0; }
       & .article-meta-separator { margin: 0 6px; }
       & .article-meta-link { margin: 0 4px; }
+      & i.article-meta-link { font-size: 0.85em; vertical-align: -0.09em; opacity: 0.72; }
       & a {
         color: var(--card-meta);
         &:hover {

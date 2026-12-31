@@ -137,7 +137,7 @@ import { ICON_COMMENTS, ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_CIRCLE_EXCLA
         const tags = item.tags?.map(tag => `<span class="shuoshuo-tag">${escapeHtml(tag)}</span>`).join('') || ''
         const commentLabel = escapeHtml(config.commentLabel || 'Comment')
         const commentButton = item.key && config.commentsEnabled
-          ? `<button type="button" class="shuoshuo-comment-btn" aria-label="${commentLabel}">${renderIcon(ICON_COMMENTS, 'fa-solid fa-comments')}</button>`
+          ? `<button type="button" class="shuoshuo-comment-btn" aria-label="${commentLabel}">${renderIcon(ICON_COMMENTS, '', 'aria-hidden="true"')}</button>`
           : ''
         const commentContainer = item.key
           ? `<div class="shuoshuo-comment no-comment" data-key="${escapeHtml(item.key)}"></div>`
@@ -232,10 +232,10 @@ import { ICON_COMMENTS, ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_CIRCLE_EXCLA
         nav = document.createElement('div')
         nav.className = 'shuoshuo-navigation'
         nav.innerHTML = `
-          <button type="button" class="shuoshuo-prev-btn">${renderIcon(ICON_CHEVRON_LEFT, 'fa-solid fa-chevron-left')}</button>
+          <button type="button" class="shuoshuo-prev-btn">${renderIcon(ICON_CHEVRON_LEFT, '', 'aria-hidden="true"')}</button>
           <span class="shuoshuo-page-info"></span>
           <input type="number" class="shuoshuo-page-input" min="1">
-          <button type="button" class="shuoshuo-next-btn">${renderIcon(ICON_CHEVRON_RIGHT, 'fa-solid fa-chevron-right')}</button>
+          <button type="button" class="shuoshuo-next-btn">${renderIcon(ICON_CHEVRON_RIGHT, '', 'aria-hidden="true"')}</button>
         `
         article.insertAdjacentElement('afterend', nav)
         setupNavEvents(nav)
@@ -292,7 +292,7 @@ import { ICON_COMMENTS, ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_CIRCLE_EXCLA
       } catch (error) {
         if (pageSignal.aborted || !article.isConnected) return
         console.error(error)
-        article.innerHTML = `<div class="shuoshuo-error">${renderIcon(ICON_CIRCLE_EXCLAMATION, 'fa-solid fa-circle-exclamation')}</div>`
+        article.innerHTML = `<div class="shuoshuo-error">${renderIcon(ICON_CIRCLE_EXCLAMATION, '', 'aria-hidden="true"')}</div>`
       }
     }
 

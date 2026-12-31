@@ -1,5 +1,6 @@
 ---
 import { getBaseConfig } from '@dragonfly/core/config.mjs'
+import DfIcon from '../DfIcon.astro'
 
 interface Props {
   type?: string
@@ -19,6 +20,6 @@ const hideIcon = noIcon === true || noIcon === 'true'
 const cls = ['note', type, style !== 'disabled' ? style : '', hideIcon ? 'no-icon' : ''].filter(Boolean).join(' ')
 ---
 <div class={cls}>
-  {icon && !hideIcon && <i class={`note-icon ${icon}`} aria-hidden="true"></i>}
+  {icon && !hideIcon && <DfIcon name={icon} class="note-icon" />}
   <slot />
 </div>

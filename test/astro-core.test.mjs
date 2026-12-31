@@ -14,10 +14,19 @@ import { createTypewriter } from '../browser/subtitle.js'
 const require = createRequire(import.meta.url)
 const { resolveMotionConfig } = require('../scripts/common/motion.js')
 const { resolveAiNotice, buildAigcMeta } = require('../scripts/common/ai_notice.js')
+const {
+  normalizeRatingLevel,
+  resolveRating,
+  isRatingTag,
+  shouldShowRatingBadge,
+  shouldShowRatingBanner,
+  shouldShowRatingGate,
+  resolveAdultMetaContent
+} = require('../scripts/common/rating.js')
 const { resolveCoAuthors } = require('../scripts/common/co_authors.js')
 const { analyzeHtmlWords, formatWordCount, estimateReadingMinutes } = require('../scripts/common/wordcount.js')
 const { encryptPayload, encryptPayloadAsync, decryptPayloadNode, flushEncryptCache, renderLockBox } = require('../scripts/common/encrypt.js')
-const { transformIconsHtml, deduplicateBodyWrapSvgs } = require('../scripts/common/icons.js')
+const { resolveIcon, renderIconHtml, toMaskDataUri, transformIconsHtml, deduplicateBodyWrapSvgs } = require('../scripts/common/icons.js')
 const { normalizeI18nConfig, localeUrl, getLocaleSearchPath } = require('../scripts/common/i18n.js')
 const { parseChapterOrder, normalizeContentConfig, resolveSearchText } = require('../scripts/common/content.js')
 const { getRelatedPosts } = require('../scripts/common/related.js')
@@ -64,6 +73,56 @@ test('ai_notice.js supports both string tags and object tags and builds valid AI
   assert.equal(meta.ReservedCode1, 'A3')
   assert.equal(meta.ContentProducer, 'Lynx')
   assert.equal(meta.PropagateID, 'https://www.lynx3.me/article/abc123/')
+})
+
+test('rating.js normalizes R-style, AO3, age-number, and locale inputs, handles tag fallback, soft gate, and adult meta', () => {
+  assert.equal(normalizeRatingLevel('R0'), 'all')
+  assert.equal(normalizeRatingLevel('G'), 'all')
+  assert.equal(normalizeRatingLevel('普遍級'), 'all')
+  assert.equal(normalizeRatingLevel('전체이용가'), 'all')
+  assert.equal(normalizeRatingLevel('R-15'), 'teen')
+  assert.equal(normalizeRatingLevel('PG-13'), 'teen')
+  assert.equal(normalizeRatingLevel('輔12'), 'teen')
+  assert.equal(normalizeRatingLevel('M'), 'mature')
+  assert.equal(normalizeRatingLevel('16+'), 'mature')
+  assert.equal(normalizeRatingLevel('R18'), 'adult')
+  assert.equal(normalizeRatingLevel('Explicit'), 'adult')
+  assert.equal(normalizeRatingLevel('19세 이용가'), 'adult')
+  assert.equal(normalizeRatingLevel('R-18G'), 'extreme')
+  assert.equal(normalizeRatingLevel('18+ Graphic'), 'extreme')
+
+  // Unambiguous tag extraction without false-triggering single-letter tags
+  assert.equal(isRatingTag('R0'), true)
+  assert.equal(isRatingTag('R18G'), true)
+  assert.equal(isRatingTag('G'), false)
+  assert.equal(isRatingTag('Rust'), false)
+
+  const fromTag = resolveRating({ tags: ['病娇', 'R18G'], warnings: ['血腥描写'] })
+  assert.equal(fromTag?.level, 'extreme')
+  assert.equal(fromTag?.fromTag, true)
+  assert.deepEqual(fromTag?.warnings, ['血腥描写'])
+
+  const docExtreme = { mode: 'novel', encrypted: false, rating: fromTag }
+  const defaultCfg = { enable: true, gate: true }
+  assert.equal(shouldShowRatingBadge(docExtreme, defaultCfg), true)
+  assert.equal(shouldShowRatingBanner(docExtreme, defaultCfg), true)
+  assert.equal(shouldShowRatingGate(docExtreme, defaultCfg), true)
+  assert.equal(shouldShowRatingGate(docExtreme, { enable: true, gate: false }), false)
+  assert.equal(resolveAdultMetaContent(docExtreme, defaultCfg), 'adult')
+  assert.equal(resolveAdultMetaContent(docExtreme, { enable: true, meta: 'rta' }), 'RTA-5042-1996-1400-1577-RTA')
+
+  // Per-article meta: false suppresses adult meta; encrypted posts skip soft gate to avoid double-gating
+  const docDemo = { mode: 'post', encrypted: false, rating: resolveRating({ rating: { level: 'R18', meta: false } }) }
+  assert.equal(shouldShowRatingGate(docDemo, defaultCfg), true)
+  assert.equal(resolveAdultMetaContent(docDemo, defaultCfg), null)
+  assert.equal(shouldShowRatingGate({ mode: 'novel', encrypted: true, rating: fromTag }, defaultCfg), false)
+
+  // R0 shows badge in lists, no banner/gate/adult-meta by default
+  const docAll = { mode: 'novel', encrypted: false, rating: resolveRating({ rating: 'R0' }) }
+  assert.equal(shouldShowRatingBadge(docAll, defaultCfg), true)
+  assert.equal(shouldShowRatingBanner(docAll, defaultCfg), false)
+  assert.equal(shouldShowRatingGate(docAll, defaultCfg), false)
+  assert.equal(resolveAdultMetaContent(docAll, defaultCfg), null)
 })
 
 test('co_authors.js normalizes human and AI co-authors with contact links', () => {
@@ -123,16 +182,40 @@ test('encrypt.js produces AES-256-GCM envelope without leaking plaintext', () =>
   assert.equal(box.includes('Top Secret Dragonfly Payload'), false)
 })
 
-test('icons.js converts Font Awesome tags to inline SVG and deduplicates symbols across <body> or #body-wrap', () => {
-  const html = '<div id="body-wrap"><i class="fas fa-home"></i><i class="fas fa-home"></i></div>'
-  const svgHtml = transformIconsHtml(html, { icons: { mode: 'svg' } })
-  assert.ok(svgHtml.includes('df-svg-icon'))
-  const deduped = deduplicateBodyWrapSvgs(svgHtml)
-  assert.ok(deduped.includes('<symbol id='))
-  assert.ok(deduped.includes('<use href="#'))
+test('icons.js resolves Phosphor regular & duotone icons, legacy FA fallback, CSS masks, and SVG sprite dedup', () => {
+  const house = resolveIcon('ph:house')
+  assert.equal(house?.key, 'ph:house')
+  assert.equal(house?.viewBox, '0 0 256 256')
+  assert.ok(house?.body.includes('fill="currentColor"'))
 
-  const fullBody = '<body><div id="sidebar"><i class="fas fa-home"></i></div><div id="body-wrap"><i class="fas fa-home"></i></div></body>'
-  const fullDeduped = deduplicateBodyWrapSvgs(transformIconsHtml(fullBody, { icons: { mode: 'svg' } }))
+  const duotone = resolveIcon('ph:palette-duotone')
+  assert.equal(duotone?.key, 'ph:palette-duotone')
+  assert.ok(duotone?.body.includes('opacity=".2"'))
+
+  const gh = resolveIcon('ph:github-logo')
+  assert.equal(gh?.key, 'ph:github-logo')
+
+  // Legacy FA compatibility
+  const legacyHome = resolveIcon('fas fa-home fa-fw')
+  assert.equal(legacyHome?.key, 'ph:house')
+  assert.deepEqual(legacyHome?.extraClasses, ['fa-fw'])
+  assert.equal(resolveIcon('fab fa-github')?.key, 'ph:github-logo')
+
+  // CSS mask data URI (native Iconify + legacy FA Unicode)
+  const maskNative = toMaskDataUri('ph:scissors')
+  const maskLegacy = toMaskDataUri('\\f0c4')
+  assert.ok(maskNative && maskNative.startsWith('url("data:image/svg+xml,') && maskNative.includes('%23000'))
+  assert.equal(maskLegacy, maskNative)
+
+  // Sprite deduplication across #body-wrap and full <body>
+  const ic = renderIconHtml('ph:house', { className: 'df-fw' })
+  const wrapHtml = `<div id="body-wrap">${ic}${ic}</div>`
+  const deduped = deduplicateBodyWrapSvgs(wrapHtml)
+  assert.ok(deduped.includes('<symbol id="df-is-0"'))
+  assert.equal((deduped.match(/<use href="#df-is-0"\/>/g) || []).length, 2)
+
+  const legacyBody = '<body><div id="sidebar"><i class="fas fa-home"></i></div><div id="body-wrap"><i class="fas fa-home"></i></div></body>'
+  const fullDeduped = deduplicateBodyWrapSvgs(transformIconsHtml(legacyBody))
   assert.equal((fullDeduped.match(/<use href="#/g) || []).length, 2, 'Should deduplicate icons across #sidebar and #body-wrap')
 })
 

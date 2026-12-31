@@ -83,8 +83,6 @@ const initMain = () => {
     const $rightside = document.getElementById('rightside')
     let initTop = window.scrollY || document.documentElement.scrollTop
     const $header = document.getElementById('page-header')
-    const $sticky = document.querySelector('#aside-content .sticky_layout')
-    const isFixedNav = Boolean($header?.classList.contains('fixed'))
     const isShowPercent = GLOBAL_CONFIG.percent.rightside
     let isShortDoc = false
     let docScrollable = 1
@@ -125,7 +123,6 @@ const initMain = () => {
         $header?.classList.add('nav-animated')
       }
       $header?.classList.toggle('nav-visible', visible)
-      if (!isFixedNav) $sticky?.classList.toggle('nav-visible', visible)
     }
 
     let percentTimer = 0
@@ -352,7 +349,7 @@ const initMain = () => {
         newEle.className = 'exit-readmode'
         newEle.title = readmodeBtn?.title || 'Exit read mode'
         newEle.setAttribute('aria-label', 'Exit read mode')
-        newEle.innerHTML = renderIcon(ICON_SIGN_OUT, 'fas fa-sign-out-alt')
+        newEle.innerHTML = renderIcon(ICON_SIGN_OUT, '', 'aria-hidden="true"')
         newEle.addEventListener('click', () => runLayoutTransition(applyExit, document.getElementById('post')))
         $body.appendChild(newEle)
         dragonfly.addGlobalFn('pageCleanup', applyExit, 'exitReadMode')

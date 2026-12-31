@@ -12,6 +12,58 @@ import { getBaseConfig, THEME_DIR } from './config.mjs'
 
 const require = createRequire(import.meta.url)
 const { renderMermaidBlock } = require(path.join(THEME_DIR, 'scripts', 'common', 'mermaid.js'))
+const { resolveIcon } = require(path.join(THEME_DIR, 'scripts', 'common', 'icons.js'))
+
+// 将 Iconify SVG body 转为标准 HAST 节点树（MD 与 MDX 双兼容，无需 Base64 占位与中间件还原）
+function parseSvgBodyToHast (body) {
+  const root = { children: [] }
+  const stack = [root]
+  const tagRe = /<\/([a-zA-Z0-9:-]+)>|<([a-zA-Z0-9:-]+)([^>]*?)(\/?)>/g
+  const attrRe = /([a-zA-Z0-9:-]+)="([^"]*)"/g
+  let m
+  while ((m = tagRe.exec(body)) !== null) {
+    if (m[1]) {
+      if (stack.length > 1) stack.pop()
+      continue
+    }
+    const tagName = m[2]
+    const rawAttrs = m[3] || ''
+    const selfClosing = m[4] === '/'
+    const properties = {}
+    let am
+    attrRe.lastIndex = 0
+    while ((am = attrRe.exec(rawAttrs)) !== null) {
+      properties[am[1]] = am[2]
+    }
+    const el = { type: 'element', tagName, properties, children: [] }
+    stack[stack.length - 1].children.push(el)
+    if (!selfClosing) stack.push(el)
+  }
+  return root.children
+}
+
+function buildHastIconNode (spec, extraClasses = [], extraProps = {}) {
+  const icon = resolveIcon(spec)
+  if (!icon) return null
+  const classes = ['df-svg-icon', ...(icon.extraClasses || []), ...extraClasses].filter(Boolean)
+  const svgNode = {
+    type: 'element',
+    tagName: 'svg',
+    properties: {
+      className: ['df-ic'],
+      'data-ic': icon.key,
+      'aria-hidden': 'true',
+      viewBox: icon.viewBox
+    },
+    children: parseSvgBodyToHast(icon.body)
+  }
+  return {
+    type: 'element',
+    tagName: 'i',
+    properties: { className: classes, ...extraProps },
+    children: [svgNode]
+  }
+}
 
 const localImgDimCache = new Map()
 function probeLocalImageSize (src) {
@@ -250,14 +302,17 @@ export function remarkDragonfly () {
       data.hName = 'div'
       data.hProperties = { className: classes }
       if (icon && !noIcon) {
-        node.children.unshift({
-          type: 'dragonflyNoteIcon',
-          data: {
-            hName: 'i',
-            hProperties: { className: ['note-icon', ...icon.split(/\s+/).filter(Boolean)], ariaHidden: 'true' },
-            hChildren: []
-          }
-        })
+        const iconEl = buildHastIconNode(icon, ['note-icon'], { 'aria-hidden': 'true' })
+        if (iconEl) {
+          node.children.unshift({
+            type: 'dragonflyNoteIcon',
+            data: {
+              hName: iconEl.tagName,
+              hProperties: iconEl.properties,
+              hChildren: iconEl.children
+            }
+          })
+        }
       }
     })
 
@@ -496,18 +551,13 @@ export function createDragonflyShikiTransformer () {
           }
         ]
         if (codeShrink !== undefined) {
-          toolChildren.push({
-            type: 'element',
-            tagName: 'i',
-            properties: {
-              className: ['fas', 'fa-angle-down', 'expand'],
-              role: 'button',
-              tabIndex: 0,
-              'aria-label': 'Toggle code block',
-              'aria-expanded': codeShrink === true ? 'false' : 'true'
-            },
-            children: []
+          const expandIcon = buildHastIconNode('ph:caret-down', ['expand'], {
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': 'Toggle code block',
+            'aria-expanded': codeShrink === true ? 'false' : 'true'
           })
+          if (expandIcon) toolChildren.push(expandIcon)
         }
         if (enableLang) {
           const displayLang = (!rawLang || rawLang === 'plain' || rawLang === 'text' || rawLang === 'shiki') ? 'Code' : rawLang
@@ -519,31 +569,21 @@ export function createDragonflyShikiTransformer () {
           })
         }
         if (enableCopy) {
-          toolChildren.push({
-            type: 'element',
-            tagName: 'i',
-            properties: {
-              className: ['fas', 'fa-paste', 'copy-button'],
-              role: 'button',
-              tabIndex: 0,
-              'aria-label': 'Copy code'
-            },
-            children: []
+          const copyIcon = buildHastIconNode('ph:copy', ['copy-button'], {
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': 'Copy code'
           })
+          if (copyIcon) toolChildren.push(copyIcon)
         }
         if (enableFullpage) {
-          toolChildren.push({
-            type: 'element',
-            tagName: 'i',
-            properties: {
-              className: ['fa-solid', 'fa-up-right-and-down-left-from-center', 'fullpage-button'],
-              role: 'button',
-              tabIndex: 0,
-              'aria-label': 'Toggle fullscreen code block',
-              'aria-pressed': 'false'
-            },
-            children: []
+          const fullpageIcon = buildHastIconNode('ph:arrows-out-simple', ['fullpage-button'], {
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': 'Toggle fullscreen code block',
+            'aria-pressed': 'false'
           })
+          if (fullpageIcon) toolChildren.push(fullpageIcon)
         }
         const toolClasses = codeShrink === true ? ['highlight-tools', 'closed'] : ['highlight-tools']
         figureChildren.push({

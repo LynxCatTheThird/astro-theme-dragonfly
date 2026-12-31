@@ -65,6 +65,33 @@ post:
     aria_label: 記事の鮮度に関するお知らせ
     title: 更新時期の注意
     message: "この記事の最終更新から ${days} 日が経過しており、内容が古くなっている可能性があります。"
+  rating_notice:
+    aria_label: 年齢制限とコンテンツ警告
+    warnings_label: 注意事項
+    gate_title: 年齢・表現に関する確認
+    gate_confirm: 18歳以上であることを確認して読む
+    gate_back: 前のページへ戻る
+    levels:
+      all:
+        badge: 全年齢
+        name: 全年齢対象
+        desc: すべての年齢の方に安心してお読みいただけます。
+      teen:
+        badge: R-15
+        name: R-15（15歳以上推奨）
+        desc: 軽度な暴力・ホラー・刺激的表現を含みます。15歳以上推奨。
+      mature:
+        badge: R-15+
+        name: R-15+（成熟向け）
+        desc: やや強い暴力・ホラー・重いテーマを含みます。
+      adult:
+        badge: R-18
+        name: R-18（18歳未満閲覧禁止）
+        desc: 成人向け表現を含みます。18歳未満の方の閲覧はご遠慮ください。
+      extreme:
+        badge: R-18G
+        name: R-18G（18歳未満禁止・グロ／暴力）
+        desc: 過激な流血・グロテスク・暴力描写を含みます。18歳未満閲覧禁止。
   translation_fallback:
     title: 未翻訳
     message: この記事は現在の言語には未対応です。原文を表示しています。

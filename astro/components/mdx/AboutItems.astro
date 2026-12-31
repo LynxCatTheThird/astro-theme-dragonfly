@@ -1,4 +1,6 @@
 ---
+import DfIcon from '../DfIcon.astro'
+
 interface Props {
   title?: string
   icon?: string
@@ -44,7 +46,7 @@ const normalizePill = (raw: any) => {
   {(title || resolvedBadge) && (
     <header class="df-bento-head">
       <div class="df-bento-title-wrap">
-        {icon && <span class="df-bento-icon" aria-hidden="true"><i class={icon} aria-hidden="true"></i></span>}
+        {icon && <span class="df-bento-icon" aria-hidden="true"><DfIcon name={icon} /></span>}
         {title && <h2 class="df-bento-title">{title}</h2>}
       </div>
       {resolvedBadge && <span class="df-bento-badge">{resolvedBadge}</span>}
@@ -61,13 +63,13 @@ const normalizePill = (raw: any) => {
           <div class="df-about-pills">
             {gItems.map((p: any) => p.url ? (
               <a class="df-about-pill df-bento-link" href={p.url} target={/^https?:\/\//i.test(p.url) ? '_blank' : undefined} rel={/^https?:\/\//i.test(p.url) ? 'noopener noreferrer' : undefined}>
-                {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+                {p.icon && <DfIcon name={p.icon} />}
                 <span>{p.label}</span>
                 {p.note && <span class="df-pill-note">· {p.note}</span>}
               </a>
             ) : (
               <span class="df-about-pill">
-                {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+                {p.icon && <DfIcon name={p.icon} />}
                 <span>{p.label}</span>
                 {p.note && <span class="df-pill-note">· {p.note}</span>}
               </span>
@@ -81,13 +83,13 @@ const normalizePill = (raw: any) => {
       <div class="df-about-pills">
         {list.map(normalizePill).filter(Boolean).map((p: any) => p.url ? (
           <a class="df-about-pill df-bento-link" href={p.url} target={/^https?:\/\//i.test(p.url) ? '_blank' : undefined} rel={/^https?:\/\//i.test(p.url) ? 'noopener noreferrer' : undefined}>
-            {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+            {p.icon && <DfIcon name={p.icon} />}
             <span>{p.label}</span>
             {p.note && <span class="df-pill-note">· {p.note}</span>}
           </a>
         ) : (
           <span class="df-about-pill">
-            {p.icon && <i class={p.icon} aria-hidden="true"></i>}
+            {p.icon && <DfIcon name={p.icon} />}
             <span>{p.label}</span>
             {p.note && <span class="df-pill-note">· {p.note}</span>}
           </span>
@@ -103,7 +105,7 @@ const normalizePill = (raw: any) => {
           const href = item.url || item.link || ''
           return (
             <li class="df-fact-row">
-              <span class="df-fact-label">{item.icon && <i class={item.icon} aria-hidden="true"></i>}{label}</span>
+              <span class="df-fact-label">{item.icon && <DfIcon name={item.icon} />}{label}</span>
               <span class="df-fact-value">
                 {href ? <a href={href} target={/^https?:\/\//i.test(href) ? '_blank' : undefined} rel={/^https?:\/\//i.test(href) ? 'noopener noreferrer' : undefined}>{val || href}</a> : val}
               </span>
@@ -147,7 +149,7 @@ const normalizePill = (raw: any) => {
           return (
             <li class="df-meter-item">
               <div class="df-meter-head">
-                <span class="df-meter-name">{item.icon && <i class={item.icon} aria-hidden="true"></i>}{name}</span>
+                <span class="df-meter-name">{item.icon && <DfIcon name={item.icon} />}{name}</span>
                 <span class="df-meter-meta">{meta}</span>
               </div>
               <div class="df-meter-track" role="progressbar" aria-label={name} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>

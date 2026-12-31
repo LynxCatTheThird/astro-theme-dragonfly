@@ -172,7 +172,7 @@ module.exports = {
       description: null,
       button: {
         enable: true,
-        icon: 'fab fa-github',
+        icon: 'ph:github-logo',
         text: 'Follow Me',
         link: 'https://github.com/xxxxxx'
       }
@@ -344,6 +344,18 @@ module.exports = {
         producer: null,
         propagator: null
       }
+    },
+    rating: {
+      enable: true,
+      style: 'flat',
+      scope: null,
+      hide_tags: true,
+      badge_levels: ['all', 'teen', 'mature', 'adult', 'extreme'],
+      banner_levels: ['teen', 'mature', 'adult', 'extreme'],
+      gate: true,
+      gate_levels: ['adult', 'extreme'],
+      meta: 'adult',
+      adult_meta_levels: ['adult', 'extreme']
     }
   },
   series: {

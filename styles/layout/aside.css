@@ -70,8 +70,8 @@
   & .sticky_layout {
     @media screen and (min-width: 901px) {
       position: sticky;
-      top: 20px;
-      transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      top: 70px;
+      overflow-anchor: none;
     }
     &:only-child > :first-child { margin-top: 0; }
   }
@@ -260,7 +260,7 @@
     & .toc-content {
       overflow-y: auto;
       margin: 0 -24px;
-      max-height: calc(100vh - 120px);
+      max-height: calc(100vh - 170px);
       width: calc(100% + 48px);
 
       @media screen and (max-width: 900px) {

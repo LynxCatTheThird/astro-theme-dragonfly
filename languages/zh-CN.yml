@@ -66,6 +66,33 @@ post:
     aria_label: 文章时效提示
     title: 时效提示
     message: "此文章最后更新于 ${days} 天前，文章的内容可能已过时。"
+  rating_notice:
+    aria_label: 内容分级与预警
+    warnings_label: 内容预警
+    gate_title: 年龄与内容提示
+    gate_confirm: 我已确认达到阅读年龄，继续阅读
+    gate_back: 返回上一页
+    levels:
+      all:
+        badge: R0
+        name: 全年龄
+        desc: 本内容适合所有年龄段读者阅读，不含敏感或刺激性描写。
+      teen:
+        badge: R15
+        name: 15+ · 青少年向
+        desc: 包含轻度紧张、暴力或惊悚元素，建议年满 15 周岁读者阅读。
+      mature:
+        badge: R16
+        name: 16+ · 成熟向
+        desc: 包含较重暴力、心理恐怖或成熟主题，建议年满 16 周岁读者阅读。
+      adult:
+        badge: R18
+        name: 18+ · 成人向
+        desc: 包含成人向主题或描写，仅限年满 18 周岁读者阅读。
+      extreme:
+        badge: R18G
+        name: 18+ · 重度血腥 / 猎奇
+        desc: 包含强烈血腥、猎奇或极端暴力描写，仅限年满 18 周岁且心理承受力良好者阅读。
   translation_fallback:
     title: 暂无译文
     message: 本文暂未提供当前语言版本，以下为原文内容。

@@ -2,7 +2,7 @@
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { encryptRenderedPost } from '@dragonfly/core/content.mjs'
-import { getBaseConfig, THEME_DIR } from '@dragonfly/core/config.mjs'
+import { THEME_DIR } from '@dragonfly/core/config.mjs'
 
 const require = createRequire(import.meta.url)
 const { transformIconsHtml } = require(path.join(THEME_DIR, 'scripts', 'common', 'icons.js'))
@@ -22,10 +22,7 @@ if (doc?.encrypted) {
       Buffer.from(b64, 'base64').toString('utf8')
     )
   }
-  const { theme } = getBaseConfig()
-  if (theme.icons?.mode !== 'font') {
-    rawHtml = transformIconsHtml(rawHtml, theme)
-  }
+  rawHtml = transformIconsHtml(rawHtml)
   encryptedOutput = await encryptRenderedPost(doc, rawHtml, tocHtml, lang)
 }
 ---

@@ -3,6 +3,8 @@ import 'virtual:dragonfly-chunk/homepage.css'
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
 import { formatDate } from '@dragonfly/core/content.mjs'
 import BaseLayout from './BaseLayout.astro'
+import DfIcon from '@dragonfly/components/DfIcon.astro'
+import RatingBadge from '@dragonfly/components/RatingBadge.astro'
 
 interface Props {
   lang: string
@@ -56,21 +58,22 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
             )}
             <div class={`recent-post-info${hasCover ? '' : ' no-cover'}`}>
               <a class="article-title" href={post.url} title={post.title}>
-                {pageType === 'home' && post.sticky > 0 && <i class="fas fa-thumbtack sticky"></i>}
+                {pageType === 'home' && post.sticky > 0 && <DfIcon name="ph:push-pin" class="sticky" />}
                 {post.title}
+                <RatingBadge doc={post} lang={lang} class="df-title-rating" />
               </a>
               <div class="article-meta-wrap">
                 {dateType && (
                   <span class="post-meta-date">
                     {dateType === 'both' ? (
                       <>
-                        <i class="fas fa-calendar-alt"></i>
+                        <DfIcon name="ph:calendar-blank" />
                         <span class="article-meta-label">{t('post.created')}</span>
                         <time class="post-meta-date-created" datetime={post.date.toISOString()} title={`${t('post.created')} ${formatDate(post.date)}`}>
                           {formatDate(post.date)}
                         </time>
                         <span class="article-meta-separator">|</span>
-                        <i class="fas fa-history"></i>
+                        <DfIcon name="ph:clock-clockwise" />
                         <span class="article-meta-label">{t('post.updated')}</span>
                         <time class="post-meta-date-updated" datetime={post.updated.toISOString()} title={`${t('post.updated')} ${formatDate(post.updated)}`}>
                           {formatDate(post.updated)}
@@ -78,7 +81,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                       </>
                     ) : (
                       <>
-                        <i class={dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'}></i>
+                        <DfIcon name={dateType === 'updated' ? 'ph:clock-clockwise' : 'ph:calendar-blank'} />
                         <span class="article-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
                         <time
                           datetime={(dateType === 'updated' ? post.updated : post.date).toISOString()}
@@ -93,11 +96,11 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                 {theme.post_meta?.page?.categories !== false && post.categories?.length > 0 && (
                   <span class="article-meta">
                     <span class="article-meta-separator">|</span>
+                    <DfIcon name="ph:folder-simple" />
                     {post.categories.map((cat: string, ci: number) => (
                       <>
-                        <i class="fas fa-inbox"></i>
                         <a class="article-meta__categories" href={urlFor(`/categories/${post.categories.slice(0, ci + 1).join('/')}/`, lang)}>{cat}</a>
-                        {ci < post.categories.length - 1 && <i class="fas fa-angle-right article-meta-link"></i>}
+                        {ci < post.categories.length - 1 && <DfIcon name="ph:caret-right" class="article-meta-link" />}
                       </>
                     ))}
                   </span>
@@ -105,9 +108,9 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                 {theme.post_meta?.page?.tags !== false && post.tags?.length > 0 && (
                   <span class="article-meta tags">
                     <span class="article-meta-separator">|</span>
+                    <DfIcon name="ph:tag" />
                     {post.tags.map((tag: string, ti: number) => (
                       <>
-                        <i class="fas fa-tag"></i>
                         <a class="article-meta__tags" href={urlFor(`/tags/${tag}/`, lang)}>{tag}</a>
                         {ti < post.tags.length - 1 && <span class="article-meta-link">&#8226;</span>}
                       </>
@@ -117,7 +120,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                 {homeCommentProvider && !post.encrypted && post.entry?.data?.comments !== false && (
                   <span class="article-meta">
                     <span class="article-meta-separator">|</span>
-                    <i class="fas fa-comments"></i>
+                    <DfIcon name="ph:chats-circle" />
                     <a href={`${post.url}#post-comment`}>
                       {homeCommentProvider === 'Waline' ? (
                         <span class="waline-comment-count" data-path={post.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
@@ -147,7 +150,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
         <div class="pagination">
           {currentPage > 1 && (
             <a class="extend prev" rel="prev" href={`${pageUrl(currentPage - 1)}#content-inner`}>
-              <i class="fas fa-chevron-left fa-fw" aria-hidden="true"></i>
+              <DfIcon name="ph:caret-left" class="df-fw" />
               <span class="sr-only">{t('pagination.prev')}</span>
             </a>
           )}
@@ -158,7 +161,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
           ))}
           {currentPage < totalPages && (
             <a class="extend next" rel="next" href={`${pageUrl(currentPage + 1)}#content-inner`}>
-              <i class="fas fa-chevron-right fa-fw" aria-hidden="true"></i>
+              <DfIcon name="ph:caret-right" class="df-fw" />
               <span class="sr-only">{t('pagination.next')}</span>
             </a>
           )}

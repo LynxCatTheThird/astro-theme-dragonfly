@@ -1,5 +1,6 @@
 ---
 import crypto from 'node:crypto'
+import DfIcon from '../DfIcon.astro'
 
 interface Props {
   name?: string
@@ -66,7 +67,7 @@ const tabGroupId = `tabs-${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${hash}`
           aria-controls={panelId}
           tabindex={isAct ? '0' : '-1'}
         >
-          {tab.icon && <i class={tab.icon} aria-hidden="true"></i>}
+          {tab.icon && <DfIcon name={tab.icon} />}
           {tab.title}
         </button>
       )
@@ -91,6 +92,6 @@ const tabGroupId = `tabs-${name.replace(/[^a-zA-Z0-9_-]/g, '-')}-${hash}`
     })}
   </div>
   <div class="tab-to-top">
-    <button type="button" aria-label="scroll to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+    <button type="button" aria-label="scroll to top"><DfIcon name="ph:arrow-up" /></button>
   </div>
 </div>

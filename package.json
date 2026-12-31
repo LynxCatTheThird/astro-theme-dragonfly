@@ -1,7 +1,7 @@
 {
   "_comment": "Dragonfly 项目修改；采用 Apache-2.0，来源与原作者署名见 NOTICE。",
   "name": "astro-theme-dragonfly",
-  "version": "1.0.0-alpha.1",
+  "version": "1.0.0-alpha.7",
   "description": "Dragonfly：基于 Astro 7 的现代静态博客主题",
   "main": "astro/integration.mjs",
   "bin": {
@@ -25,7 +25,7 @@
     "url": "https://github.com/LynxCatTheThird/astro-theme-dragonfly/issues"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@iconify-json/ph": "^1.2.0",
     "esbuild": "^0.28.2",
     "htmlparser2": "^12.0.0",
     "js-yaml": "^5.6.1"

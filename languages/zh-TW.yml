@@ -65,6 +65,33 @@ post:
     aria_label: 文章時效提示
     title: 時效提示
     message: "此文章最後更新於 ${days} 天前，文章的內容可能已過時。"
+  rating_notice:
+    aria_label: 內容分級與警語
+    warnings_label: 內容警語
+    gate_title: 年齡與內容警語
+    gate_confirm: 我已確認年滿 18 歲，繼續閱讀
+    gate_back: 返回上一頁
+    levels:
+      all:
+        badge: 普遍級
+        name: 普遍級（0+）
+        desc: 一般讀者皆可閱聽，不含敏感或刺激性情節。
+      teen:
+        badge: 輔12
+        name: 輔導十二歲級（12+）
+        desc: 涉及輕微恐怖、緊張或暴力情節，未滿 12 歲不宜閱聽。
+      mature:
+        badge: 輔15
+        name: 輔導十五歲級（15+）
+        desc: 涉及較強烈暴力、驚悚或成熟主題，未滿 15 歲不宜閱聽。
+      adult:
+        badge: 限制級
+        name: 限制級（18+）
+        desc: 含成人向主題或描寫，未滿 18 歲之人不得閱聽。
+      extreme:
+        badge: 限制級·獵奇
+        name: 限制級 · 重度血腥／獵奇（18+）
+        desc: 含強烈血腥、殘暴或獵奇描寫，未滿 18 歲之人嚴禁閱聽。
   translation_fallback:
     title: 暫無譯文
     message: 本文暫未提供目前語言版本，以下為原文內容。

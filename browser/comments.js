@@ -44,7 +44,7 @@ import { ICON_THUMBS_UP, ICON_THUMBS_DOWN } from './shared/ui-icons.js'
     if (cfg.artalk?.vote && !pageKeyOverride && !wrap.previousElementSibling?.classList.contains('artalk-vote')) {
       const vote = document.createElement('div')
       vote.className = 'artalk-vote'
-      vote.innerHTML = `<span class="artalk-page-vote-up">${renderIcon(ICON_THUMBS_UP, 'fas fa-thumbs-up', 'aria-hidden="true"')}<span class="artalk-page-vote-up-count"></span></span><span class="artalk-page-vote-down">${renderIcon(ICON_THUMBS_DOWN, 'fas fa-thumbs-down', 'aria-hidden="true"')}<span class="artalk-page-vote-down-count"></span></span>`
+      vote.innerHTML = `<span class="artalk-page-vote-up">${renderIcon(ICON_THUMBS_UP, '', 'aria-hidden="true"')}<span class="artalk-page-vote-up-count"></span></span><span class="artalk-page-vote-down">${renderIcon(ICON_THUMBS_DOWN, '', 'aria-hidden="true"')}<span class="artalk-page-vote-down-count"></span></span>`
       wrap.before(vote)
     }
 

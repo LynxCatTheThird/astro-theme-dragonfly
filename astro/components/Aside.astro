@@ -1,6 +1,13 @@
 ---
-import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { getLocaleBundle, getTranslator, THEME_DIR, urlFor } from '@dragonfly/core/config.mjs'
 import { getContentGraph, getLocaleData, formatDate } from '@dragonfly/core/content.mjs'
+import DfIcon from './DfIcon.astro'
+import RatingBadge from './RatingBadge.astro'
+
+const require = createRequire(import.meta.url)
+const { renderIconHtml } = require(path.join(THEME_DIR, 'scripts', 'common', 'icons.js'))
 
 interface Props {
   lang: string
@@ -124,7 +131,7 @@ function buildAsideCatHtml (roots: any[], limit: number) {
       out += `<a class="card-category-list-link${hasExpandable ? catExpandDefault : ''}" href="${node.url}">`
       out += `<span class="card-category-list-name">${escapeHtml(node.name)}</span>`
       out += `<span class="card-category-list-count">${node.posts.length}</span>`
-      if (hasExpandable) out += '<i class="fas fa-caret-left"></i>'
+      if (hasExpandable) out += renderIconHtml('ph:caret-left')
       out += '</a>'
       if (childHtml) out += `<ul class="card-category-list child">${childHtml}</ul>`
       out += '</li>'
@@ -195,7 +202,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
       </div>
       {theme.aside?.card_author?.button?.enable && (
         <a id="card-info-btn" target="_blank" rel="noopener external nofollow noreferrer" href={theme.aside.card_author.button.link}>
-          <i class={theme.aside.card_author.button.icon}></i>
+          <DfIcon name={theme.aside.card_author.button.icon} />
           <span>{theme.aside.card_author.button.text}</span>
         </a>
       )}
@@ -209,7 +216,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
               title={s.title}
               rel="external nofollow noreferrer"
             >
-              <i class={s.icon} style={s.color ? `color: ${s.color};` : undefined}></i>
+              <DfIcon name={s.icon} style={s.color ? `color: ${s.color};` : undefined} />
             </a>
           ))}
         </div>
@@ -220,7 +227,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
   {!simplePostToc && theme.aside?.card_announcement?.enable && theme.aside?.card_announcement?.content && (
     <div class="card-widget card-announcement">
       <div class="item-headline">
-        <i class="fas fa-bullhorn fa-shake"></i>
+        <DfIcon name="ph:megaphone" class="df-shake" />
         <span>{t('aside.card_announcement')}</span>
       </div>
       <div class="announcement_content" set:html={theme.aside.card_announcement.content} />
@@ -230,7 +237,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
   {!simplePostToc && topWidgets.map((item: any) => (
     <div class:list={['card-widget', item.class_name]} id={item.id_name || undefined}>
       <div class="item-headline">
-        {item.icon && <i class={item.icon}></i>}
+        {item.icon && <DfIcon name={item.icon} />}
         <span>{item.name}</span>
       </div>
       <div class="item-content" set:html={item.html} />
@@ -241,7 +248,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {showToc && (
       <div class="card-widget" id="card-toc">
         <div class="item-headline">
-          <i class="fas fa-stream"></i>
+          <DfIcon name="ph:list-dashes" />
           <span>{t('aside.card_toc')}</span>
           <span class="toc-percentage"></span>
         </div>
@@ -252,7 +259,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {pageType === 'post' && doc?.encrypted && (
       <div class="card-widget" id="card-toc" style="display:none;">
         <div class="item-headline">
-          <i class="fas fa-stream"></i>
+          <DfIcon name="ph:list-dashes" />
           <span>{t('aside.card_toc')}</span>
           <span class="toc-percentage"></span>
         </div>
@@ -263,7 +270,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {!simplePostToc && pageType === 'post' && theme.aside?.card_post_series?.enable && seriesItems.length > 0 && (
       <div class="card-widget card-post-series">
         <div class="item-headline">
-          <i class="fa-solid fa-layer-group"></i>
+          <DfIcon name="ph:stack" />
           <span>{theme.aside.card_post_series.series_title ? doc.series : t('aside.card_post_series')}</span>
         </div>
         <div class="aside-list">
@@ -281,7 +288,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
                   </a>
                 )}
                 <div class="content">
-                  <a class="title" href={item.url} title={item.title}>{item.title}</a>
+                  <a class="title" href={item.url} title={item.title}>{item.title} <RatingBadge doc={item} lang={lang} /></a>
                   <time datetime={item.date.toISOString()} title={`${t('post.created')} ${formatDate(item.date)}`}>{formatDate(item.date)}</time>
                 </div>
               </div>
@@ -294,7 +301,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {!simplePostToc && theme.aside?.card_recent_post?.enable && recentPosts.length > 0 && (
       <div class="card-widget card-recent-post">
         <div class="item-headline">
-          <i class="fas fa-history"></i>
+          <DfIcon name="ph:clock-counter-clockwise" />
           <span>{t('aside.card_recent_post')}</span>
         </div>
         <div class="aside-list">
@@ -327,7 +334,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {showNewestComments && (
       <div class="card-widget" id="card-newest-comments">
         <div class="item-headline">
-          <i class="fas fa-comment-dots"></i>
+          <DfIcon name="ph:chats-circle" />
           <span>{t('aside.card_newest_comments.headline')}</span>
         </div>
         <div class="aside-list">
@@ -349,11 +356,11 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {pageType !== 'post' && theme.aside?.card_categories?.enable && localeData.catRoots.length > 0 && (
       <div class="card-widget card-categories">
         <div class="item-headline">
-          <i class="fas fa-folder-open"></i>
+          <DfIcon name="ph:folder-open" />
           <span>{t('aside.card_categories')}</span>
           {hasMoreCats && (
             <a class="card-more-btn" href={urlFor('/categories/', lang)} title={t('aside.more_button')}>
-              <i class="fas fa-angle-right"></i>
+              <DfIcon name="ph:caret-right" />
             </a>
           )}
         </div>
@@ -364,7 +371,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {pageType !== 'post' && theme.aside?.card_tags?.enable && topTags.length > 0 && (
       <div class="card-widget card-tags">
         <div class="item-headline">
-          <i class="fas fa-tags"></i>
+          <DfIcon name="ph:tag" />
           <span>{t('aside.card_tags')}</span>
         </div>
         <div class="card-tag-cloud">
@@ -381,11 +388,11 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {pageType !== 'post' && theme.aside?.card_archives?.enable && topArchives.length > 0 && (
       <div class="card-widget card-archives">
         <div class="item-headline">
-          <i class="fas fa-archive"></i>
+          <DfIcon name="ph:archive" />
           <span>{t('aside.card_archives')}</span>
           {hasMoreArchives && (
             <a class="card-more-btn" href={urlFor('/archives/', lang)} title={t('aside.more_button')}>
-              <i class="fas fa-angle-right"></i>
+              <DfIcon name="ph:caret-right" />
             </a>
           )}
         </div>
@@ -405,7 +412,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {pageType !== 'post' && theme.aside?.card_webinfo?.enable && (
       <div class="card-widget card-webinfo">
         <div class="item-headline">
-          <i class="fas fa-chart-line"></i>
+          <DfIcon name="ph:chart-line" />
           <span>{t('aside.card_webinfo.headline')}</span>
         </div>
         <div class="webinfo">
@@ -460,7 +467,7 @@ const runtimeDate = theme.aside?.card_webinfo?.runtime_date
     {!simplePostToc && bottomWidgets.map((item: any) => (
       <div class:list={['card-widget', item.class_name]} id={item.id_name || undefined} style={item.order ? `order: ${item.order}` : undefined}>
         <div class="item-headline">
-          {item.icon && <i class={item.icon}></i>}
+          {item.icon && <DfIcon name={item.icon} />}
           <span>{item.name}</span>
         </div>
         <div class="item-content" set:html={item.html} />

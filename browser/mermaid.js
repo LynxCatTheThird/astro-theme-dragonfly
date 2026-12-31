@@ -94,7 +94,7 @@ import { ICON_SEARCH } from './shared/ui-icons.js'
       wrap.appendChild(btn)
     }
 
-    btn.innerHTML = renderIcon(ICON_SEARCH, 'fas fa-search fa-fw', 'aria-hidden="true"')
+    btn.innerHTML = renderIcon(ICON_SEARCH, 'df-fw', 'aria-hidden="true"')
 
     if (!btn.__mermaidViewerBound) {
       btn.addEventListener('click', e => {

@@ -1,4 +1,6 @@
 ---
+import DfIcon from '../DfIcon.astro'
+
 interface Props {
   title?: string
   icon?: string
@@ -28,7 +30,7 @@ const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--
   {(title || badge) && (
     <header class="df-bento-head">
       <div class="df-bento-title-wrap">
-        {icon && <span class="df-bento-icon" aria-hidden="true"><i class={icon} aria-hidden="true"></i></span>}
+        {icon && <span class="df-bento-icon" aria-hidden="true"><DfIcon name={icon} /></span>}
         {title && <h2 class="df-bento-title">{title}</h2>}
       </div>
       {badge && <span class="df-bento-badge">{badge}</span>}

@@ -148,12 +148,13 @@
     background: 0;
     & .title-seo { display: none; }
     & #nav {
-      background: rgba(255, 255, 255, 0.9);
       box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.5);
-      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        background: rgba(255, 255, 255, 0.72);
-        -webkit-backdrop-filter: saturate(180%) blur(12px);
-        backdrop-filter: saturate(180%) blur(12px);
+      &::before {
+        background: var(--df-nav-surface, rgba(255, 255, 255, 0.92));
+        @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+          -webkit-backdrop-filter: saturate(180%) blur(12px);
+          backdrop-filter: saturate(180%) blur(12px);
+        }
       }
       & :is(a, span.site-page, button.site-page, .site-name) {
         color: var(--font-color);
@@ -167,17 +168,18 @@
       position: fixed;
       top: 0;
       z-index: 91;
-      background: rgba(255, 255, 255, 0.92);
       box-shadow: 0 5px 6px -5px rgba(133, 133, 133, 0.5);
       visibility: hidden;
       transform: translate3d(0, -100%, 0);
       transition: none;
       will-change: transform;
 
-      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        background: rgba(255, 255, 255, 0.72);
-        -webkit-backdrop-filter: saturate(180%) blur(12px);
-        backdrop-filter: saturate(180%) blur(12px);
+      &::before {
+        background: var(--df-nav-surface, rgba(255, 255, 255, 0.92));
+        @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+          -webkit-backdrop-filter: saturate(180%) blur(12px);
+          backdrop-filter: saturate(180%) blur(12px);
+        }
       }
 
       & #blog-info {
@@ -215,18 +217,6 @@
 
   &.fixed {
     & #nav { position: fixed; }
-    & + .layout > .aside-content > .sticky_layout {
-      top: 70px;
-    }
-    & + .layout #card-toc .toc-content {
-      max-height: calc(100vh - 170px);
-    }
-  }
-}
-
-@media screen and (min-width: 901px) {
-  #aside-content .sticky_layout.nav-visible {
-    top: 70px;
   }
 }
 
@@ -276,6 +266,7 @@
     }
 
     & .post-meta-separator { margin: 0 5px; }
+    & i.post-meta-separator { font-size: 0.85em; vertical-align: -0.09em; opacity: 0.72; }
     & .post-meta-icon { margin-right: 4px; }
     & a {
       color: var(--light-grey);
@@ -289,6 +280,7 @@
 }
 
 #nav {
+  --df-nav-surface: rgba(255, 255, 255, 0.92);
   position: absolute;
   top: 0;
   z-index: 90;
@@ -299,7 +291,20 @@
   height: 60px;
   font-size: 1.3em;
   opacity: 1;
-  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+  transition: box-shadow 0.25s ease;
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    --df-nav-surface: rgba(255, 255, 255, 0.72);
+  }
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: '';
+    pointer-events: none;
+    transition: background-color 0.25s ease;
+  }
 
   @media screen and (max-width: 768px) { padding: 0 16px; }
   &.show { opacity: 1; }
@@ -367,10 +372,15 @@
         margin-top: 12px;
         padding: 0;
         width: max-content;
-        background-color: var(--sidebar-bg);
-        box-shadow: 0 5px 20px -4px rgba(0, 0, 0, 0.5);
+        background: var(--df-nav-surface, rgba(255, 255, 255, 0.92));
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.22);
         animation: sub_menus var(--df-dur-fast, 160ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
-        border-radius: calc(5px * var(--radius-scale));
+        border-radius: calc(6px * var(--radius-scale));
+        @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+          -webkit-backdrop-filter: saturate(180%) blur(12px);
+          backdrop-filter: saturate(180%) blur(12px);
+        }
 
         &:before {
           position: absolute;

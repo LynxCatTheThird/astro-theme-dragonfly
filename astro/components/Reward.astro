@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly 项目文件；弹窗式赞赏交互参考 ark 项目的零脚本遮罩弹窗思路（Apache-2.0）。
 import { getLocaleBundle, getTranslator, urlFor } from '@dragonfly/core/config.mjs'
+import DfIcon from './DfIcon.astro'
 
 interface Props {
   lang: string
@@ -24,13 +25,13 @@ const rewardTitle = rewardCfg.text || t('donate')
       aria-haspopup="dialog"
       aria-controls="reward-popover"
     >
-      <i class="fas fa-qrcode fa-fw" aria-hidden="true"></i>
+      <DfIcon name="ph:qr-code" class="df-fw" />
       <span>{rewardTitle}</span>
     </button>
     <div id="reward-popover" class="reward-main" popover="auto" role="dialog" aria-label={rewardTitle}>
       <div class="reward-modal-header">
         <span class="reward-modal-title">
-          <i class="fas fa-qrcode fa-fw" aria-hidden="true"></i>
+          <DfIcon name="ph:qr-code" class="df-fw" />
           {rewardTitle}
         </span>
         <button
@@ -40,7 +41,7 @@ const rewardTitle = rewardCfg.text || t('donate')
           popovertargetaction="hide"
           aria-label={t('search.close')}
         >
-          <i class="fas fa-times fa-fw" aria-hidden="true"></i>
+          <DfIcon name="ph:x" class="df-fw" />
         </button>
       </div>
       <ul class="reward-all">

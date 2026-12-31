@@ -20,14 +20,14 @@ const addHighlightTool = ($article, mountSignal) => {
 
   const highlightShrinkClass = codeShrink === true ? 'closed' : ''
   const highlightShrinkEle = codeShrink !== undefined
-    ? renderIcon(ICON_ANGLE_DOWN, 'fas fa-angle-down expand', `role="button" tabindex="0" aria-label="Toggle code block" aria-expanded="${codeShrink === true ? 'false' : 'true'}"`)
+    ? renderIcon(ICON_ANGLE_DOWN, 'expand', `role="button" tabindex="0" aria-label="Toggle code block" aria-expanded="${codeShrink === true ? 'false' : 'true'}"`)
     : ''
   const highlightCopyEle = enableCopy
-    ? renderIcon(ICON_PASTE, 'fas fa-paste copy-button', 'role="button" tabindex="0" aria-label="Copy code"')
+    ? renderIcon(ICON_PASTE, 'copy-button', 'role="button" tabindex="0" aria-label="Copy code"')
     : ''
   const highlightMacStyleEle = '<div class="mac-style" aria-hidden="true"><div class="mac-close"></div><div class="mac-minimize"></div><div class="mac-maximize"></div></div>'
   const highlightFullpageEle = enableFullpage
-    ? renderIcon(ICON_EXPAND, 'fa-solid fa-up-right-and-down-left-from-center fullpage-button', 'role="button" tabindex="0" aria-label="Toggle fullscreen code block" aria-pressed="false"')
+    ? renderIcon(ICON_EXPAND, 'fullpage-button', 'role="button" tabindex="0" aria-label="Toggle fullscreen code block" aria-pressed="false"')
     : ''
 
   const alertInfo = (ele, text) => {
@@ -121,7 +121,7 @@ const addHighlightTool = ($article, mountSignal) => {
     updateIcon(
       clickEle,
       isFullpage ? ICON_COMPRESS : ICON_EXPAND,
-      `fa-solid ${isFullpage ? 'fa-down-left-and-up-right-to-center' : 'fa-up-right-and-down-left-from-center'} fullpage-button`
+      'fullpage-button'
     )
     clickEle.setAttribute('aria-pressed', isFullpage ? 'true' : 'false')
   }
@@ -220,7 +220,7 @@ const addHighlightTool = ($article, mountSignal) => {
       ele.setAttribute('tabindex', '0')
       ele.setAttribute('aria-label', 'Expand code block')
       ele.setAttribute('aria-expanded', 'false')
-      ele.innerHTML = renderIcon(ICON_ANGLE_DOUBLE_DOWN, 'fas fa-angle-double-down')
+      ele.innerHTML = renderIcon(ICON_ANGLE_DOUBLE_DOWN, '', 'aria-hidden="true"')
       fragment.appendChild(ele)
     }
 

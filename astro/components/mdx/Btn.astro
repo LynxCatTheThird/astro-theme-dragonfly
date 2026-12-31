@@ -1,4 +1,6 @@
 ---
+import DfIcon from '../DfIcon.astro'
+
 interface Props {
   href: string
   text?: string
@@ -10,6 +12,6 @@ const cls = ['btn-beautify', extraClass].filter(Boolean).join(' ')
 const isExt = /^https?:\/\//i.test(href || '')
 ---
 <a class={cls} href={href} title={text} target={isExt ? '_blank' : undefined} rel={isExt ? 'noopener external nofollow noreferrer' : undefined}>
-  {icon && <i class={icon} aria-hidden="true"></i>}
+  {icon && <DfIcon name={icon} />}
   {text && <span>{text}</span>}
 </a>

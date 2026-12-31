@@ -175,7 +175,7 @@ const mountBox = (box, signal, autoFocus) => {
       const badge = document.createElement('span')
       badge.className = 'post-notice-badge'
       badge.setAttribute('aria-hidden', 'true')
-      badge.innerHTML = renderIcon(ICON_UNLOCK, 'fas fa-unlock')
+      badge.innerHTML = renderIcon(ICON_UNLOCK, '', 'aria-hidden="true"')
       const barBody = document.createElement('div')
       barBody.className = 'post-notice-body'
       const title = document.createElement('strong')
@@ -184,7 +184,7 @@ const mountBox = (box, signal, autoFocus) => {
       const lockBtn = document.createElement('button')
       lockBtn.type = 'button'
       lockBtn.className = 'post-notice-link df-encrypt-relock'
-      lockBtn.innerHTML = `${renderIcon(ICON_LOCK, 'fas fa-lock', 'aria-hidden="true"')}<span></span>`
+      lockBtn.innerHTML = `${renderIcon(ICON_LOCK, '', 'aria-hidden="true"')}<span></span>`
       lockBtn.querySelector('span').textContent = labels.lock || 'Lock again'
       dragonfly.addPageEventListener(lockBtn, 'click', () => {
         clearCachedKey(blockId)
@@ -203,8 +203,8 @@ const mountBox = (box, signal, autoFocus) => {
         wrapper.replaceWith(freshBox)
         mountBox(freshBox, signal, scope === 'post')
       })
-      barBody.append(title, lockBtn)
-      bar.append(badge, barBody)
+      barBody.append(title)
+      bar.append(badge, barBody, lockBtn)
       wrapper.appendChild(bar)
     }
 
@@ -238,7 +238,7 @@ const mountBox = (box, signal, autoFocus) => {
       toggleBtn.setAttribute('aria-pressed', showing ? 'false' : 'true')
       toggleBtn.setAttribute('aria-label', showing ? (labels.show_password || 'Show password') : (labels.hide_password || 'Hide password'))
       const icon = toggleBtn.querySelector('i')
-      if (icon) updateIcon(icon, showing ? ICON_EYE : ICON_EYE_SLASH, showing ? 'fas fa-eye' : 'fas fa-eye-slash')
+      if (icon) updateIcon(icon, showing ? ICON_EYE : ICON_EYE_SLASH, '')
     })
   }
 

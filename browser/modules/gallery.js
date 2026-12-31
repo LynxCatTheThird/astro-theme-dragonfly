@@ -73,7 +73,7 @@ const runJustifiedGallery = (container, data, config, signal) => {
 
     const button = document.createElement('button')
     button.type = 'button'
-    button.innerHTML = `<span>${escapeHtml(GLOBAL_CONFIG.infinitegrid.buttonText)}</span>${renderIcon(ICON_ARROW_DOWN, 'fa-solid fa-arrow-down', 'aria-hidden="true"')}`
+    button.innerHTML = `<span>${escapeHtml(GLOBAL_CONFIG.infinitegrid.buttonText)}</span>${renderIcon(ICON_ARROW_DOWN, '', 'aria-hidden="true"')}`
 
     dragonfly.addPageEventListener(button, 'click', () => {
       isLoadMoreButtonShown = false

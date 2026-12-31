@@ -1,14 +1,20 @@
 ---
 import 'virtual:dragonfly-chunk/post-core.css'
 import 'virtual:dragonfly-chunk/post-extras.css'
+import path from 'node:path'
+import { createRequire } from 'node:module'
 import { render } from 'astro:content'
-import { getLocaleBundle, getTranslator, urlFor, fullUrlFor } from '@dragonfly/core/config.mjs'
+import { getLocaleBundle, getTranslator, THEME_DIR, urlFor, fullUrlFor } from '@dragonfly/core/config.mjs'
 import { getPostPagination, getRelatedForPost, formatDate } from '@dragonfly/core/content.mjs'
 import { buildTocHtml } from '@dragonfly/core/toc.mjs'
 import BaseLayout from './BaseLayout.astro'
 import EncryptedGate from '@dragonfly/components/EncryptedGate.astro'
 import Reward from '@dragonfly/components/Reward.astro'
 import Comments from '@dragonfly/components/Comments.astro'
+import DfIcon from '@dragonfly/components/DfIcon.astro'
+
+const require = createRequire(import.meta.url)
+const { RATING_RANK, shouldShowRatingBanner, shouldShowRatingGate } = require(path.join(THEME_DIR, 'scripts', 'common', 'rating.js'))
 
 interface Props {
   doc: any
@@ -95,12 +101,27 @@ const aiName = aiLevelKey ? t(`post.ai_notice.levels.${aiLevelKey}.name`) : ''
 const aiDesc = aiInfo?.note || (aiLevelKey ? t(`post.ai_notice.levels.${aiLevelKey}.desc`) : '')
 const aiPolicyUrl = aiCfg.policy_url ? urlFor(aiCfg.policy_url, lang) : ''
 
+// 年龄分级提示条与高分级软警告门禁
+const ratingCfg = theme.notice?.rating || {}
+const ratingStyle = ratingCfg.style || 'flat'
+const ratingInfo = doc.rating
+const ratingLevel = ratingInfo?.level || ''
+const ratingRank = ratingLevel ? (RATING_RANK[ratingLevel] ?? 0) : 0
+const showRatingBanner = Boolean(shouldShowRatingBanner(doc, ratingCfg))
+const showRatingGate = Boolean(!doc.encrypted && shouldShowRatingGate(doc, ratingCfg))
+const ratingBadge = ratingLevel ? t(`post.rating_notice.levels.${ratingLevel}.badge`) : ''
+const ratingName = ratingLevel ? t(`post.rating_notice.levels.${ratingLevel}.name`) : ''
+const ratingDesc = ratingInfo?.note || (ratingLevel ? t(`post.rating_notice.levels.${ratingLevel}.desc`) : '')
+const ratingWarnings: string[] = Array.isArray(ratingInfo?.warnings) ? ratingInfo.warnings : []
+const homeHref = urlFor('/', lang)
+
 const postFullUrl = doc.entry?.data?.copyright_url || fullUrlFor(doc.url)
 const copyrightEnabled = theme.post?.copyright?.enable !== false && doc.entry?.data?.copyright !== false
 const copyrightAuthor = doc.entry?.data?.copyright_author || site.author
 const copyrightAuthorHref = doc.entry?.data?.copyright_author_href || theme.post?.copyright?.author_href || site.url
 const licenseText = theme.post?.copyright?.license || 'CC BY-NC-SA 4.0'
 const licenseUrl = theme.post?.copyright?.license_url || 'https://creativecommons.org/licenses/by-nc-sa/4.0/'
+const isArrLicense = /(?:all\s+rights?\s+reserved|\bARR\b|保留所有权利|版权所有)/i.test(String(licenseText || ''))
 const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright.copyright_content')
   .replace('%s', licenseUrl)
   .replace('%s', licenseText)
@@ -131,7 +152,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           {doc.title}
           {editUrl && (
             <a class="post-edit-link" href={editUrl} title={t('post.edit')} target="_blank" rel="noopener noreferrer">
-              <i class="fas fa-pencil-alt"></i>
+              <DfIcon name="ph:pencil-simple" />
             </a>
           )}
         </h1>
@@ -141,13 +162,13 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
               <span class="post-meta-date">
                 {dateType === 'both' ? (
                   <>
-                    <i class="fas fa-calendar-alt fa-fw post-meta-icon"></i>
+                    <DfIcon name="ph:calendar-blank" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.created')}</span>
                     <time class="post-meta-date-created" datetime={doc.date.toISOString()} title={`${t('post.created')} ${formatDate(doc.date)}`}>
                       {formatDate(doc.date)}
                     </time>
                     <span class="post-meta-separator">|</span>
-                    <i class="fas fa-history fa-fw post-meta-icon"></i>
+                    <DfIcon name="ph:clock-clockwise" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.updated')}</span>
                     <time class="post-meta-date-updated" datetime={doc.updated.toISOString()} title={`${t('post.updated')} ${formatDate(doc.updated)}`}>
                       {formatDate(doc.updated)}
@@ -155,7 +176,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                   </>
                 ) : (
                   <>
-                    <i class={`${dateType === 'updated' ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw post-meta-icon`}></i>
+                    <DfIcon name={dateType === 'updated' ? 'ph:clock-clockwise' : 'ph:calendar-blank'} class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
                     <time
                       datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}
@@ -170,13 +191,13 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
             {theme.post_meta?.post?.categories !== false && doc.categories?.length > 0 && (
               <span class="post-meta-categories">
                 {dateType && <span class="post-meta-separator">|</span>}
+                <DfIcon name="ph:folder-simple" class="df-fw post-meta-icon" />
                 {doc.categories.map((cat: string, idx: number) => {
                   const catPath = `/categories/${doc.categories.slice(0, idx + 1).join('/')}/`
                   return (
                     <>
-                      <i class="fas fa-inbox fa-fw post-meta-icon"></i>
                       <a class="post-meta-categories" href={urlFor(catPath, lang)}>{cat}</a>
-                      {idx < doc.categories.length - 1 && <i class="fas fa-angle-right post-meta-separator"></i>}
+                      {idx < doc.categories.length - 1 && <DfIcon name="ph:caret-right" class="post-meta-separator" />}
                     </>
                   )
                 })}
@@ -191,7 +212,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                   <span class="post-meta-wordcount">
                     {theme.post?.wordcount?.post_wordcount !== false && (
                       <>
-                        <i class="fas fa-file-word fa-fw post-meta-icon"></i>
+                        <DfIcon name="ph:article" class="df-fw post-meta-icon" />
                         <span class="post-meta-label">{t('post.wordcount')}:</span>
                         <span class="word-count">{doc.wordCountText}</span>
                         {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
@@ -199,7 +220,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                     )}
                   {theme.post?.wordcount?.min2read !== false && (
                     <>
-                      <i class="fas fa-clock fa-fw post-meta-icon"></i>
+                      <DfIcon name="ph:clock" class="df-fw post-meta-icon" />
                       <span class="post-meta-label">{t('post.min2read')}:</span>
                       <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
                     </>
@@ -211,7 +232,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                 <>
                   <span class="post-meta-separator">|</span>
                   <span class="post-meta-pv-cv">
-                    <i class="fas fa-eye fa-fw post-meta-icon"></i>
+                    <DfIcon name="ph:eye" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.page_pv')}:</span>
                     {commentViews === 'Waline' ? (
                       <span class="waline-pageview-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
@@ -229,7 +250,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                 <>
                   <span class="post-meta-separator">|</span>
                   <span class="post-meta-commentcount">
-                    <i class="fas fa-comments fa-fw post-meta-icon"></i>
+                    <DfIcon name="ph:chats-circle" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.comments')}:</span>
                     <a href={`${doc.url}#post-comment`}>
                       {commentsUse[0] === 'Waline' ? (
@@ -281,6 +302,28 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
         </aside>
       )}
 
+      {showRatingBanner && (
+        <aside
+          id="post-rating-notice"
+          class={`post-notice rating-level-${ratingLevel} post-notice-style-${ratingStyle}`}
+          role="note"
+          aria-label={t('post.rating_notice.aria_label')}
+          hidden={showRatingGate ? true : undefined}
+        >
+          <span class="post-notice-badge">{ratingBadge}</span>
+          <div class="post-notice-body">
+            <strong class="post-notice-title">{ratingName}</strong>
+            <span class="post-notice-desc">{ratingDesc}</span>
+            {ratingWarnings.length > 0 && (
+              <div class="df-rating-warnings">
+                <span class="df-rating-warnings-label">{t('post.rating_notice.warnings_label')}:</span>
+                {ratingWarnings.map((w: string) => <span class="df-rating-warning-chip">{w}</span>)}
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
+
       {outdateEnabled && outdateCfg.position === 'top' && (
         <aside
           id="post-outdate-notice"
@@ -290,7 +333,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           data={outdateData}
           hidden
         >
-          <span class="post-notice-badge" aria-hidden="true"><i class="fas fa-exclamation-triangle"></i></span>
+          <span class="post-notice-badge" aria-hidden="true"><DfIcon name="ph:warning" /></span>
           <div class="post-notice-body">
             <strong class="post-notice-title">{t('post.outdate_notice.title')}</strong>
             <span class="post-notice-desc"></span>
@@ -298,9 +341,68 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
         </aside>
       )}
 
-      <EncryptedGate doc={doc} tocHtml={tocHtml} lang={lang}>
-        <Content />
-      </EncryptedGate>
+      {showRatingGate ? (
+        <div class={`df-rating-gated is-${ratingLevel}`} data-rating-rank={String(ratingRank)} data-home-href={homeHref}>
+          <div class="df-rating-gate-card" role="region" aria-label={t('post.rating_notice.gate_title')}>
+            <div class="df-rating-gate-icon" aria-hidden="true">
+              <DfIcon name="ph:warning" />
+            </div>
+            <div class="df-rating-gate-head">
+              <span class={`df-rating-badge is-${ratingLevel}`}>{ratingBadge}</span>
+              <strong class="df-rating-gate-title">{ratingName}</strong>
+            </div>
+            <p class="df-rating-gate-desc">{ratingDesc}</p>
+            {ratingWarnings.length > 0 && (
+              <div class="df-rating-warnings is-centered">
+                <span class="df-rating-warnings-label">{t('post.rating_notice.warnings_label')}:</span>
+                {ratingWarnings.map((w: string) => <span class="df-rating-warning-chip">{w}</span>)}
+              </div>
+            )}
+            <div class="df-rating-gate-actions">
+              <button type="button" class="df-rating-gate-confirm button--animated">{t('post.rating_notice.gate_confirm')}</button>
+              <button type="button" class="df-rating-gate-back">{t('post.rating_notice.gate_back')}</button>
+            </div>
+          </div>
+          <div class="df-rating-gate-body" hidden>
+            <EncryptedGate doc={doc} tocHtml={tocHtml} lang={lang}>
+              <Content />
+            </EncryptedGate>
+          </div>
+          <script is:inline data-astro-rerun>(() => {
+            const box = document.currentScript?.parentElement;
+            if (!box) return;
+            const rank = Number(box.dataset.ratingRank || 0);
+            const card = box.querySelector('.df-rating-gate-card');
+            const body = box.querySelector('.df-rating-gate-body');
+            const unlock = () => {
+              if (card) card.hidden = true;
+              if (body) body.hidden = false;
+              const notice = document.getElementById('post-rating-notice');
+              if (notice) notice.hidden = false;
+            };
+            try {
+              const ack = Number(sessionStorage.getItem('df-rating-ack-rank') || -1);
+              if (ack >= rank) { unlock(); return; }
+            } catch {}
+            box.querySelector('.df-rating-gate-confirm')?.addEventListener('click', () => {
+              try {
+                const prev = Number(sessionStorage.getItem('df-rating-ack-rank') || -1);
+                if (rank > prev) sessionStorage.setItem('df-rating-ack-rank', String(rank));
+              } catch {}
+              unlock();
+              window.dispatchEvent(new Event('resize'));
+            });
+            box.querySelector('.df-rating-gate-back')?.addEventListener('click', () => {
+              if (history.length > 1) history.back();
+              else location.href = box.dataset.homeHref || '/';
+            });
+          })();</script>
+        </div>
+      ) : (
+        <EncryptedGate doc={doc} tocHtml={tocHtml} lang={lang}>
+          <Content />
+        </EncryptedGate>
+      )}
 
       {outdateEnabled && outdateCfg.position !== 'top' && (
         <aside
@@ -311,7 +413,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           data={outdateData}
           hidden
         >
-          <span class="post-notice-badge" aria-hidden="true"><i class="fas fa-exclamation-triangle"></i></span>
+          <span class="post-notice-badge" aria-hidden="true"><DfIcon name="ph:warning" /></span>
           <div class="post-notice-body">
             <strong class="post-notice-title">{t('post.outdate_notice.title')}</strong>
             <span class="post-notice-desc"></span>
@@ -323,14 +425,14 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
     {copyrightEnabled && (
       <div class="post-copyright">
         <div class="post-copyright__author">
-          <span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>{t('post.copyright.author') + ': '}</span>
+          <span class="post-copyright-meta"><DfIcon name="ph:user-circle" class="df-fw" />{t('post.copyright.author') + ': '}</span>
           <span class="post-copyright-info">
             <a href={copyrightAuthorHref}>{copyrightAuthor}</a>
           </span>
         </div>
         {doc.coAuthors?.length > 0 && (
           <div class="post-copyright__coauthors">
-            <span class="post-copyright-meta"><i class="fas fa-users fa-fw"></i>{t('post.copyright.co_authors') + ': '}</span>
+            <span class="post-copyright-meta"><DfIcon name="ph:users" class="df-fw" />{t('post.copyright.co_authors') + ': '}</span>
             <span class="post-copyright-info post-coauthors-list">
               {doc.coAuthors.map((co: any) => (
                 <span class="co-author-item">
@@ -351,7 +453,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                   {co.type && <span class={`co-author-badge is-${co.type}`}>{t(`post.copyright.author_type.${co.type}`)}</span>}
                   {co.url && co.email && (
                     <a class="co-author-contact" href={`mailto:${co.email}`} title={co.email} aria-label={`${co.name} (${co.email})`}>
-                      <i class="fas fa-envelope fa-fw"></i>
+                      <DfIcon name="ph:envelope-simple" class="df-fw" />
                     </a>
                   )}
                 </span>
@@ -360,11 +462,11 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           </div>
         )}
         <div class="post-copyright__type">
-          <span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>{t('post.copyright.link') + ': '}</span>
+          <span class="post-copyright-meta"><DfIcon name="ph:link-simple" class="df-fw" />{t('post.copyright.link') + ': '}</span>
           <span class="post-copyright-info"><a href={doc.url}>{theme.post?.copyright?.decode ? decodeURI(postFullUrl) : postFullUrl}</a></span>
         </div>
         <div class="post-copyright__notice">
-          <span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>{t('post.copyright.copyright_notice') + ': '}</span>
+          <span class="post-copyright-meta"><DfIcon name={isArrLicense ? 'ph:copyright' : 'ph:copyleft'} class="df-fw" />{t('post.copyright.copyright_notice') + ': '}</span>
           <span class="post-copyright-info" set:html={copyrightNoticeHtml} />
         </div>
       </div>
@@ -422,7 +524,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
     {relatedPosts.length > 0 && (
       <div class="relatedPosts">
         <div class="headline">
-          <i class="fas fa-thumbs-up fa-fw"></i>
+          <DfIcon name="ph:thumbs-up" class="df-fw" />
           <span>{t('post.recommend')}</span>
         </div>
         <div class="relatedPosts-list">
@@ -440,7 +542,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                 <div class="info text-center">
                   <div class="info-1">
                     <div class="info-item-1">
-                      <i class={`${relatedDateUpdated ? 'fas fa-history' : 'fas fa-calendar-alt'} fa-fw`}></i> {formatDate(itemDate)}
+                      <DfIcon name={relatedDateUpdated ? 'ph:clock-clockwise' : 'ph:calendar-blank'} class="df-fw" /> {formatDate(itemDate)}
                     </div>
                     <div class="info-item-2">{item.title}</div>
                   </div>

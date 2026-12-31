@@ -20,40 +20,107 @@
 }
 
 .df-svg-icon {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-style: normal;
   line-height: 1;
-  text-align: center;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
   contain: layout style;
 
   & > svg {
-    display: inline-block;
+    display: block;
+    width: 1em;
     height: 1em;
-    width: auto;
-    max-width: 100%;
-    vertical-align: -0.125em;
-    fill: currentColor;
+    flex-shrink: 0;
     pointer-events: none;
     overflow: visible;
   }
 
-  &.fa-fw { width: 1.25em; }
-  &.fa-xs { font-size: 0.75em; }
-  &.fa-sm { font-size: 0.875em; }
-  &.fa-lg { font-size: 1.25em; }
-  &.fa-2x { font-size: 2em; }
-  &.fa-3x { font-size: 3em; }
-  &.fa-spin { animation: df-fa-spin 2s linear infinite; }
-  &.fa-pulse { animation: df-fa-spin 1s steps(8) infinite; }
-  &.fa-shake { animation: df-fa-shake 1s linear infinite; }
-  &.fa-beat { animation: df-fa-beat 1s ease-in-out infinite; }
-  &.fa-bounce { animation: df-fa-bounce 1s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
-  &.fa-fade { animation: df-fa-fade 1s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-  &.fa-rotate-90 { transform: rotate(90deg); }
-  &.fa-rotate-180 { transform: rotate(180deg); }
-  &.fa-rotate-270 { transform: rotate(270deg); }
-  &.fa-flip-horizontal { transform: scale(-1, 1); }
-  &.fa-flip-vertical { transform: scale(1, -1); }
+  &.df-fw, &.fa-fw { width: 1.25em; }
+  &.df-xs, &.fa-xs { font-size: 0.75em; }
+  &.df-sm, &.fa-sm { font-size: 0.875em; }
+  &.df-lg, &.fa-lg { font-size: 1.25em; }
+  &.df-2x, &.fa-2x { font-size: 2em; }
+  &.df-3x, &.fa-3x { font-size: 3em; }
+  &.df-spin, &.fa-spin { animation: df-fa-spin 2s linear infinite; }
+  &.df-pulse, &.fa-pulse { animation: df-fa-spin 1s steps(8) infinite; }
+  &.df-shake, &.fa-shake { animation: df-fa-shake 1s linear infinite; }
+  &.df-beat, &.fa-beat { animation: df-fa-beat 1s ease-in-out infinite; }
+  &.df-bounce, &.fa-bounce { animation: df-fa-bounce 1s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+  &.df-fade, &.fa-fade { animation: df-fa-fade 1s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  &.df-rotate-90, &.fa-rotate-90 { transform: rotate(90deg); }
+  &.df-rotate-180, &.fa-rotate-180 { transform: rotate(180deg); }
+  &.df-rotate-270, &.fa-rotate-270 { transform: rotate(270deg); }
+  &.df-flip-horizontal, &.fa-flip-horizontal { transform: scale(-1, 1); }
+  &.df-flip-vertical, &.fa-flip-vertical { transform: scale(1, -1); }
+}
+
+.df-rating-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.08em 0.48em;
+  border-radius: calc(4px * var(--radius-scale));
+  font-size: 0.76em;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  vertical-align: 0.08em;
+  flex-shrink: 0;
+  user-select: none;
+
+  &.df-title-rating {
+    margin-left: 8px;
+    font-size: 0.56em;
+    vertical-align: 0.18em;
+  }
+
+  &.is-all {
+    background: color-mix(in srgb, #16a34a 14%, transparent);
+    color: #15803d;
+  }
+  &.is-teen {
+    background: color-mix(in srgb, #0284c7 14%, transparent);
+    color: #0369a1;
+  }
+  &.is-mature {
+    background: color-mix(in srgb, #d97706 16%, transparent);
+    color: #b45309;
+  }
+  &.is-adult {
+    background: color-mix(in srgb, #dc2626 15%, transparent);
+    color: #b91c1c;
+  }
+  &.is-extreme {
+    background: color-mix(in srgb, #991b1b 20%, transparent);
+    color: #991b1b;
+  }
+}
+
+[data-theme='dark'] .df-rating-badge {
+  &.is-all {
+    background: color-mix(in srgb, #4ade80 16%, transparent);
+    color: #86efac;
+  }
+  &.is-teen {
+    background: color-mix(in srgb, #38bdf8 16%, transparent);
+    color: #7dd3fc;
+  }
+  &.is-mature {
+    background: color-mix(in srgb, #fbbf24 18%, transparent);
+    color: #fcd34d;
+  }
+  &.is-adult {
+    background: color-mix(in srgb, #f87171 18%, transparent);
+    color: #fca5a5;
+  }
+  &.is-extreme {
+    background: color-mix(in srgb, #ef4444 24%, transparent);
+    color: #fda4af;
+  }
 }
 
 .scroll-down-effects {
@@ -76,12 +143,11 @@
   }
 
   & i {
-    display: inline-block;
-    vertical-align: middle;
+    display: inline-flex;
+    vertical-align: -0.15em;
   }
   & i + span {
     margin-left: 6px;
-    vertical-align: middle;
   }
 }
 

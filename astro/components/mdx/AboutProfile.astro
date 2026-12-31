@@ -1,5 +1,6 @@
 ---
 import { getI18nConfig, getLocaleBundle, urlFor } from '@dragonfly/core/config.mjs'
+import DfIcon from '../DfIcon.astro'
 
 interface Props {
   span?: string | number
@@ -94,8 +95,8 @@ const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--
         {bio && <p class="df-profile-bio">{bio}</p>}
         {(location || timezone) && (
           <div class="df-profile-meta">
-            {location && <span><i class="fas fa-location-dot" aria-hidden="true"></i>{location}</span>}
-            {timezone && <span><i class="far fa-clock" aria-hidden="true"></i>{timezone}</span>}
+            {location && <span><DfIcon name="ph:map-pin" />{location}</span>}
+            {timezone && <span><DfIcon name="ph:clock" />{timezone}</span>}
           </div>
         )}
         {tags.length > 0 && (
@@ -109,7 +110,7 @@ const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--
               const isExt = /^https?:\/\//i.test(l.url)
               return (
                 <a class="df-profile-link df-bento-link" href={l.url} target={isExt ? '_blank' : undefined} rel={isExt ? 'noopener noreferrer' : undefined}>
-                  {l.icon && <i class={l.icon} aria-hidden="true"></i>}
+                  {l.icon && <DfIcon name={l.icon} />}
                   {l.name && <span>{l.name}</span>}
                 </a>
               )

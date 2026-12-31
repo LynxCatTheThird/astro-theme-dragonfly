@@ -11,6 +11,7 @@ import { getBaseConfig, getLocaleBundle, getTranslator, THEME_DIR, urlFor, fullU
 const require = createRequire(import.meta.url)
 const { parseChapterOrder, normalizeContentConfig, resolveSearchText } = require(path.join(THEME_DIR, 'scripts', 'common', 'content.js'))
 const { resolveAiNotice } = require(path.join(THEME_DIR, 'scripts', 'common', 'ai_notice.js'))
+const { resolveRating, isRatingTag } = require(path.join(THEME_DIR, 'scripts', 'common', 'rating.js'))
 const { resolveCoAuthors } = require(path.join(THEME_DIR, 'scripts', 'common', 'co_authors.js'))
 const { isAiLevelTag, shouldHideAiTags } = require(path.join(THEME_DIR, 'scripts', 'common', 'tags.js'))
 const { getRelatedPosts, resolvePostPagination } = require(path.join(THEME_DIR, 'scripts', 'common', 'related.js'))
@@ -157,6 +158,7 @@ export async function getContentGraph () {
   const rawPages = await getCollection('pages')
   const dirMetaCache = new Map()
   const hideAi = shouldHideAiTags(theme)
+  const hideRatingTags = theme.notice?.rating?.enable !== false && theme.notice?.rating?.hide_tags !== false
 
   const allDocs = []
   const allPages = []
@@ -226,8 +228,14 @@ export async function getContentGraph () {
       : (rawCats.length ? rawCats : (rootCat ? [rootCat] : []))
 
     const rawTags = toArray(entry.data.tags)
-    const visibleTags = hideAi ? rawTags.filter(t => !isAiLevelTag(t)) : rawTags
+    const visibleTags = rawTags.filter(t => (!hideAi || !isAiLevelTag(t)) && (!hideRatingTags || !isRatingTag(t)))
     const aiNotice = resolveAiNotice({ ai: entry.data.ai, tags: rawTags })
+    const rating = resolveRating({
+      rating: entry.data.rating,
+      warnings: entry.data.warnings,
+      content_warnings: entry.data.content_warnings,
+      tags: rawTags
+    })
     const coAuthors = resolveCoAuthors({ co_authors: entry.data.co_authors })
     const encrypted = Boolean(entry.data.password && String(entry.data.password).trim())
     const wordStats = estimateMarkdownWords(entry.body)
@@ -258,6 +266,7 @@ export async function getContentGraph () {
       series: entry.data.series ? String(entry.data.series).trim() : '',
       _content_order: typeof entry.data.order === 'number' ? entry.data.order : (typeof entry.data.weight === 'number' ? entry.data.weight : null),
       aiNotice,
+      rating,
       coAuthors,
       encrypted,
       encrypt: encrypted,
@@ -323,7 +332,13 @@ export async function getContentGraph () {
       for (const d of dirInfos) categories.push(d.title)
 
       const rawTags = toArray(entry.data.tags)
-      const visibleTags = hideAi ? rawTags.filter(t => !isAiLevelTag(t)) : rawTags
+      const visibleTags = rawTags.filter(t => (!hideAi || !isAiLevelTag(t)) && (!hideRatingTags || !isRatingTag(t)))
+      const rating = resolveRating({
+        rating: entry.data.rating,
+        warnings: entry.data.warnings,
+        content_warnings: entry.data.content_warnings,
+        tags: rawTags
+      })
       const order = parseChapterOrder(fileBase, entry.data)
       const series = entry.data.series
         ? String(entry.data.series).trim()
@@ -358,6 +373,7 @@ export async function getContentGraph () {
         series,
         _content_order: order,
         aiNotice: resolveAiNotice({ ai: entry.data.ai, tags: rawTags }),
+        rating,
         coAuthors: resolveCoAuthors({ co_authors: entry.data.co_authors }),
         encrypted,
         encrypt: encrypted,

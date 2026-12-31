@@ -1,0 +1,40 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// Dragonfly 通用 Iconify SVG 图标组件（默认 Phosphor Icons `ph:*`，兼容旧版 FA 类名）。
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { THEME_DIR } from '../core/config.mjs'
+
+const require = createRequire(import.meta.url)
+const { renderIconHtml } = require(path.join(THEME_DIR, 'scripts', 'common', 'icons.js'))
+
+interface Props {
+  name?: string
+  class?: string
+  style?: string
+  'aria-hidden'?: boolean | 'true' | 'false'
+  'aria-label'?: string
+  role?: string
+  tabindex?: number | string
+}
+
+const {
+  name = '',
+  class: className = '',
+  style = '',
+  'aria-hidden': ariaHidden = true,
+  'aria-label': ariaLabel,
+  role,
+  tabindex
+} = Astro.props
+
+const html = renderIconHtml(name, {
+  className,
+  style,
+  ariaHidden: ariaHidden !== false && ariaHidden !== 'false',
+  ariaLabel,
+  role,
+  tabIndex: tabindex
+})
+---
+{html && <Fragment set:html={html} />}

@@ -1,6 +1,7 @@
 ---
 import { getI18nConfig, getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 import { getLocaleData } from '@dragonfly/core/content.mjs'
+import DfIcon from '../DfIcon.astro'
 
 interface Props {
   title?: string
@@ -43,7 +44,7 @@ const { theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
 const localeData = await getLocaleData(lang)
 
-const resolvedIcon = icon || (title ? 'fas fa-chart-simple' : '')
+const resolvedIcon = icon || (title ? 'ph:chart-bar' : '')
 const sinceStr = String(since || theme.aside?.card_webinfo?.runtime_date || '').trim()
 const days = sinceStr ? Math.max(0, Math.floor((Date.now() - Date.parse(/^\d{4}$/.test(sinceStr) ? `${sinceStr}-01-01` : sinceStr)) / 86400000)) : null
 const wanted = String(items).split(/[|/\s,]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
@@ -73,7 +74,7 @@ const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--
   {(title || badge) && (
     <header class="df-bento-head">
       <div class="df-bento-title-wrap">
-        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><i class={resolvedIcon} aria-hidden="true"></i></span>}
+        {resolvedIcon && <span class="df-bento-icon" aria-hidden="true"><DfIcon name={resolvedIcon} /></span>}
         {title && <h2 class="df-bento-title">{title}</h2>}
       </div>
       {badge && <span class="df-bento-badge">{badge}</span>}

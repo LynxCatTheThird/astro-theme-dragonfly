@@ -53,9 +53,7 @@ if (cfg.enable === false || !password) {
       Buffer.from(b64, 'base64').toString('utf8')
     )
   }
-  if (theme.icons?.mode !== 'font') {
-    cleanHtml = transformIconsHtml(cleanHtml, theme)
-  }
+  cleanHtml = transformIconsHtml(cleanHtml)
   const digest = crypto.createHash('sha256').update(`${Astro.url.pathname}:${cleanHtml}`).digest('hex').slice(0, 10)
   const resolvedBlockId = blockId || `block-${digest}`
   const envelope = await encryptPayloadAsync(

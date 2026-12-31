@@ -1,5 +1,6 @@
 ---
 import { parseSpan, clampInt, toneClass, cardStyle, isExternalUrl } from './_bento'
+import DfIcon from '../DfIcon.astro'
 
 interface Props {
   title?: string
@@ -49,7 +50,7 @@ const hasSlot = Astro.slots.has('default')
         {url && (
           <a class="df-banner-cta df-bento-link" href={url} target={ext ? '_blank' : undefined} rel={ext ? 'noopener noreferrer' : undefined}>
             <span>{cta}</span>
-            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            <DfIcon name="ph:arrow-right" />
           </a>
         )}
       </div>

@@ -4,6 +4,8 @@ import { getLocaleBundle, getTranslator } from '@dragonfly/core/config.mjs'
 import { getLocaleData, formatDate } from '@dragonfly/core/content.mjs'
 import BaseLayout from './BaseLayout.astro'
 import CategoryTreeBranch from '@dragonfly/components/CategoryTreeBranch.astro'
+import DfIcon from '@dragonfly/components/DfIcon.astro'
+import RatingBadge from '@dragonfly/components/RatingBadge.astro'
 
 interface Props {
   lang: string
@@ -70,7 +72,7 @@ const renderClassicList = (nodes: any[]): string => {
             <section class="cat-card">
               <div class="cat-card-header">
                 <a class="cat-card-title-link" href={cat.url}>
-                  <span class="cat-card-icon" aria-hidden="true"><i class="fas fa-folder-open"></i></span>
+                  <span class="cat-card-icon" aria-hidden="true"><DfIcon name="ph:folder-open" /></span>
                   <h2 class="cat-card-title">{cat.name}</h2>
                 </a>
                 {showCount && <span class="cat-count-badge">{cat.posts.length}</span>}
@@ -93,6 +95,7 @@ const renderClassicList = (nodes: any[]): string => {
                     <li class="cat-card-post-item">
                       <a class="cat-card-post-link" href={post.url} title={post.title}>
                         <span class="cat-card-post-title">{post.title}</span>
+                        <RatingBadge doc={post} lang={lang} />
                         <time class="cat-card-post-date">{formatDate(post.date)}</time>
                       </a>
                     </li>
