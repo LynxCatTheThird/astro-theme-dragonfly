@@ -32,7 +32,7 @@ const safeCols = clampInt(cols, 1, 4, 3)
 const safeRatio = /^\d+\s*\/\s*\d+$/.test(String(ratio)) ? String(ratio).replace(/\s+/g, '') : '4/3'
 const safeSpan = parseSpan(span, 6)
 const safeRow = clampInt(row, 1, 4, 1)
-const resolvedIcon = icon || (title ? 'ph:images' : '')
+const resolvedIcon = icon || (title ? 'tabler:photo' : '')
 const cls = ['df-bento-card', 'df-about-gallery', toneClass(tone)].filter(Boolean).join(' ')
 ---
 <section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>

@@ -376,7 +376,7 @@ function renderLockBox ({
       '<div class="df-encrypt-xray">' +
         `<input id="${escapeHTML(inputId)}" class="df-encrypt-input" type="password" autocomplete="current-password" placeholder=" " required>` +
         `<label class="df-encrypt-label" for="${escapeHTML(inputId)}">${escapeHTML(labels.message)}</label>` +
-        `<button type="button" class="df-encrypt-toggle" aria-label="${escapeHTML(labels.show_password)}" aria-pressed="false">${renderIconHtml('ph:eye')}</button>` +
+        `<button type="button" class="df-encrypt-toggle" aria-label="${escapeHTML(labels.show_password)}" aria-pressed="false">${renderIconHtml('tabler:eye')}</button>` +
         '<svg class="df-encrypt-graphic" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">' +
           '<path d="M0,57 H380 C445,57 510,46 600,46 C690,46 755,57 820,57 H1200"></path>' +
           '<path d="M0,3 H380 C445,3 510,14 600,14 C690,14 755,3 820,3 H1200"></path>' +

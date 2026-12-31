@@ -37,15 +37,15 @@ const activeShow = showItems.filter(id => (id === 'toc' && hasToc) || (id === 'c
     {activeHide.map(id => (
       id === 'readmode' ? (
         <button id="readmode" type="button" title={t('rightside.readmode_title')} aria-label={t('rightside.readmode_title')}>
-          <DfIcon name="ph:book-open" />
+          <DfIcon name="tabler:book" />
         </button>
       ) : id === 'darkmode' ? (
         <button id="darkmode" type="button" title={t('rightside.night_mode_title')} aria-label={t('rightside.night_mode_title')}>
-          <DfIcon name="ph:circle-half" />
+          <DfIcon name="tabler:contrast" />
         </button>
       ) : isHideAsideId(id) ? (
         <button id="hide-aside-btn" type="button" title={t('rightside.aside')} aria-label={t('rightside.aside')}>
-          <DfIcon name="ph:arrows-left-right" />
+          <DfIcon name="tabler:arrows-horizontal" />
         </button>
       ) : null
     ))}
@@ -53,23 +53,23 @@ const activeShow = showItems.filter(id => (id === 'toc' && hasToc) || (id === 'c
   <div id="rightside-config-show">
     {activeHide.length > 0 && (
       <button id="rightside-config" type="button" title={t('rightside.setting')} aria-label={t('rightside.setting')} aria-expanded="false" aria-controls="rightside-config-hide">
-        <DfIcon name="ph:gear-six" class="df-spin" />
+        <DfIcon name="tabler:settings" class="df-spin" />
       </button>
     )}
     {activeShow.map(id => (
       id === 'toc' ? (
         <button class="close" id="mobile-toc-button" type="button" title={t('rightside.toc')} aria-label={t('rightside.toc')} aria-expanded="false" aria-controls="card-toc">
-          <DfIcon name="ph:list-bullets" />
+          <DfIcon name="tabler:list" />
         </button>
       ) : id === 'comment' ? (
         <a id="to_comment" href="#post-comment" title={t('rightside.scroll_to_comment')} aria-label={t('rightside.scroll_to_comment')}>
-          <DfIcon name="ph:chats-circle" />
+          <DfIcon name="tabler:messages" />
         </a>
       ) : null
     ))}
     <button id="go-up" type="button" title={t('rightside.back_to_top')} aria-label={t('rightside.back_to_top')}>
       <span class="scroll-percent"></span>
-      <DfIcon name="ph:arrow-up" />
+      <DfIcon name="tabler:arrow-up" />
     </button>
   </div>
 </div>

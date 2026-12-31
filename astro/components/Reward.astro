@@ -25,13 +25,13 @@ const rewardTitle = rewardCfg.text || t('donate')
       aria-haspopup="dialog"
       aria-controls="reward-popover"
     >
-      <DfIcon name="ph:qr-code" class="df-fw" />
+      <DfIcon name="tabler:qrcode" class="df-fw" />
       <span>{rewardTitle}</span>
     </button>
     <div id="reward-popover" class="reward-main" popover="auto" role="dialog" aria-label={rewardTitle}>
       <div class="reward-modal-header">
         <span class="reward-modal-title">
-          <DfIcon name="ph:qr-code" class="df-fw" />
+          <DfIcon name="tabler:qrcode" class="df-fw" />
           {rewardTitle}
         </span>
         <button
@@ -41,7 +41,7 @@ const rewardTitle = rewardCfg.text || t('donate')
           popovertargetaction="hide"
           aria-label={t('search.close')}
         >
-          <DfIcon name="ph:x" class="df-fw" />
+          <DfIcon name="tabler:x" class="df-fw" />
         </button>
       </div>
       <ul class="reward-all">

@@ -152,7 +152,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           {doc.title}
           {editUrl && (
             <a class="post-edit-link" href={editUrl} title={t('post.edit')} target="_blank" rel="noopener noreferrer">
-              <DfIcon name="ph:pencil-simple" />
+              <DfIcon name="tabler:pencil" />
             </a>
           )}
         </h1>
@@ -162,13 +162,13 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
               <span class="post-meta-date">
                 {dateType === 'both' ? (
                   <>
-                    <DfIcon name="ph:calendar-blank" class="df-fw post-meta-icon" />
+                    <DfIcon name="tabler:calendar" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.created')}</span>
                     <time class="post-meta-date-created" datetime={doc.date.toISOString()} title={`${t('post.created')} ${formatDate(doc.date)}`}>
                       {formatDate(doc.date)}
                     </time>
                     <span class="post-meta-separator">|</span>
-                    <DfIcon name="ph:clock-clockwise" class="df-fw post-meta-icon" />
+                    <DfIcon name="tabler:history" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.updated')}</span>
                     <time class="post-meta-date-updated" datetime={doc.updated.toISOString()} title={`${t('post.updated')} ${formatDate(doc.updated)}`}>
                       {formatDate(doc.updated)}
@@ -176,7 +176,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                   </>
                 ) : (
                   <>
-                    <DfIcon name={dateType === 'updated' ? 'ph:clock-clockwise' : 'ph:calendar-blank'} class="df-fw post-meta-icon" />
+                    <DfIcon name={dateType === 'updated' ? 'tabler:history' : 'tabler:calendar'} class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
                     <time
                       datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}
@@ -191,13 +191,13 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
             {theme.post_meta?.post?.categories !== false && doc.categories?.length > 0 && (
               <span class="post-meta-categories">
                 {dateType && <span class="post-meta-separator">|</span>}
-                <DfIcon name="ph:folder-simple" class="df-fw post-meta-icon" />
+                <DfIcon name="tabler:folder" class="df-fw post-meta-icon" />
                 {doc.categories.map((cat: string, idx: number) => {
                   const catPath = `/categories/${doc.categories.slice(0, idx + 1).join('/')}/`
                   return (
                     <>
                       <a class="post-meta-categories" href={urlFor(catPath, lang)}>{cat}</a>
-                      {idx < doc.categories.length - 1 && <DfIcon name="ph:caret-right" class="post-meta-separator" />}
+                      {idx < doc.categories.length - 1 && <DfIcon name="tabler:chevron-right" class="post-meta-separator" />}
                     </>
                   )
                 })}
@@ -212,7 +212,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                   <span class="post-meta-wordcount">
                     {theme.post?.wordcount?.post_wordcount !== false && (
                       <>
-                        <DfIcon name="ph:article" class="df-fw post-meta-icon" />
+                        <DfIcon name="tabler:file-text" class="df-fw post-meta-icon" />
                         <span class="post-meta-label">{t('post.wordcount')}:</span>
                         <span class="word-count">{doc.wordCountText}</span>
                         {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
@@ -220,7 +220,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                     )}
                   {theme.post?.wordcount?.min2read !== false && (
                     <>
-                      <DfIcon name="ph:clock" class="df-fw post-meta-icon" />
+                      <DfIcon name="tabler:clock" class="df-fw post-meta-icon" />
                       <span class="post-meta-label">{t('post.min2read')}:</span>
                       <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
                     </>
@@ -232,7 +232,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                 <>
                   <span class="post-meta-separator">|</span>
                   <span class="post-meta-pv-cv">
-                    <DfIcon name="ph:eye" class="df-fw post-meta-icon" />
+                    <DfIcon name="tabler:eye" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.page_pv')}:</span>
                     {commentViews === 'Waline' ? (
                       <span class="waline-pageview-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
@@ -250,7 +250,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                 <>
                   <span class="post-meta-separator">|</span>
                   <span class="post-meta-commentcount">
-                    <DfIcon name="ph:chats-circle" class="df-fw post-meta-icon" />
+                    <DfIcon name="tabler:messages" class="df-fw post-meta-icon" />
                     <span class="post-meta-label">{t('post.comments')}:</span>
                     <a href={`${doc.url}#post-comment`}>
                       {commentsUse[0] === 'Waline' ? (
@@ -333,7 +333,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           data={outdateData}
           hidden
         >
-          <span class="post-notice-badge" aria-hidden="true"><DfIcon name="ph:warning" /></span>
+          <span class="post-notice-badge" aria-hidden="true"><DfIcon name="tabler:alert-triangle" /></span>
           <div class="post-notice-body">
             <strong class="post-notice-title">{t('post.outdate_notice.title')}</strong>
             <span class="post-notice-desc"></span>
@@ -345,7 +345,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
         <div class={`df-rating-gated is-${ratingLevel}`} data-rating-rank={String(ratingRank)} data-home-href={homeHref}>
           <div class="df-rating-gate-card" role="region" aria-label={t('post.rating_notice.gate_title')}>
             <div class="df-rating-gate-icon" aria-hidden="true">
-              <DfIcon name="ph:warning" />
+              <DfIcon name="tabler:alert-triangle" />
             </div>
             <div class="df-rating-gate-head">
               <span class={`df-rating-badge is-${ratingLevel}`}>{ratingBadge}</span>
@@ -411,7 +411,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           data={outdateData}
           hidden
         >
-          <span class="post-notice-badge" aria-hidden="true"><DfIcon name="ph:warning" /></span>
+          <span class="post-notice-badge" aria-hidden="true"><DfIcon name="tabler:alert-triangle" /></span>
           <div class="post-notice-body">
             <strong class="post-notice-title">{t('post.outdate_notice.title')}</strong>
             <span class="post-notice-desc"></span>
@@ -423,14 +423,14 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
     {copyrightEnabled && (
       <div class="post-copyright">
         <div class="post-copyright__author">
-          <span class="post-copyright-meta"><DfIcon name="ph:user-circle" class="df-fw" />{t('post.copyright.author') + ': '}</span>
+          <span class="post-copyright-meta"><DfIcon name="tabler:user-circle" class="df-fw" />{t('post.copyright.author') + ': '}</span>
           <span class="post-copyright-info">
             <a href={copyrightAuthorHref}>{copyrightAuthor}</a>
           </span>
         </div>
         {doc.coAuthors?.length > 0 && (
           <div class="post-copyright__coauthors">
-            <span class="post-copyright-meta"><DfIcon name="ph:users" class="df-fw" />{t('post.copyright.co_authors') + ': '}</span>
+            <span class="post-copyright-meta"><DfIcon name="tabler:users" class="df-fw" />{t('post.copyright.co_authors') + ': '}</span>
             <span class="post-copyright-info post-coauthors-list">
               {doc.coAuthors.map((co: any) => (
                 <span class="co-author-item">
@@ -451,7 +451,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                   {co.type && <span class={`co-author-badge is-${co.type}`}>{t(`post.copyright.author_type.${co.type}`)}</span>}
                   {co.url && co.email && (
                     <a class="co-author-contact" href={`mailto:${co.email}`} title={co.email} aria-label={`${co.name} (${co.email})`}>
-                      <DfIcon name="ph:envelope-simple" class="df-fw" />
+                      <DfIcon name="tabler:mail" class="df-fw" />
                     </a>
                   )}
                 </span>
@@ -460,11 +460,11 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           </div>
         )}
         <div class="post-copyright__type">
-          <span class="post-copyright-meta"><DfIcon name="ph:link-simple" class="df-fw" />{t('post.copyright.link') + ': '}</span>
+          <span class="post-copyright-meta"><DfIcon name="tabler:link" class="df-fw" />{t('post.copyright.link') + ': '}</span>
           <span class="post-copyright-info"><a href={doc.url}>{theme.post?.copyright?.decode ? decodeURI(postFullUrl) : postFullUrl}</a></span>
         </div>
         <div class="post-copyright__notice">
-          <span class="post-copyright-meta"><DfIcon name={isArrLicense ? 'ph:copyright' : 'ph:copyleft'} class="df-fw" />{t('post.copyright.copyright_notice') + ': '}</span>
+          <span class="post-copyright-meta"><DfIcon name={isArrLicense ? 'tabler:copyright' : 'tabler:copyleft'} class="df-fw" />{t('post.copyright.copyright_notice') + ': '}</span>
           <span class="post-copyright-info" set:html={copyrightNoticeHtml} />
         </div>
       </div>
@@ -522,7 +522,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
     {relatedPosts.length > 0 && (
       <div class="relatedPosts">
         <div class="headline">
-          <DfIcon name="ph:thumbs-up" class="df-fw" />
+          <DfIcon name="tabler:thumb-up" class="df-fw" />
           <span>{t('post.recommend')}</span>
         </div>
         <div class="relatedPosts-list">
@@ -540,7 +540,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
                 <div class="info text-center">
                   <div class="info-1">
                     <div class="info-item-1">
-                      <DfIcon name={relatedDateUpdated ? 'ph:clock-clockwise' : 'ph:calendar-blank'} class="df-fw" /> {formatDate(itemDate)}
+                      <DfIcon name={relatedDateUpdated ? 'tabler:history' : 'tabler:calendar'} class="df-fw" /> {formatDate(itemDate)}
                     </div>
                     <div class="info-item-2">{item.title}</div>
                   </div>

@@ -23,11 +23,11 @@ const topImg404 = theme.error_404?.background || theme.banner?.default || ''
         <div class="error_subtitle">{theme.error_404?.subtitle || t('error404')}</div>
         <div class="error-actions">
           <a class="error-btn error-btn-primary button--animated" href={urlFor('/', lang)}>
-            <DfIcon name="ph:house" class="df-fw" />
+            <DfIcon name="tabler:home" class="df-fw" />
             <span>{t('post.back_to_home')}</span>
           </a>
           <a class="error-btn" href={urlFor('/archives/', lang)}>
-            <DfIcon name="ph:archive" class="df-fw" />
+            <DfIcon name="tabler:archive" class="df-fw" />
             <span>{t('page.archives')}</span>
           </a>
         </div>

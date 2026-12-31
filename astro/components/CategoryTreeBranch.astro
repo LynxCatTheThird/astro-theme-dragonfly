@@ -53,7 +53,7 @@ const shouldOpen = (lvl: number, height: number) => {
     <li class="cat-tree-item is-branch">
       <details class="cat-tree-node" open={isOpen ? true : undefined}>
         <summary class="cat-tree-summary">
-          <DfIcon name="ph:caret-right" class="cat-tree-caret" />
+          <DfIcon name="tabler:chevron-right" class="cat-tree-caret" />
           <a class="cat-tree-link" href={node.url}>
             <span class="cat-tree-name">{node.name}</span>
             {showCount && <span class="cat-count-badge">{node.posts.length}</span>}
@@ -73,7 +73,7 @@ const shouldOpen = (lvl: number, height: number) => {
           {visiblePosts.map((post: any) => (
             <li class="cat-tree-item is-post">
               <a class="cat-tree-post-link" href={post.url} title={post.title}>
-                <DfIcon name="ph:file-text" class="cat-tree-post-icon" />
+                <DfIcon name="tabler:file-text" class="cat-tree-post-icon" />
                 <span class="cat-tree-post-title">{post.title}</span>
                 <RatingBadge doc={post} lang={post.lang || 'zh-CN'} />
                 <time class="cat-tree-post-date">{formatDate(post.date)}</time>

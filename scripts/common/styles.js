@@ -371,16 +371,16 @@ function buildDynamicRules ({ merged, hlFlags }, { excludeSet = null, onlySet = 
   const siteNameFont = merged.font?.title_family ? String(merged.font.title_family).trim() : null
   const maskStyle = maskUri => `--df-mask: ${maskUri}; content: ''; background-color: currentColor; -webkit-mask: var(--df-mask) no-repeat center / contain; mask: var(--df-mask) no-repeat center / contain;`
 
-  // 文章版权角标（非 ARR 协议语义使用 Copyleft，ARR 协议使用 Copyright）与折叠块三角箭头：均基于 Phosphor SVG Mask 渲染。
+  // 文章版权角标（非 ARR 协议语义使用 Copyleft，ARR 协议使用 Copyright）与折叠块三角箭头：均基于 Tabler SVG Mask 渲染。
   if (isIncluded('layout/post.css')) {
     const isArr = /(?:all\s+rights?\s+reserved|\bARR\b|保留所有权利|版权所有)/i.test(String(merged.post?.copyright?.license || ''))
-    const copyrightMask = toMaskDataUri(isArr ? 'ph:copyright' : 'ph:copyleft')
+    const copyrightMask = toMaskDataUri(isArr ? 'tabler:copyright' : 'tabler:copyleft')
     if (copyrightMask) {
       rules.push(`#post .post-copyright:before { top: 10px; width: 1em; height: 1em; ${maskStyle(copyrightMask)} }`)
     }
   }
   if (isIncluded('tags/hide.css')) {
-    const caretMask = toMaskDataUri('ph:caret-down')
+    const caretMask = toMaskDataUri('tabler:chevron-down')
     if (caretMask) {
       rules.push(`.toggle > .toggle-button::before { width: 0.9em; height: 1em; vertical-align: -0.15em; ${maskStyle(caretMask)} }`)
     }
@@ -410,7 +410,7 @@ function buildDynamicRules ({ merged, hlFlags }, { excludeSet = null, onlySet = 
     const hrSelectors = `.custom-hr${beautifyHr}`
     const hrHoverBefore = hrSelectors.split(', ').map(s => `${s}:hover::before`).join(', ')
     const hrBefore = hrSelectors.split(', ').map(s => `${s}::before`).join(', ')
-    const hrMask = toMaskDataUri(merged.appearance.hr_icon.icon || 'ph:scissors')
+    const hrMask = toMaskDataUri(merged.appearance.hr_icon.icon || 'tabler:scissors')
     const hrGlyph = hrMask
       ? `width: 1em; height: 1em; ${maskStyle(hrMask)}`
       : 'content: var(--hr-icon); font-weight: 600;'
@@ -560,7 +560,7 @@ ${hrBefore} { position: absolute; top: var(--hr-icon-top); left: 5%; z-index: 1;
       const headingCss = headings.map(([h, fs]) =>
         `${scope} ${h} { padding-left: ${fs + 8}px; } ${scope} ${h}::before { font-size: ${fs - 2}px; } ${scope} ${h}:hover { padding-left: ${fs + 12}px; }`
       ).join('\n')
-      const titleMask = toMaskDataUri(merged.article_style.beautify.title_prefix_icon || 'ph:link-simple')
+      const titleMask = toMaskDataUri(merged.article_style.beautify.title_prefix_icon || 'tabler:link')
       const titleBefore = titleMask
         ? `position: absolute; top: 50%; left: 0; width: 1em; height: 1em; margin-top: -0.5em; color: var(--title-prefix-icon-color); line-height: 1; transition: all .2s ease-out; display: inline-block; ${maskStyle(titleMask)}`
         : 'position: absolute; top: calc(50% - 7px); left: 0; color: var(--title-prefix-icon-color); content: var(--title-prefix-icon); line-height: 1; transition: all .2s ease-out; display: inline-block; font-weight: 600;'
@@ -582,8 +582,8 @@ ${scope} hr { position: relative; margin: 40px auto; border: 2px dashed var(--hr
   if (isIncluded('tags/note.css')) {
     if (merged.article_style?.note?.icons) {
       const noteIcons = [
-        ['default', 'ph:arrow-circle-right'], ['primary', 'ph:plus-circle'], ['info', 'ph:info'],
-        ['success', 'ph:check-circle'], ['warning', 'ph:warning'], ['danger', 'ph:prohibit']
+        ['default', 'tabler:circle-arrow-right'], ['primary', 'tabler:circle-plus'], ['info', 'tabler:info-circle'],
+        ['success', 'tabler:circle-check'], ['warning', 'tabler:alert-triangle'], ['danger', 'tabler:ban']
       ]
       const typeList = noteIcons.map(([t]) => `.${t}`).join(', ')
       const sharedNote = `.note:is(${typeList}):not(.no-icon):not(.icon-padding)`

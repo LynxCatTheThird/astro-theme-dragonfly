@@ -182,33 +182,33 @@ test('encrypt.js produces AES-256-GCM envelope without leaking plaintext', () =>
   assert.equal(box.includes('Top Secret Dragonfly Payload'), false)
 })
 
-test('icons.js resolves Phosphor regular & duotone icons, legacy FA fallback, CSS masks, and SVG sprite dedup', () => {
-  const house = resolveIcon('ph:house')
-  assert.equal(house?.key, 'ph:house')
-  assert.equal(house?.viewBox, '0 0 256 256')
-  assert.ok(house?.body.includes('fill="currentColor"'))
+test('icons.js resolves Tabler outline & filled icons, legacy FA fallback, CSS masks, and SVG sprite dedup', () => {
+  const house = resolveIcon('tabler:home')
+  assert.equal(house?.key, 'tabler:home')
+  assert.equal(house?.viewBox, '0 0 24 24')
+  assert.ok(house?.body.includes('stroke="currentColor"'))
 
-  const duotone = resolveIcon('ph:palette-duotone')
-  assert.equal(duotone?.key, 'ph:palette-duotone')
-  assert.ok(duotone?.body.includes('opacity=".2"'))
+  const filled = resolveIcon('tabler:palette-filled')
+  assert.equal(filled?.key, 'tabler:palette-filled')
+  assert.ok(filled?.body.includes('fill="currentColor"'))
 
-  const gh = resolveIcon('ph:github-logo')
-  assert.equal(gh?.key, 'ph:github-logo')
+  const gh = resolveIcon('tabler:brand-github')
+  assert.equal(gh?.key, 'tabler:brand-github')
 
   // Legacy FA compatibility
   const legacyHome = resolveIcon('fas fa-home fa-fw')
-  assert.equal(legacyHome?.key, 'ph:house')
+  assert.equal(legacyHome?.key, 'tabler:home')
   assert.deepEqual(legacyHome?.extraClasses, ['fa-fw'])
-  assert.equal(resolveIcon('fab fa-github')?.key, 'ph:github-logo')
+  assert.equal(resolveIcon('fab fa-github')?.key, 'tabler:brand-github')
 
   // CSS mask data URI (native Iconify + legacy FA Unicode)
-  const maskNative = toMaskDataUri('ph:scissors')
+  const maskNative = toMaskDataUri('tabler:scissors')
   const maskLegacy = toMaskDataUri('\\f0c4')
   assert.ok(maskNative && maskNative.startsWith('url("data:image/svg+xml,') && maskNative.includes('%23000'))
   assert.equal(maskLegacy, maskNative)
 
   // Sprite deduplication across #body-wrap and full <body>
-  const ic = renderIconHtml('ph:house', { className: 'df-fw' })
+  const ic = renderIconHtml('tabler:home', { className: 'df-fw' })
   const wrapHtml = `<div id="body-wrap">${ic}${ic}</div>`
   const deduped = deduplicateBodyWrapSvgs(wrapHtml)
   assert.ok(deduped.includes('<symbol id="df-is-0"'))

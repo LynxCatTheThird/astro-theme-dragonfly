@@ -29,8 +29,8 @@ https://github.com/Molunerfinn/hexo-theme-melody
   和 Jerry 的修改署名。早期 NexT 的 MIT 许可见 LICENSES/next-MIT.txt。
   https://github.com/iissnan/hexo-theme-next
 - scripts/common/icons.js、astro/components/DfIcon.astro、astro/middleware.mjs：构建期按需从
-  @iconify-json/ph（Phosphor Icons，Helena Zhang & Tobias Fried，MIT）提取已用图标的 SVG 路径并生成页内 Sprite。
-  https://phosphoricons.com/
+  @iconify-json/tabler（Tabler Icons，Paweł Kuna，MIT）提取已用图标的 SVG 路径并生成页内 Sprite。
+  https://tabler.io/icons
 
 项目标志
 

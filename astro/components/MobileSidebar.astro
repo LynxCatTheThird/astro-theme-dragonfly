@@ -66,7 +66,7 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
               <span class={`site-page group${group.hide ? ' hide' : ''}`} role="button" tabindex="0" aria-expanded={group.hide ? 'false' : 'true'}>
                 {group.icon && <DfIcon name={group.icon} class="df-fw" />}
                 <span> {group.label}</span>
-                <DfIcon name="ph:caret-down" />
+                <DfIcon name="tabler:chevron-down" />
               </span>
               <ul class="menus_item_child">
                 {Object.entries(val as Record<string, string>).map(([subLabel, subVal]) => {
@@ -101,9 +101,9 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
       <div class="menus_items i18n-switcher-mobile">
         <div class="menus_item">
           <span class="site-page group" role="button" tabindex="0" aria-expanded="true" aria-label={t('nav.language')}>
-            <DfIcon name="ph:globe" class="df-fw" />
+            <DfIcon name="tabler:world" class="df-fw" />
             <span> {t('nav.language')}</span>
-            <DfIcon name="ph:caret-down" />
+            <DfIcon name="tabler:chevron-down" />
           </span>
           <ul class="menus_item_child">
             {switcherLocales.map(loc => (
@@ -111,7 +111,7 @@ const avatarFallback = urlFor(theme.media?.error_img?.flink || '/img/friend_404.
                 {loc.isCurrent ? (
                   <span class="site-page child i18n-active" aria-current="page">
                     <span>{loc.label}</span>
-                    <DfIcon name="ph:check" class="df-fw" />
+                    <DfIcon name="tabler:check" class="df-fw" />
                   </span>
                 ) : (
                   <a class="site-page child" href={loc.href} hreflang={loc.hreflang} lang={loc.code} data-astro-reload>

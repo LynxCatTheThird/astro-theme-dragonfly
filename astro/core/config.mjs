@@ -29,19 +29,19 @@ function getInstalledKatexVersion () {
     const pkg = require(require.resolve('katex/package.json', { paths: [ROOT, THEME_DIR] }))
     if (pkg?.version) return String(pkg.version).trim()
   } catch {}
-  return '0.19.2'
+  return '0.19.6'
 }
 
 // 精简内置第三方浏览器库版本表（按需从 npmmirror / jsdelivr / unpkg / zstatic / custom 加载）
 const THIRD_PARTY_LIBS = {
   katex_css: { name: 'katex', version: getInstalledKatexVersion(), file: 'dist/katex.min.css' },
-  artalk_css: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.css' },
-  artalk_js: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.js' },
-  twikoo: { name: 'twikoo', version: '2.0.20', file: 'dist/twikoo.all.min.js' },
-  waline_css: { name: '@waline/client', version: '3.17.0', file: 'dist/waline.css' },
-  waline_js: { name: '@waline/client', version: '3.17.0', file: 'dist/waline.js' },
+  artalk_css: { name: 'artalk', version: '2.11.0', file: 'dist/Artalk.css' },
+  artalk_js: { name: 'artalk', version: '2.11.0', file: 'dist/Artalk.js' },
+  twikoo: { name: 'twikoo', version: '2.0.24', file: 'dist/twikoo.all.min.js' },
+  waline_css: { name: '@waline/client', version: '3.18.0', file: 'dist/waline.css' },
+  waline_js: { name: '@waline/client', version: '3.18.0', file: 'dist/waline.js' },
   echarts: { name: 'echarts', version: '6.1.0', file: 'dist/echarts.min.js' },
-  chartjs: { name: 'chart.js', version: '4.6.3', file: 'dist/chart.umd.min.js' },
+  chartjs: { name: 'chart.js', version: '4.6.4', file: 'dist/chart.umd.min.js' },
   mermaid: { name: 'mermaid', version: '13.0.0', file: 'dist/mermaid.min.js' },
   photoswipe: { name: 'photoswipe', version: '5.4.4', file: 'dist/umd/photoswipe-lightbox.umd.min.js' },
   photoswipe_core: { name: 'photoswipe', version: '5.4.4', file: 'dist/umd/photoswipe.umd.min.js' },

@@ -44,7 +44,7 @@ const { theme } = getLocaleBundle(lang)
 const t = getTranslator(lang)
 const localeData = await getLocaleData(lang)
 
-const resolvedIcon = icon || (title ? 'ph:chart-bar' : '')
+const resolvedIcon = icon || (title ? 'tabler:chart-bar' : '')
 const sinceStr = String(since || theme.aside?.card_webinfo?.runtime_date || '').trim()
 const days = sinceStr ? Math.max(0, Math.floor((Date.now() - Date.parse(/^\d{4}$/.test(sinceStr) ? `${sinceStr}-01-01` : sinceStr)) / 86400000)) : null
 const wanted = String(items).split(/[|/\s,]+/).map(s => s.trim().toLowerCase()).filter(Boolean)

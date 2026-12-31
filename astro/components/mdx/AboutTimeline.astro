@@ -32,7 +32,7 @@ const { title = '', icon, badge = '', span = 6, row = 1, tone = '', data = [] } 
 const list = Array.isArray(data) ? data.filter(item => item && (item.title || item.name)) : []
 const safeSpan = parseSpan(span, 6)
 const safeRow = clampInt(row, 1, 4, 1)
-const resolvedIcon = icon || (title ? 'ph:clock-counter-clockwise' : '')
+const resolvedIcon = icon || (title ? 'tabler:history' : '')
 const cls = ['df-bento-card', 'df-about-timeline', toneClass(tone)].filter(Boolean).join(' ')
 ---
 <section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>

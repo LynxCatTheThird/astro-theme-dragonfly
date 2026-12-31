@@ -58,7 +58,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
             )}
             <div class={`recent-post-info${hasCover ? '' : ' no-cover'}`}>
               <a class="article-title" href={post.url} title={post.title}>
-                {pageType === 'home' && post.sticky > 0 && <DfIcon name="ph:push-pin" class="sticky" />}
+                {pageType === 'home' && post.sticky > 0 && <DfIcon name="tabler:pin" class="sticky" />}
                 {post.title}
                 <RatingBadge doc={post} lang={lang} class="df-title-rating" />
               </a>
@@ -67,13 +67,13 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                   <span class="post-meta-date">
                     {dateType === 'both' ? (
                       <>
-                        <DfIcon name="ph:calendar-blank" />
+                        <DfIcon name="tabler:calendar" />
                         <span class="article-meta-label">{t('post.created')}</span>
                         <time class="post-meta-date-created" datetime={post.date.toISOString()} title={`${t('post.created')} ${formatDate(post.date)}`}>
                           {formatDate(post.date)}
                         </time>
                         <span class="article-meta-separator">|</span>
-                        <DfIcon name="ph:clock-clockwise" />
+                        <DfIcon name="tabler:history" />
                         <span class="article-meta-label">{t('post.updated')}</span>
                         <time class="post-meta-date-updated" datetime={post.updated.toISOString()} title={`${t('post.updated')} ${formatDate(post.updated)}`}>
                           {formatDate(post.updated)}
@@ -81,7 +81,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                       </>
                     ) : (
                       <>
-                        <DfIcon name={dateType === 'updated' ? 'ph:clock-clockwise' : 'ph:calendar-blank'} />
+                        <DfIcon name={dateType === 'updated' ? 'tabler:history' : 'tabler:calendar'} />
                         <span class="article-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
                         <time
                           datetime={(dateType === 'updated' ? post.updated : post.date).toISOString()}
@@ -96,11 +96,11 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                 {theme.post_meta?.page?.categories !== false && post.categories?.length > 0 && (
                   <span class="article-meta">
                     <span class="article-meta-separator">|</span>
-                    <DfIcon name="ph:folder-simple" />
+                    <DfIcon name="tabler:folder" />
                     {post.categories.map((cat: string, ci: number) => (
                       <>
                         <a class="article-meta__categories" href={urlFor(`/categories/${post.categories.slice(0, ci + 1).join('/')}/`, lang)}>{cat}</a>
-                        {ci < post.categories.length - 1 && <DfIcon name="ph:caret-right" class="article-meta-link" />}
+                        {ci < post.categories.length - 1 && <DfIcon name="tabler:chevron-right" class="article-meta-link" />}
                       </>
                     ))}
                   </span>
@@ -108,7 +108,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                 {theme.post_meta?.page?.tags !== false && post.tags?.length > 0 && (
                   <span class="article-meta tags">
                     <span class="article-meta-separator">|</span>
-                    <DfIcon name="ph:tag" />
+                    <DfIcon name="tabler:tag" />
                     {post.tags.map((tag: string, ti: number) => (
                       <>
                         <a class="article-meta__tags" href={urlFor(`/tags/${tag}/`, lang)}>{tag}</a>
@@ -120,7 +120,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
                 {homeCommentProvider && !post.encrypted && post.entry?.data?.comments !== false && (
                   <span class="article-meta">
                     <span class="article-meta-separator">|</span>
-                    <DfIcon name="ph:chats-circle" />
+                    <DfIcon name="tabler:messages" />
                     <a href={`${post.url}#post-comment`}>
                       {homeCommentProvider === 'Waline' ? (
                         <span class="waline-comment-count" data-path={post.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
@@ -150,7 +150,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
         <div class="pagination">
           {currentPage > 1 && (
             <a class="extend prev" rel="prev" href={`${pageUrl(currentPage - 1)}#content-inner`}>
-              <DfIcon name="ph:caret-left" class="df-fw" />
+              <DfIcon name="tabler:chevron-left" class="df-fw" />
               <span class="sr-only">{t('pagination.prev')}</span>
             </a>
           )}
@@ -161,7 +161,7 @@ const postFallbackImg = urlFor(theme.media?.error_img?.post_page || '/img/404.jp
           ))}
           {currentPage < totalPages && (
             <a class="extend next" rel="next" href={`${pageUrl(currentPage + 1)}#content-inner`}>
-              <DfIcon name="ph:caret-right" class="df-fw" />
+              <DfIcon name="tabler:chevron-right" class="df-fw" />
               <span class="sr-only">{t('pagination.next')}</span>
             </a>
           )}

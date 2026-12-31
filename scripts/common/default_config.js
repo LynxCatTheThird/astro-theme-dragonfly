@@ -172,7 +172,7 @@ module.exports = {
       description: null,
       button: {
         enable: true,
-        icon: 'ph:github-logo',
+        icon: 'tabler:brand-github',
         text: 'Follow Me',
         link: 'https://github.com/xxxxxx'
       }

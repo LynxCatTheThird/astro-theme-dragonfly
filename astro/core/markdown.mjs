@@ -551,7 +551,7 @@ export function createDragonflyShikiTransformer () {
           }
         ]
         if (codeShrink !== undefined) {
-          const expandIcon = buildHastIconNode('ph:caret-down', ['expand'], {
+          const expandIcon = buildHastIconNode('tabler:chevron-down', ['expand'], {
             role: 'button',
             tabIndex: 0,
             'aria-label': 'Toggle code block',
@@ -569,7 +569,7 @@ export function createDragonflyShikiTransformer () {
           })
         }
         if (enableCopy) {
-          const copyIcon = buildHastIconNode('ph:copy', ['copy-button'], {
+          const copyIcon = buildHastIconNode('tabler:copy', ['copy-button'], {
             role: 'button',
             tabIndex: 0,
             'aria-label': 'Copy code'
@@ -577,7 +577,7 @@ export function createDragonflyShikiTransformer () {
           if (copyIcon) toolChildren.push(copyIcon)
         }
         if (enableFullpage) {
-          const fullpageIcon = buildHastIconNode('ph:arrows-out-simple', ['fullpage-button'], {
+          const fullpageIcon = buildHastIconNode('tabler:arrows-maximize', ['fullpage-button'], {
             role: 'button',
             tabIndex: 0,
             'aria-label': 'Toggle fullscreen code block',

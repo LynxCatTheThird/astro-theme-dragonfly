@@ -54,7 +54,7 @@ let lastYear: number | null = null
               )}
               <div class="article-sort-item-info">
                 <div class="article-sort-item-time">
-                  <DfIcon name="ph:calendar-blank" />
+                  <DfIcon name="tabler:calendar" />
                   <time class="post-meta-date-created" datetime={post.date.toISOString()} title={`${t('post.created')} ${formatDate(post.date)}`}>
                     {formatDate(post.date)}
                   </time>
@@ -75,7 +75,7 @@ let lastYear: number | null = null
         <div class="pagination">
           {currentPage > 1 && (
             <a class="extend prev" rel="prev" href={pageUrl(currentPage - 1)} aria-label={t('pagination.prev')}>
-              <DfIcon name="ph:caret-left" class="df-fw" />
+              <DfIcon name="tabler:chevron-left" class="df-fw" />
               <span class="sr-only">{t('pagination.prev')}</span>
             </a>
           )}
@@ -86,7 +86,7 @@ let lastYear: number | null = null
           ))}
           {currentPage < totalPages && (
             <a class="extend next" rel="next" href={pageUrl(currentPage + 1)} aria-label={t('pagination.next')}>
-              <DfIcon name="ph:caret-right" class="df-fw" />
+              <DfIcon name="tabler:chevron-right" class="df-fw" />
               <span class="sr-only">{t('pagination.next')}</span>
             </a>
           )}

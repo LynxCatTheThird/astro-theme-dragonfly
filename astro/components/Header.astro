@@ -105,7 +105,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
           </div>
         )}
       </div>
-      <div id="scroll-down"><DfIcon name="ph:caret-down" class="scroll-down-effects" /></div>
+      <div id="scroll-down"><DfIcon name="tabler:chevron-down" class="scroll-down-effects" /></div>
     </>
   )}
 
@@ -115,7 +115,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
         {doc.title}
         {editUrl && (
           <a class="post-edit-link" href={editUrl} title={t('post.edit')} target="_blank" rel="noopener noreferrer">
-            <DfIcon name="ph:pencil-simple" />
+            <DfIcon name="tabler:pencil" />
           </a>
         )}
       </h1>
@@ -125,13 +125,13 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
             <span class="post-meta-date">
               {dateType === 'both' ? (
                 <>
-                  <DfIcon name="ph:calendar-blank" class="df-fw post-meta-icon" />
+                  <DfIcon name="tabler:calendar" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.created')}</span>
                   <time class="post-meta-date-created" datetime={doc.date.toISOString()} title={`${t('post.created')} ${formatDate(doc.date)}`}>
                     {formatDate(doc.date)}
                   </time>
                   <span class="post-meta-separator">|</span>
-                  <DfIcon name="ph:clock-clockwise" class="df-fw post-meta-icon" />
+                  <DfIcon name="tabler:history" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.updated')}</span>
                   <time class="post-meta-date-updated" datetime={doc.updated.toISOString()} title={`${t('post.updated')} ${formatDate(doc.updated)}`}>
                     {formatDate(doc.updated)}
@@ -139,7 +139,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
                 </>
               ) : (
                 <>
-                  <DfIcon name={dateType === 'updated' ? 'ph:clock-clockwise' : 'ph:calendar-blank'} class="df-fw post-meta-icon" />
+                  <DfIcon name={dateType === 'updated' ? 'tabler:history' : 'tabler:calendar'} class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{dateType === 'updated' ? t('post.updated') : t('post.created')}</span>
                   <time
                     datetime={(dateType === 'updated' ? doc.updated : doc.date).toISOString()}
@@ -154,13 +154,13 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
           {theme.post_meta?.post?.categories !== false && doc.categories?.length > 0 && (
             <span class="post-meta-categories">
               {dateType && <span class="post-meta-separator">|</span>}
-              <DfIcon name="ph:folder-simple" class="df-fw post-meta-icon" />
+              <DfIcon name="tabler:folder" class="df-fw post-meta-icon" />
               {doc.categories.map((cat: string, idx: number) => {
                 const catPath = `/categories/${doc.categories.slice(0, idx + 1).join('/')}/`
                 return (
                   <>
                     <a class="post-meta-categories" href={urlFor(catPath, lang)}>{cat}</a>
-                    {idx < doc.categories.length - 1 && <DfIcon name="ph:caret-right" class="post-meta-separator" />}
+                    {idx < doc.categories.length - 1 && <DfIcon name="tabler:chevron-right" class="post-meta-separator" />}
                   </>
                 )
               })}
@@ -175,7 +175,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
                 <span class="post-meta-wordcount">
                   {theme.post?.wordcount?.post_wordcount !== false && (
                     <>
-                      <DfIcon name="ph:article" class="df-fw post-meta-icon" />
+                      <DfIcon name="tabler:file-text" class="df-fw post-meta-icon" />
                       <span class="post-meta-label">{t('post.wordcount')}:</span>
                       <span class="word-count">{doc.wordCountText}</span>
                       {theme.post?.wordcount?.min2read !== false && <span class="post-meta-separator">|</span>}
@@ -183,7 +183,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
                   )}
                   {theme.post?.wordcount?.min2read !== false && (
                     <>
-                      <DfIcon name="ph:clock" class="df-fw post-meta-icon" />
+                      <DfIcon name="tabler:clock" class="df-fw post-meta-icon" />
                       <span class="post-meta-label">{t('post.min2read')}:</span>
                       <span>{doc.readingMinutes} {t('post.min2read_unit')}</span>
                     </>
@@ -195,7 +195,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
               <>
                 <span class="post-meta-separator">|</span>
                 <span class="post-meta-pv-cv">
-                  <DfIcon name="ph:eye" class="df-fw post-meta-icon" />
+                  <DfIcon name="tabler:eye" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.page_pv')}:</span>
                   {commentViews === 'Waline' ? (
                     <span class="waline-pageview-count" data-path={doc.url}><span class="df-spinner df-spinner-sm" aria-hidden="true"></span></span>
@@ -213,7 +213,7 @@ const editUrl = (pageType === 'post' && theme.post?.edit?.enable && theme.post?.
               <>
                 <span class="post-meta-separator">|</span>
                 <span class="post-meta-commentcount">
-                  <DfIcon name="ph:chats-circle" class="df-fw post-meta-icon" />
+                  <DfIcon name="tabler:messages" class="df-fw post-meta-icon" />
                   <span class="post-meta-label">{t('post.comments')}:</span>
                   <a href={`${doc.url}#post-comment`}>
                     {commentsUse[0] === 'Waline' ? (

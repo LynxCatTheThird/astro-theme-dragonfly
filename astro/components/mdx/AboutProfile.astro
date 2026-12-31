@@ -95,8 +95,8 @@ const styleStr = safeRow > 1 ? `--df-span:${safeSpan};--df-row:${safeRow}` : `--
         {bio && <p class="df-profile-bio">{bio}</p>}
         {(location || timezone) && (
           <div class="df-profile-meta">
-            {location && <span><DfIcon name="ph:map-pin" />{location}</span>}
-            {timezone && <span><DfIcon name="ph:clock" />{timezone}</span>}
+            {location && <span><DfIcon name="tabler:map-pin" />{location}</span>}
+            {timezone && <span><DfIcon name="tabler:clock" />{timezone}</span>}
           </div>
         )}
         {tags.length > 0 && (

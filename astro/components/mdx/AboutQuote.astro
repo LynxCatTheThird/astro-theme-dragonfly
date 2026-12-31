@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { title = '', author = '', icon, badge = '', span = 6, row = 1, tone = '' } = Astro.props
-const resolvedIcon = icon || (title ? 'ph:quotes' : '')
+const resolvedIcon = icon || (title ? 'tabler:quote' : '')
 const safeSpan = parseSpan(span, 6)
 const safeRow = clampInt(row, 1, 4, 1)
 const cls = ['df-bento-card', 'df-about-quote', toneClass(tone)].filter(Boolean).join(' ')

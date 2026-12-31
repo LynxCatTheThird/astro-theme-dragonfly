@@ -36,7 +36,7 @@ const parseSpan = (raw: string | number | undefined, fallback = 12) => {
 }
 
 const { title = '', icon, badge = '', span = 12, row = 1, tone = '', cols = 2, items = [] } = Astro.props
-const resolvedIcon = icon || (title ? 'ph:git-branch' : '')
+const resolvedIcon = icon || (title ? 'tabler:git-branch' : '')
 const safeCols = Math.min(3, Math.max(1, Math.trunc(Number(cols) || 2)))
 const safeSpan = parseSpan(span, 12)
 const safeRow = Math.min(4, Math.max(1, Math.trunc(Number(row) || 1)))
@@ -73,12 +73,12 @@ const list = Array.isArray(items) ? items : []
             <div class="df-project-head">
               {url ? (
                 <a class="df-project-name df-bento-link" href={url} target={isExt ? '_blank' : undefined} rel={isExt ? 'noopener noreferrer' : undefined}>
-                  {cover ? <img class="df-project-thumb no-lightbox" src={cover} alt="" width="24" height="24" loading="lazy" decoding="async" /> : <DfIcon name={item.icon || 'ph:cube'} />}
+                  {cover ? <img class="df-project-thumb no-lightbox" src={cover} alt="" width="24" height="24" loading="lazy" decoding="async" /> : <DfIcon name={item.icon || 'tabler:box'} />}
                   <span>{name}</span>
                 </a>
               ) : (
                 <span class="df-project-name">
-                  {cover ? <img class="df-project-thumb no-lightbox" src={cover} alt="" width="24" height="24" loading="lazy" decoding="async" /> : <DfIcon name={item.icon || 'ph:cube'} />}
+                  {cover ? <img class="df-project-thumb no-lightbox" src={cover} alt="" width="24" height="24" loading="lazy" decoding="async" /> : <DfIcon name={item.icon || 'tabler:box'} />}
                   <span>{name}</span>
                 </span>
               )}
