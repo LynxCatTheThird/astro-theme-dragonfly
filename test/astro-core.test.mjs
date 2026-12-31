@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { buildTocHtml } from '../astro/core/toc.mjs'
 import { resolveThirdPartyAssets, isLocalKatexEnabled } from '../astro/core/config.mjs'
+import { crc32Hex, insertAbbrlinkFrontMatter, syncAbbrlinks } from '../scripts/abbrlink.mjs'
 import { createTypewriter } from '../browser/subtitle.js'
 
 const require = createRequire(import.meta.url)
@@ -188,7 +189,7 @@ test('related.js isolates recommendations by content mode (post vs novel)', () =
 
 test('styles.js compiles Astro CSS cleanly aligned with Hexo palette & materials and no missing files', () => {
   const out = compileStyles({
-    hexoConfig: { language: 'zh-CN' },
+    siteConfig: { language: 'zh-CN' },
     themeConfig: {
       appearance: {
         preloader: true,
@@ -214,7 +215,7 @@ test('styles.js compiles Astro CSS cleanly aligned with Hexo palette & materials
   assert.ok(out.css.includes('#post-comment'))
 
   const customColor = compileStyles({
-    hexoConfig: { language: 'zh-CN' },
+    siteConfig: { language: 'zh-CN' },
     themeConfig: {
       theme_color: {
         enable: true,
@@ -229,7 +230,7 @@ test('styles.js compiles Astro CSS cleanly aligned with Hexo palette & materials
   assert.match(customColor.css, /--theme-paginator-color:\s*#8b5cf6\b/i)
 
   const minimal = compileStyles({
-    hexoConfig: { language: 'zh-CN' },
+    siteConfig: { language: 'zh-CN' },
     themeConfig: {
       appearance: { preloader: false },
       search: { use: null },
@@ -252,7 +253,7 @@ test('styles.js compiles Astro CSS cleanly aligned with Hexo palette & materials
   // 验证 SVG mask data URI 零重复（通过 --df-mask / --df-note-mask 复用）且拆包后文章专属动态规则不驻留首屏 BaseLayout.css
   const splitExcluded = ['layout/post.css', 'tags/hide.css', 'tags/note.css', 'highlight/base.css', 'layout/comments.css', 'features/mermaid.css']
   const baseSplit = compileStyles({
-    hexoConfig: { language: 'zh-CN' },
+    siteConfig: { language: 'zh-CN' },
     themeConfig: { code_blocks: { mac_style: true }, charts: { mermaid: { enable: true, zoom_pan: true } } },
     excludeFiles: splitExcluded
   })
@@ -261,7 +262,7 @@ test('styles.js compiles Astro CSS cleanly aligned with Hexo palette & materials
   assert.equal(baseSplit.css.includes('.mac-close'), false, 'Post-only code toolbar rules must not stay in split BaseLayout.css')
 
   const postChunkCss = compileStyleChunk(['layout/post.css', 'tags/hide.css', 'tags/note.css', 'highlight/base.css'], {
-    hexoConfig: { language: 'zh-CN' },
+    siteConfig: { language: 'zh-CN' },
     themeConfig: { code_blocks: { mac_style: true } }
   })
   assert.ok(postChunkCss.includes('#post .post-copyright:before'), 'Post chunk must receive copyright mask dynamic rule')
@@ -338,4 +339,29 @@ test('config.mjs resolves katex_css via npmmirror by default and supports local 
 
   const jsdelivrAssets = resolveThirdPartyAssets({ third_party_provider: 'jsdelivr' })
   assert.match(jsdelivrAssets.katex_css, /^https:\/\/cdn\.jsdelivr\.net\/npm\/katex@\d+\.\d+\.\d+\/dist\/katex\.min\.css$/)
+})
+
+test('abbrlink.mjs generates collision-free CRC32 hex codes and pairs bilingual posts', () => {
+  assert.match(crc32Hex('Dragonfly Astro 7'), /^[0-9a-f]{1,8}$/)
+  const inserted = insertAbbrlinkFrontMatter('---\ntitle: Hello\ndate: 2026-01-01\n---\nBody\n', '53963325')
+  assert.ok(inserted.includes("abbrlink: '53963325'"), 'All-digit abbrlink should be quoted in YAML')
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'df-abbr-test-'))
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'src/content/posts/zh-CN'), { recursive: true })
+    fs.mkdirSync(path.join(tmpRoot, 'src/content/posts/en'), { recursive: true })
+    fs.writeFileSync(path.join(tmpRoot, 'src/content/posts/zh-CN/hello.md'), '---\ntitle: 你好\ndate: 2026-05-01\n---\n正文\n')
+    fs.writeFileSync(path.join(tmpRoot, 'src/content/posts/en/hello.md'), '---\ntitle: Hello\ndate: 2026-05-01\n---\nBody\n')
+    fs.writeFileSync(path.join(tmpRoot, 'src/content/posts/zh-CN/kept.md'), '---\ntitle: 已存在\nabbrlink: a36a68fc\n---\n保留\n')
+
+    const first = syncAbbrlinks({ rootDir: tmpRoot })
+    assert.equal(first.scanned, 3)
+    assert.equal(first.updated.length, 2)
+    assert.equal(first.updated[0].abbrlink, first.updated[1].abbrlink, 'ZH and EN twins must share the same abbrlink')
+
+    const second = syncAbbrlinks({ rootDir: tmpRoot })
+    assert.equal(second.updated.length, 0, 'Second run must be idempotent')
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true })
+  }
 })

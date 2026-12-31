@@ -3,5 +3,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Dragonfly 配置与迁移文档
-    url: https://github.com/LynxCatTheThird/hexo-theme-dragonfly/tree/dev/docs
+    url: https://www.lynx3.me/docs/dragonfly/configuration/
     about: 查看配置、安装与迁移步骤。

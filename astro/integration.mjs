@@ -100,6 +100,11 @@ function syncStaticAssets (rootDir, theme) {
   for (const lf of ['LICENSE', 'NOTICE']) {
     copyIfChanged(path.join(THEME_DIR, lf), path.join(publicDir, 'licenses', 'dragonfly', lf))
   }
+  // 1.5 若存在私有内容仓的静态目录（private/public/），同步至 public/
+  const privatePublicDir = path.join(rootDir, 'private', 'public')
+  if (fs.existsSync(privatePublicDir)) {
+    syncTree(privatePublicDir, publicDir)
+  }
 
   // 2. 仅在显式配置本地 KaTeX（cdn.option.katex_css: local 或 third_party_provider: local）时同步静态字体与样式，
   //    默认走 cdn.third_party_provider（如 npmmirror，版本号自动锁死本地 katex），避免白白拷贝 1.1MB 静态文件。
@@ -125,7 +130,10 @@ function syncStaticAssets (rootDir, theme) {
  * 仅读取 src/content/ 文件的 Front-matter 头部（不读取小说正文），返回加密或隐藏文档的 URL 集合供 Sitemap 过滤。
  */
 export function collectNoindexPaths (rootDir = process.cwd()) {
-  const contentDir = path.join(rootDir, 'src', 'content')
+  const contentRoots = [
+    path.join(rootDir, 'src', 'content'),
+    path.join(rootDir, 'private', 'content')
+  ].filter(d => fs.existsSync(d))
   const blocked = new Set()
   const { i18n } = getBaseConfig()
   const localePrefixes = i18n.enable
@@ -153,12 +161,12 @@ export function collectNoindexPaths (rootDir = process.cwd()) {
     }
   }
 
-  const scan = (dir, kind) => {
+  const scan = (contentDir, dir, kind) => {
     if (!fs.existsSync(dir)) return
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name)
       if (entry.isDirectory()) {
-        scan(full, kind)
+        scan(contentDir, full, kind)
       } else if (/\.(md|mdx)$/i.test(entry.name) && !entry.name.startsWith('_')) {
         const fm = readFrontMatter(full)
         if (!fm) continue
@@ -186,16 +194,21 @@ export function collectNoindexPaths (rootDir = process.cwd()) {
     }
   }
 
-  scan(path.join(contentDir, 'posts'), 'post')
-  scan(path.join(contentDir, 'novels'), 'novel')
-  scan(path.join(contentDir, 'docs'), 'docs')
-  scan(path.join(contentDir, 'pages'), 'page')
+  for (const contentDir of contentRoots) {
+    scan(contentDir, path.join(contentDir, 'posts'), 'post')
+    scan(contentDir, path.join(contentDir, 'novels'), 'novel')
+    scan(contentDir, path.join(contentDir, 'docs'), 'docs')
+    scan(contentDir, path.join(contentDir, 'pages'), 'page')
+  }
   return blocked
 }
 
 function hasContentPageType (rootDir, targetType) {
-  const pagesDir = path.join(rootDir, 'src', 'content', 'pages')
-  if (!fs.existsSync(pagesDir)) return false
+  const dirs = [
+    path.join(rootDir, 'src', 'content', 'pages'),
+    path.join(rootDir, 'private', 'content', 'pages')
+  ].filter(d => fs.existsSync(d))
+  if (!dirs.length) return false
   const re = new RegExp(`^\\s*type\\s*:\\s*['"]?${targetType}['"]?\\s*$`, 'm')
   const walk = dir => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -209,7 +222,7 @@ function hasContentPageType (rootDir, targetType) {
     }
     return false
   }
-  return walk(pagesDir)
+  return dirs.some(d => walk(d))
 }
 
 function getEnabledChunkFiles (chunkKey, theme, rootDir = process.cwd()) {
@@ -416,7 +429,7 @@ export function dragonflyIntegration (options = {}) {
             }
             if (id === RESOLVED_VIRTUAL_CSS_ID) {
               const compiled = compileStyles({
-                hexoConfig: { syntax_highlighter: 'shiki', ...site },
+                siteConfig: { syntax_highlighter: 'shiki', ...site },
                 themeConfig: curTheme,
                 excludeFiles: SPLIT_EXCLUDED_FILES
               })
@@ -427,7 +440,7 @@ export function dragonflyIntegration (options = {}) {
               const files = getEnabledChunkFiles(chunkKey, curTheme, rootDir)
               if (!files.length) return ''
               return compileStyleChunk(files, {
-                hexoConfig: { syntax_highlighter: 'shiki', ...site },
+                siteConfig: { syntax_highlighter: 'shiki', ...site },
                 themeConfig: curTheme,
                 development: Boolean(curTheme.cdn?.development)
               })

@@ -276,8 +276,8 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           <div class="post-notice-body">
             <strong class="post-notice-title">{aiName}</strong>
             <span class="post-notice-desc">{aiDesc}</span>
-            {aiPolicyUrl && <a class="post-notice-link" href={aiPolicyUrl}>{t('post.ai_notice.policy_link')}</a>}
           </div>
+          {aiPolicyUrl && <a class="post-notice-link" href={aiPolicyUrl}>{t('post.ai_notice.policy_link')}</a>}
         </aside>
       )}
 

@@ -338,38 +338,6 @@ function safeJsonForScript (obj) {
     .replace(/\u2029/g, '\\u2029')
 }
 
-function resolveLabels (hexo, overrides = {}, postLang = null) {
-  const rawLang = postLang || hexo?.config?.language
-  const lang = Array.isArray(rawLang) ? rawLang[0] : (rawLang || 'en')
-  const translate = key => {
-    try {
-      const fn = hexo?.theme?.i18n?.__(lang)
-      const val = typeof fn === 'function' ? fn(key) : null
-      if (val && val !== key) return val
-    } catch {}
-    return null
-  }
-  const defaults = {
-    abstract: translate('encrypt.abstract') || 'This content is encrypted. Please enter the password to view.',
-    message: translate('encrypt.message') || 'Enter password',
-    wrong_pass_message: translate('encrypt.wrong_pass_message') || 'Incorrect password, please try again.',
-    submit: translate('encrypt.submit') || 'Unlock',
-    unlocking: translate('encrypt.unlocking') || 'Decrypting...',
-    lock: translate('encrypt.lock') || 'Lock again',
-    locked_notice: translate('encrypt.locked_notice') || 'Content unlocked',
-    show_password: translate('encrypt.show_password') || 'Show password',
-    hide_password: translate('encrypt.hide_password') || 'Hide password',
-    no_crypto: translate('encrypt.no_crypto') || 'Decryption requires a secure HTTPS or localhost context.',
-    empty_password: translate('encrypt.empty_password') || 'Please enter the password.'
-  }
-  return {
-    ...defaults,
-    ...(overrides.abstract ? { abstract: String(overrides.abstract) } : {}),
-    ...(overrides.message ? { message: String(overrides.message) } : {}),
-    ...(overrides.wrong_pass_message ? { wrong_pass_message: String(overrides.wrong_pass_message) } : {})
-  }
-}
-
 function renderLockBox ({
   envelope,
   scope = 'post',
@@ -431,6 +399,5 @@ module.exports = {
   flushEncryptCache,
   normalizeCacheTtl,
   normalizeIterations,
-  renderLockBox,
-  resolveLabels
+  renderLockBox
 }

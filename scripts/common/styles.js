@@ -210,9 +210,9 @@ function resolveHighlightFlags (siteConfig, themeConfig) {
   return { highlightEnable: false, highlightLineNumber: false, shikiEnable, shikiLineNumber, wordWrap }
 }
 
-function resolveStyleTokens ({ hexoConfig = {}, themeConfig = {} } = {}) {
+function resolveStyleTokens ({ siteConfig = {}, themeConfig = {} } = {}) {
   const merged = deepMerge(defaultConfig, themeConfig)
-  const rawLang = Array.isArray(hexoConfig.language) ? hexoConfig.language[0] : hexoConfig.language
+  const rawLang = Array.isArray(siteConfig.language) ? siteConfig.language[0] : siteConfig.language
   const language = String(rawLang || '').toLowerCase()
   const isTraditional = language === 'zh-tw' || language === 'zh-hk' || language === 'zh-hant'
 
@@ -255,7 +255,7 @@ function resolveStyleTokens ({ hexoConfig = {}, themeConfig = {} } = {}) {
 
   const hlThemeKey = merged.code_blocks?.highlight?.theme
   const hlPalette = HIGHLIGHT_THEMES[hlThemeKey] || HIGHLIGHT_THEMES.light
-  const hlFlags = resolveHighlightFlags(hexoConfig, merged)
+  const hlFlags = resolveHighlightFlags(siteConfig, merged)
 
   const motion = resolveMotionConfig(merged)
   const ct = motion.curveTokens
@@ -771,8 +771,8 @@ function formatVarBlock (selector, vars) {
   return `${selector} {\n${entries.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`
 }
 
-function compileStyles ({ hexoConfig = {}, themeConfig = {}, stylesDir = DEFAULT_STYLES_DIR, excludeFiles = [] } = {}) {
-  const ctx = resolveStyleTokens({ hexoConfig, themeConfig })
+function compileStyles ({ siteConfig = {}, themeConfig = {}, stylesDir = DEFAULT_STYLES_DIR, excludeFiles = [] } = {}) {
+  const ctx = resolveStyleTokens({ siteConfig, themeConfig })
   const excludeSet = new Set(excludeFiles)
   const imports = buildImportList(ctx).filter(f => !excludeSet.has(f))
   const development = Boolean(ctx.merged.cdn?.development)
@@ -805,13 +805,13 @@ function compileStyles ({ hexoConfig = {}, themeConfig = {}, stylesDir = DEFAULT
   }
 }
 
-function compileStyleChunk (files = [], { hexoConfig = null, themeConfig = null, stylesDir = DEFAULT_STYLES_DIR, development = false } = {}) {
+function compileStyleChunk (files = [], { siteConfig = null, themeConfig = null, stylesDir = DEFAULT_STYLES_DIR, development = false } = {}) {
   const chunks = files
     .map(f => path.join(stylesDir, f))
     .filter(p => fs.existsSync(p))
     .map(p => fs.readFileSync(p, 'utf8'))
   if (themeConfig && files.length) {
-    const ctx = resolveStyleTokens({ hexoConfig: hexoConfig || {}, themeConfig })
+    const ctx = resolveStyleTokens({ siteConfig: siteConfig || {}, themeConfig })
     const extraDynamic = buildDynamicRules(ctx, { onlySet: new Set(files) })
     if (extraDynamic) chunks.push(extraDynamic)
   }

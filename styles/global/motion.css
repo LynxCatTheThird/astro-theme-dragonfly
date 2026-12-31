@@ -38,81 +38,66 @@ html:is(.df-vt-swap, .df-vt-entered) :is(
   animation: none !important;
 }
 
-html[data-vt-mode='page-fade']::view-transition-old(root),
-html[data-vt-mode='page']::view-transition-old(root) {
-  animation: df-vt-fade-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+/* 极快切页或显式关闭切页动画时，将 ViewTransition 帧动画置零（不调用 skipTransition，避免触发未捕获 AbortError） */
+html[data-vt-mode='page-none']::view-transition-old(root),
+html[data-vt-mode='page-none']::view-transition-new(root) {
+  animation: none !important;
+  animation-duration: 0.001ms !important;
 }
+
+/* 旧帧保持不透明静止垫底，新帧在顶层平滑覆盖进入，杜绝位移/淡出期间露出底层 ::view-transition 纯色黑边 */
+html[data-vt-mode='page-fade']::view-transition-old(root),
+html[data-vt-mode='page']::view-transition-old(root),
+html[data-vt-mode='page-slide-up']::view-transition-old(root),
+html[data-vt-mode='page-slide-back']::view-transition-old(root),
+html[data-vt-mode='page-scale-fade']::view-transition-old(root),
+html[data-vt-mode='page-blur-fade']::view-transition-old(root) {
+  animation: df-vt-hold 160ms linear both;
+}
+
 html[data-vt-mode='page-fade']::view-transition-new(root),
 html[data-vt-mode='page']::view-transition-new(root) {
-  animation: df-vt-fade-in var(--df-dur-base, 240ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: df-vt-fade-in 150ms var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
-html[data-vt-mode='page-slide-up']::view-transition-old(root) {
-  animation: df-vt-slide-up-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
-}
 html[data-vt-mode='page-slide-up']::view-transition-new(root) {
-  animation: df-vt-slide-up-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: df-vt-slide-up-in 170ms var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
-html[data-vt-mode='page-slide-back']::view-transition-old(root) {
-  animation: df-vt-slide-down-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
-}
 html[data-vt-mode='page-slide-back']::view-transition-new(root) {
-  animation: df-vt-slide-down-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: df-vt-slide-down-in 170ms var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
-html[data-vt-mode='page-scale-fade']::view-transition-old(root) {
-  animation: df-vt-scale-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
-}
 html[data-vt-mode='page-scale-fade']::view-transition-new(root) {
-  animation: df-vt-scale-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: df-vt-scale-in 170ms var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
-html[data-vt-mode='page-blur-fade']::view-transition-old(root) {
-  animation: df-vt-blur-out var(--df-dur-base, 200ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
-}
 html[data-vt-mode='page-blur-fade']::view-transition-new(root) {
-  animation: df-vt-blur-in var(--df-dur-base, 260ms) var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation: df-vt-blur-in 170ms var(--df-ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
-@keyframes df-vt-fade-out {
+@keyframes df-vt-hold {
   from { opacity: 1; }
-  to { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes df-vt-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes df-vt-slide-up-out {
-  from { opacity: 1; transform: translate3d(0, 0, 0); }
-  to { opacity: 0; transform: translate3d(0, -10px, 0); }
-}
 @keyframes df-vt-slide-up-in {
-  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes df-vt-slide-down-out {
-  from { opacity: 1; transform: translate3d(0, 0, 0); }
-  to { opacity: 0; transform: translate3d(0, 10px, 0); }
 }
 @keyframes df-vt-slide-down-in {
-  from { opacity: 0; transform: translate3d(0, -14px, 0); }
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-@keyframes df-vt-scale-out {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(0.986); }
-}
 @keyframes df-vt-scale-in {
-  from { opacity: 0; transform: scale(1.014); }
+  from { opacity: 0; transform: scale(1.008); }
   to { opacity: 1; transform: scale(1); }
 }
-@keyframes df-vt-blur-out {
-  from { opacity: 1; filter: blur(0); }
-  to { opacity: 0; filter: blur(4px); }
-}
 @keyframes df-vt-blur-in {
-  from { opacity: 0; filter: blur(5px); }
+  from { opacity: 0; filter: blur(3px); }
   to { opacity: 1; filter: blur(0); }
 }
 

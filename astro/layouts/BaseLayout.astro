@@ -504,7 +504,26 @@ if (theme.seo?.structured_data?.enable !== false) {
             value = 0; hideTimer = null;
           }, 280);
         };
+        const quickSweep = () => {
+          stopPending(); clearTimeout(hideTimer); hideTimer = null;
+          const b = getBar(); if (!b) return;
+          active = false;
+          b.classList.remove('is-done'); b.classList.add('is-active');
+          setProgress(0.35);
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            const cur = getBar(); if (!cur) return;
+            cur.classList.add('is-done');
+            setProgress(1);
+            hideTimer = setTimeout(() => {
+              const end = getBar();
+              if (end) { end.classList.remove('is-active', 'is-done'); end.style.transform = ''; }
+              value = 0; hideTimer = null;
+            }, 220);
+          });
+        };
         document.addEventListener('astro:before-preparation', start);
+        document.addEventListener('dragonfly:quick-nav', quickSweep);
         document.addEventListener('astro:page-load', done);
       })();`}</script>
     </>

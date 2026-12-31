@@ -31,14 +31,16 @@
   const excludeSet = new Set(Array.isArray(settings.exclude) ? settings.exclude : [])
   const homeScrollByPath = new Map()
 
-  // 首屏完全安静不抢带宽；用户首次滚动/移动指针/触屏时利用既有 HTTP/2|3 连接静默预热跨路由共享 CSS，消除大陆高 RTT 首次切页样式串行等待。
+  // 首屏完全安静不抢带宽；用户首次交互或页面空闲（5.5s 后，避开首屏关键期）时静默预热跨路由共享 CSS（如 About / 文章页），消除首次切页样式串行等待。
   const warmCssList = ['__DF_WARM_CSS__'].filter(href => href.startsWith('/') || href.startsWith('http'))
   if (warmCssList.length && settings.preload !== false) {
     let warmed = false
+    let idleTimer = null
     const warmEvents = ['scroll', 'mouseover', 'touchstart', 'keydown']
     const warmRouteStyles = () => {
       if (warmed) return
       warmed = true
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null }
       for (const evt of warmEvents) window.removeEventListener(evt, warmRouteStyles)
       const conn = navigator.connection
       if (conn?.saveData || /^(?:slow-)?2g$/i.test(conn?.effectiveType || '')) return
@@ -62,11 +64,21 @@
     for (const evt of warmEvents) {
       window.addEventListener(evt, warmRouteStyles, { once: true, passive: true })
     }
+    const scheduleIdleWarm = () => {
+      if (warmed) return
+      idleTimer = setTimeout(() => {
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(warmRouteStyles, { timeout: 2000 })
+        else warmRouteStyles()
+      }, 5500)
+    }
+    if (document.readyState === 'complete') scheduleIdleWarm()
+    else window.addEventListener('load', scheduleIdleWarm, { once: true })
   }
 
   let fromPost = false
   let pendingNavType = 'push'
   let pendingVtMode = ''
+  let navStartAt = 0
   let hasSwapped = false
   let hasActiveViewTransition = false
 
@@ -94,6 +106,7 @@
     }
     fromPost = Boolean(document.getElementById('post'))
     pendingNavType = ev.navigationType || 'push'
+    navStartAt = performance.now()
     pendingVtMode = resolveVtMode(ev.direction)
     if (pendingVtMode && pendingVtMode !== 'none') {
       document.documentElement.dataset.vtMode = pendingVtMode
@@ -106,7 +119,9 @@
   dragonfly.addAppEventListener(document, 'astro:before-swap', ev => {
     const newRoot = ev.newDocument?.documentElement
     const curRoot = document.documentElement
-    const useVt = Boolean(pendingVtMode && pendingVtMode !== 'none' && ev.viewTransition)
+    // 命中预取或极快响应（< 120ms）时退化为无动画瞬间切换，改由顶部细进度条轻扫反馈，避免切页动画喧宾夺主。
+    const isFastSwap = navStartAt > 0 && (performance.now() - navStartAt) < 120
+    const useVt = Boolean(!isFastSwap && pendingVtMode && pendingVtMode !== 'none' && ev.viewTransition)
     hasActiveViewTransition = useVt
     if (newRoot) {
       const theme = curRoot.getAttribute('data-theme')
@@ -116,8 +131,9 @@
         newRoot.dataset.vtMode = pendingVtMode
         newRoot.classList.add('df-vt-swap', 'df-vt-entered')
       } else {
-        delete newRoot.dataset.vtMode
-        newRoot.classList.remove('df-vt-swap', 'df-vt-entered')
+        newRoot.dataset.vtMode = 'page-none'
+        newRoot.classList.remove('df-vt-swap')
+        newRoot.classList.add('df-vt-entered')
       }
       ev.newDocument.getElementById('nav')?.classList.add('show')
       const themeColorMeta = ev.newDocument.head?.querySelector('meta[name="theme-color"]')
@@ -127,10 +143,12 @@
       }
     }
 
-    if (pendingVtMode === 'none' && ev.viewTransition?.skipTransition) {
-      try { ev.viewTransition.skipTransition() } catch {}
-    } else if (ev.viewTransition?.finished) {
-      const modeToClear = pendingVtMode
+    if (!useVt) {
+      document.documentElement.dataset.vtMode = 'page-none'
+      if (isFastSwap) document.dispatchEvent(new Event('dragonfly:quick-nav'))
+    }
+    if (ev.viewTransition?.finished) {
+      const modeToClear = useVt ? pendingVtMode : 'page-none'
       ev.viewTransition.finished.finally(() => {
         hasActiveViewTransition = false
         document.documentElement.classList.remove('df-vt-swap')

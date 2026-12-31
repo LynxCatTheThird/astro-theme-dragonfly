@@ -20,6 +20,7 @@ const { localePrefix } = require(path.join(THEME_DIR, 'scripts', 'common', 'i18n
 
 const ROOT = process.cwd()
 const CONTENT_DIR = path.join(ROOT, 'src', 'content')
+const PRIVATE_CONTENT_DIR = path.join(ROOT, 'private', 'content')
 
 function toArray (v) {
   if (!v) return []
@@ -284,11 +285,16 @@ export async function getContentGraph () {
   // 2. 目录树驱动集合（novels / docs：自动推导分类、URL、排序序号与侧栏系列）
   const themeContentCfg = normalizeContentConfig(theme)
   const indexDirectoryCollection = (entries, { kind, mode, rule, diskBase }) => {
+    const diskBases = (Array.isArray(diskBase) ? diskBase : [diskBase]).map(b => path.resolve(b))
     for (const entry of entries) {
       if (entry.data.published === false) continue
-      // entry.filePath 保留原始大小写与扩展名，用于准确还原中文目录与文件名
-      const relFromBase = entry.filePath
-        ? path.relative(diskBase, path.resolve(ROOT, entry.filePath)).replace(/\\/g, '/')
+      // entry.filePath 保留原始大小写与扩展名，用于准确还原中文目录与文件名（同时支持 src/content 与 private/content）
+      const resolvedFile = entry.filePath ? path.resolve(ROOT, entry.filePath) : ''
+      const activeBase = resolvedFile
+        ? (diskBases.find(b => resolvedFile.startsWith(b + path.sep) || resolvedFile === b) || diskBases[0])
+        : diskBases[0]
+      const relFromBase = resolvedFile
+        ? path.relative(activeBase, resolvedFile).replace(/\\/g, '/')
         : entry.id.replace(/\\/g, '/')
       const segs = relFromBase.split('/').filter(Boolean)
       const fileName = segs.pop() || ''
@@ -296,7 +302,7 @@ export async function getContentGraph () {
 
       const lang = entry.data.lang || i18n.defaultLang
       const dirInfos = []
-      let curDir = diskBase
+      let curDir = activeBase
       for (const seg of segs) {
         curDir = path.join(curDir, seg)
         const meta = readDirMeta(curDir, dirMetaCache)
@@ -393,7 +399,7 @@ export async function getContentGraph () {
     kind: 'novel',
     mode: 'novel',
     rule: novelsRule,
-    diskBase: path.join(CONTENT_DIR, 'novels')
+    diskBase: [path.join(PRIVATE_CONTENT_DIR, 'novels'), path.join(CONTENT_DIR, 'novels')]
   })
 
   const docsRule = (themeContentCfg.rules || []).find(r => r.mode === 'docs') || {
@@ -411,7 +417,7 @@ export async function getContentGraph () {
     kind: 'docs',
     mode: 'docs',
     rule: docsRule,
-    diskBase: path.join(CONTENT_DIR, 'docs')
+    diskBase: [path.join(PRIVATE_CONTENT_DIR, 'docs'), path.join(CONTENT_DIR, 'docs')]
   })
 
   // 3. 独立页面（about / link / policy / policy/ai）
@@ -597,10 +603,14 @@ export async function getContentGraph () {
     })
   }
 
-  // 加载数据文件（src/content/data/link.yml、widget.yml、shuoshuo.yml）
+  // 加载数据文件（优先读取私有仓库 private/content/data/，缺省回退至 src/content/data/）
   const readDataYaml = (fileName, fallback) => {
-    const fullPath = path.join(CONTENT_DIR, 'data', fileName)
-    if (!fs.existsSync(fullPath)) return fallback
+    const candidates = [
+      path.join(PRIVATE_CONTENT_DIR, 'data', fileName),
+      path.join(CONTENT_DIR, 'data', fileName)
+    ]
+    const fullPath = candidates.find(p => fs.existsSync(p))
+    if (!fullPath) return fallback
     try {
       const text = fs.readFileSync(fullPath, 'utf8')
       const parsed = text.trim() ? yaml.load(text) : null

@@ -4,6 +4,9 @@
   "version": "1.0.0-alpha.1",
   "description": "Dragonfly：基于 Astro 7 的现代静态博客主题",
   "main": "astro/integration.mjs",
+  "bin": {
+    "dragonfly-abbrlink": "./scripts/abbrlink.mjs"
+  },
   "scripts": {
     "test": "node --test test/*.test.cjs test/*.test.mjs"
   },

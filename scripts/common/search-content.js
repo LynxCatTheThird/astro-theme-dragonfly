@@ -3,7 +3,6 @@
 'use strict'
 
 const { Parser } = require('htmlparser2')
-const { orderPostTags, filterVisibleTags } = require('./tags')
 
 const SKIP_TAGS = new Set([
   'script',
@@ -194,64 +193,8 @@ const extractCleanText = html => {
   }
 }
 
-const extractNames = (items, themeConfig, isTags, post, hexo) => {
-  if (isTags) {
-    const ordered = filterVisibleTags(orderPostTags(post, hexo), themeConfig)
-    return toArray(ordered).map(item => item?.name).filter(Boolean).map(String)
-  }
-  return toArray(items).map(item => item?.name).filter(Boolean).map(String)
-}
-
-const collectSearchDocs = (locals, field = 'post', hexo = {}) => {
-  const mode = ['post', 'page', 'all'].includes(field) ? field : 'post'
-  const root = hexo?.config?.root || '/'
-  const themeConfig = hexo?.theme?.config
-  const rawDocs = []
-
-  if (mode === 'post' || mode === 'all') {
-    rawDocs.push(...toArray(locals?.posts))
-  }
-  if (mode === 'page' || mode === 'all') {
-    rawDocs.push(...toArray(locals?.pages))
-  }
-
-  const docs = []
-  for (const doc of rawDocs) {
-    if (!doc) continue
-    if (doc.indexing === false || doc.published === false) continue
-    const title = typeof doc.title === 'string' ? doc.title.trim() : String(doc.title ?? '').trim()
-    if (!title) continue
-
-    const encrypted = isEncryptedPost(doc)
-    // 默认开启 encrypt.noindex 时，整篇加密文章不写入搜索索引（除非单篇显式设置 indexing: true）。
-    if (encrypted && themeConfig?.encrypt?.noindex !== false && doc.indexing !== true) continue
-    const url = normalizeSearchUrl(doc.path, root)
-    const categories = extractNames(doc.categories, themeConfig, false, doc, hexo)
-    const tags = extractNames(doc.tags, themeConfig, true, doc, hexo)
-    const html = encrypted ? '' : String(doc.content || '')
-
-    docs.push({
-      title,
-      url,
-      categories,
-      tags,
-      encrypted,
-      html,
-      source: doc.source || '',
-      lang: doc.lang || doc.language || null
-    })
-  }
-
-  return docs
-}
-
-const loadPagefind = () => import('pagefind')
-
 module.exports = {
   isEncryptedPost,
-  normalizeSearchUrl,
   resolvePrimaryLanguage,
-  extractCleanText,
-  collectSearchDocs,
-  loadPagefind
+  extractCleanText
 }

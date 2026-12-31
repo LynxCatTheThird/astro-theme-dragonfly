@@ -292,7 +292,7 @@ const buildAdHocTextVector = (post, index) => {
   return vec
 }
 
-const getRelatedPosts = (currentPost, sitePosts, themeConfig = {}, hexo = null) => {
+const getRelatedPosts = (currentPost, sitePosts, themeConfig = {}) => {
   if (!currentPost || !currentPost.path) return []
   const relatedCfg = themeConfig?.post?.related || {}
   const algorithm = relatedCfg.algorithm === 'taxonomy' ? 'taxonomy' : 'hybrid'
@@ -304,10 +304,6 @@ const getRelatedPosts = (currentPost, sitePosts, themeConfig = {}, hexo = null) 
   let sourceCollection = sitePosts
   let posts = toArray(sitePosts)
   let fallbackMeta = null
-  if (!posts.length && hexo?.locals && typeof hexo.locals.get === 'function') {
-    sourceCollection = hexo.locals.get('posts')
-    posts = toArray(sourceCollection)
-  }
   if (!posts.length) {
     sourceCollection = null
     fallbackMeta = collectFallbackPosts(currentPost)

@@ -5,12 +5,12 @@
 
 基于 Astro 7 与 Vite 的静态博客主题，提供响应式卡片布局、深浅色模式、原生 ClientRouter 无刷新切页、搜索、数学公式与图表，并通过路由级 CSS 分包、SVG 图标精灵图与按需懒加载控制浏览器资源开销。
 
-[![版本](https://img.shields.io/github/package-json/v/LynxCatTheThird/hexo-theme-dragonfly/astro)](package.json)
-[![测试](https://img.shields.io/github/actions/workflow/status/LynxCatTheThird/hexo-theme-dragonfly/test.yml?branch=astro)](https://github.com/LynxCatTheThird/hexo-theme-dragonfly/actions/workflows/test.yml)
-[![许可证](https://img.shields.io/github/license/LynxCatTheThird/hexo-theme-dragonfly)](LICENSE)
-[![星标](https://img.shields.io/github/stars/LynxCatTheThird/hexo-theme-dragonfly?style=social)](https://github.com/LynxCatTheThird/hexo-theme-dragonfly)
+[![版本](https://img.shields.io/github/package-json/v/LynxCatTheThird/astro-theme-dragonfly/main)](package.json)
+[![测试](https://img.shields.io/github/actions/workflow/status/LynxCatTheThird/astro-theme-dragonfly/test.yml?branch=main)](https://github.com/LynxCatTheThird/astro-theme-dragonfly/actions/workflows/test.yml)
+[![许可证](https://img.shields.io/github/license/LynxCatTheThird/astro-theme-dragonfly)](LICENSE)
+[![星标](https://img.shields.io/github/stars/LynxCatTheThird/astro-theme-dragonfly?style=social)](https://github.com/LynxCatTheThird/astro-theme-dragonfly)
 
-[配置指南](https://www.lynx3.me/docs/dragonfly/configuration/) · [文章写作](https://www.lynx3.me/docs/dragonfly/writing/) · [常见问题](https://www.lynx3.me/docs/dragonfly/faq/) · [开发与分发](https://www.lynx3.me/docs/dragonfly/development/) · [迁移说明](https://www.lynx3.me/docs/dragonfly/migration/) · [鸣谢](https://www.lynx3.me/docs/dragonfly/acknowledgments/) · [报告问题](https://github.com/LynxCatTheThird/hexo-theme-dragonfly/issues)
+[配置指南](https://www.lynx3.me/docs/dragonfly/configuration/) · [文章写作](https://www.lynx3.me/docs/dragonfly/writing/) · [常见问题](https://www.lynx3.me/docs/dragonfly/faq/) · [开发与分发](https://www.lynx3.me/docs/dragonfly/development/) · [迁移说明](https://www.lynx3.me/docs/dragonfly/migration/) · [鸣谢](https://www.lynx3.me/docs/dragonfly/acknowledgments/) · [报告问题](https://github.com/LynxCatTheThird/astro-theme-dragonfly/issues)
 
 > [!Caution]
 > Dragonfly 的开发高度依赖 AI 编程工具。虽然开发者已经对全部由 AI 生成的代码尽力做过人工审核，但是由于知识和精力所限，并不能保证所做的修改没有任何问题。简而言之，您可以将本项目理解为许愿编程（Wish Coding）的产物。
@@ -39,6 +39,6 @@
 
 ## 贡献与许可证
 
-欢迎通过 [Issue](https://github.com/LynxCatTheThird/hexo-theme-dragonfly/issues) 或 Pull Request 提交问题、改进与测试结果。Dragonfly 受益于 Astro、Butterfly、Melody、NexT 等开源项目，完整名单见 [鸣谢](https://www.lynx3.me/docs/dragonfly/acknowledgments/)。
+欢迎通过 [Issue](https://github.com/LynxCatTheThird/astro-theme-dragonfly/issues) 或 Pull Request 提交问题、改进与测试结果。Dragonfly 受益于 Astro、Butterfly、Melody、NexT 等开源项目，完整名单见 [鸣谢](https://www.lynx3.me/docs/dragonfly/acknowledgments/)。
 
 主题采用 [Apache License 2.0](LICENSE)，原始来源、保留署名和第三方许可见 [NOTICE](NOTICE) 与 [LICENSES](LICENSES)。

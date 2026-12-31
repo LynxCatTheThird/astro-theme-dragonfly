@@ -93,6 +93,7 @@ const initMain = () => {
     let navFixed = Boolean($header?.classList.contains('nav-fixed'))
     let rightsideShown = Boolean($rightside?.classList.contains('rightside-show'))
     let navVisible = Boolean($header?.classList.contains('nav-visible'))
+    let navAnimated = Boolean($header?.classList.contains('nav-animated'))
     const NAV_ENTER_TOP = 72
     const NAV_TOP_RELEASE = 2
     const NAV_SHOW_DELTA = 28
@@ -104,6 +105,10 @@ const initMain = () => {
       if (navFixed === active) return
       navFixed = active
       $header?.classList.toggle('nav-fixed', active)
+      if (!active && navAnimated) {
+        navAnimated = false
+        $header?.classList.remove('nav-animated')
+      }
     }
 
     const setRightsideShown = active => {
@@ -115,6 +120,10 @@ const initMain = () => {
     const setNavVisible = visible => {
       if (navVisible === visible) return
       navVisible = visible
+      if (visible && !navAnimated) {
+        navAnimated = true
+        $header?.classList.add('nav-animated')
+      }
       $header?.classList.toggle('nav-visible', visible)
       if (!isFixedNav) $sticky?.classList.toggle('nav-visible', visible)
     }
