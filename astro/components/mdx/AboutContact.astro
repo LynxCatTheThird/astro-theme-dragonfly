@@ -15,6 +15,7 @@ interface ContactEntry {
 }
 
 interface Props {
+  id?: string
   title?: string
   icon?: string
   badge?: string
@@ -25,7 +26,7 @@ interface Props {
   data?: ContactEntry[]
 }
 
-const { title = '', icon, badge = '', cols = 2, span = 6, row = 1, tone = '', data = [] } = Astro.props
+const { id = '', title = '', icon, badge = '', cols = 2, span = 6, row = 1, tone = '', data = [] } = Astro.props
 const list = Array.isArray(data) ? data.filter(item => item && (item.name || item.label || item.value || item.handle || item.text)) : []
 const safeCols = clampInt(cols, 1, 3, 2)
 const safeSpan = parseSpan(span, 6)
@@ -33,7 +34,7 @@ const safeRow = clampInt(row, 1, 4, 1)
 const resolvedIcon = icon || (title ? 'ph:paper-plane-tilt' : '')
 const cls = ['df-bento-card', 'df-about-contact', toneClass(tone)].filter(Boolean).join(' ')
 ---
-<section class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
+<section id={id || undefined} class={cls} style={cardStyle(safeSpan, safeRow)} data-span-narrow={safeSpan <= 6 ? '' : undefined}>
   {(title || badge) && (
     <header class="df-bento-head">
       <div class="df-bento-title-wrap">
