@@ -24,9 +24,18 @@ const {
   localeUrl
 } = require(path.join(THEME_DIR, 'scripts', 'common', 'i18n.js'))
 
+function getInstalledKatexVersion () {
+  try {
+    const pkg = require(require.resolve('katex/package.json', { paths: [ROOT, THEME_DIR] }))
+    if (pkg?.version) return String(pkg.version).trim()
+  } catch {}
+  return '0.19.2'
+}
+
 // 精简内置第三方浏览器库版本表（按需从 npmmirror / jsdelivr / unpkg / zstatic / custom 加载）
 const THIRD_PARTY_LIBS = {
   fontawesome: { name: '@fortawesome/fontawesome-free', version: '7.3.1', file: 'css/all.min.css' },
+  katex_css: { name: 'katex', version: getInstalledKatexVersion(), file: 'dist/katex.min.css' },
   artalk_css: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.css' },
   artalk_js: { name: 'artalk', version: '2.10.1', file: 'dist/Artalk.js' },
   twikoo: { name: 'twikoo', version: '2.0.20', file: 'dist/twikoo.all.min.js' },
@@ -48,7 +57,7 @@ const CDN_TEMPLATES = {
   unpkg: 'https://unpkg.com/${name}@${version}/${file}'
 }
 
-function resolveThirdPartyAssets (cdnCfg = {}) {
+export function resolveThirdPartyAssets (cdnCfg = {}) {
   const provider = cdnCfg.third_party_provider || 'npmmirror'
   const template = provider === 'custom' && cdnCfg.custom_format
     ? String(cdnCfg.custom_format)
@@ -56,8 +65,11 @@ function resolveThirdPartyAssets (cdnCfg = {}) {
   const overrides = (cdnCfg.option && typeof cdnCfg.option === 'object') ? cdnCfg.option : {}
   const out = {}
   for (const [key, meta] of Object.entries(THIRD_PARTY_LIBS)) {
-    if (overrides[key]) {
-      out[key] = String(overrides[key])
+    const override = overrides[key]
+    if (key === 'katex_css' && (override === 'local' || (!override && provider === 'local'))) {
+      out[key] = `/vendor/katex/katex.min.css?v=${meta.version}`
+    } else if (override) {
+      out[key] = String(override)
     } else {
       out[key] = template
         .replaceAll('${name}', meta.name)
@@ -66,6 +78,15 @@ function resolveThirdPartyAssets (cdnCfg = {}) {
     }
   }
   return out
+}
+
+export function isLocalKatexEnabled (theme) {
+  if (!theme || theme.math?.use !== 'katex') return false
+  const provider = theme.cdn?.third_party_provider
+  const override = theme.cdn?.option?.katex_css
+  if (override === 'local' || (!override && provider === 'local')) return true
+  const resolved = String(theme.asset?.katex_css || '')
+  return resolved.startsWith('/vendor/katex/') || resolved.startsWith('vendor/katex/')
 }
 
 const isPlainObject = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v)

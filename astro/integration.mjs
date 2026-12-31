@@ -10,7 +10,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import remarkDirective from 'remark-directive'
 import rehypeKatex from 'rehype-katex'
-import { clearConfigCache, getBaseConfig, THEME_DIR, urlFor } from './core/config.mjs'
+import { clearConfigCache, getBaseConfig, isLocalKatexEnabled, THEME_DIR, urlFor } from './core/config.mjs'
 import { remarkDragonfly, rehypeDragonfly, createDragonflyShikiTransformer } from './core/markdown.mjs'
 
 const require = createRequire(import.meta.url)
@@ -91,7 +91,7 @@ function syncTree (srcDir, destDir) {
   }
 }
 
-function syncStaticAssets (rootDir) {
+function syncStaticAssets (rootDir, theme) {
   const publicDir = path.join(rootDir, 'public')
   fs.mkdirSync(publicDir, { recursive: true })
 
@@ -101,13 +101,24 @@ function syncStaticAssets (rootDir) {
     copyIfChanged(path.join(THEME_DIR, lf), path.join(publicDir, 'licenses', 'dragonfly', lf))
   }
 
-  // 2. 同步 KaTeX 样式与字体用于按需加载（从站点根目录解析，保持与 rehype-katex 版本一致）
-  try {
-    const katexRoot = path.dirname(require.resolve('katex/package.json', { paths: [rootDir] }))
-    const katexDest = path.join(publicDir, 'vendor', 'katex')
-    copyIfChanged(path.join(katexRoot, 'dist', 'katex.min.css'), path.join(katexDest, 'katex.min.css'))
-    syncTree(path.join(katexRoot, 'dist', 'fonts'), path.join(katexDest, 'fonts'))
-  } catch {}
+  // 2. 仅在显式配置本地 KaTeX（cdn.option.katex_css: local 或 third_party_provider: local）时同步静态字体与样式，
+  //    默认走 cdn.third_party_provider（如 npmmirror，版本号自动锁死本地 katex），避免白白拷贝 1.1MB 静态文件。
+  const katexDest = path.join(publicDir, 'vendor', 'katex')
+  if (isLocalKatexEnabled(theme)) {
+    try {
+      const katexRoot = path.dirname(require.resolve('katex/package.json', { paths: [rootDir] }))
+      copyIfChanged(path.join(katexRoot, 'dist', 'katex.min.css'), path.join(katexDest, 'katex.min.css'))
+      syncTree(path.join(katexRoot, 'dist', 'fonts'), path.join(katexDest, 'fonts'))
+    } catch {}
+  } else if (fs.existsSync(katexDest)) {
+    fs.rmSync(katexDest, { recursive: true, force: true })
+    const vendorDir = path.join(publicDir, 'vendor')
+    try {
+      if (fs.existsSync(vendorDir) && fs.readdirSync(vendorDir).length === 0) {
+        fs.rmdirSync(vendorDir)
+      }
+    } catch {}
+  }
 }
 
 /**
@@ -247,12 +258,12 @@ export function dragonflyIntegration (options = {}) {
     hooks: {
       async 'astro:config:setup' ({ config, updateConfig, addMiddleware, addWatchFile, injectRoute }) {
         const rootDir = config?.root ? fileURLToPath(config.root) : process.cwd()
-        syncStaticAssets(rootDir)
         if (typeof addWatchFile === 'function') {
           addWatchFile(path.join(rootDir, 'dragonfly.config.yml'))
         }
 
         const { theme, i18n } = getBaseConfig()
+        syncStaticAssets(rootDir, theme)
         if (theme.math?.katex?.mhchem !== false) {
           await import('katex/contrib/mhchem')
         }

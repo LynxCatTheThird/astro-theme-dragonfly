@@ -7,6 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { buildTocHtml } from '../astro/core/toc.mjs'
+import { resolveThirdPartyAssets, isLocalKatexEnabled } from '../astro/core/config.mjs'
 import { createTypewriter } from '../browser/subtitle.js'
 
 const require = createRequire(import.meta.url)
@@ -324,4 +325,17 @@ test('encryptPayloadAsync supports multi-core derivation, safe disk cache reuse,
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
+})
+
+test('config.mjs resolves katex_css via npmmirror by default and supports local self-hosting mode', () => {
+  const defaultAssets = resolveThirdPartyAssets({ third_party_provider: 'npmmirror' })
+  assert.match(defaultAssets.katex_css, /^https:\/\/registry\.npmmirror\.com\/katex\/\d+\.\d+\.\d+\/files\/dist\/katex\.min\.css$/)
+  assert.equal(isLocalKatexEnabled({ math: { use: 'katex' }, cdn: { third_party_provider: 'npmmirror' }, asset: defaultAssets }), false)
+
+  const localOverrideAssets = resolveThirdPartyAssets({ third_party_provider: 'npmmirror', option: { katex_css: 'local' } })
+  assert.match(localOverrideAssets.katex_css, /^\/vendor\/katex\/katex\.min\.css\?v=\d+\.\d+\.\d+$/)
+  assert.equal(isLocalKatexEnabled({ math: { use: 'katex' }, cdn: { third_party_provider: 'npmmirror', option: { katex_css: 'local' } }, asset: localOverrideAssets }), true)
+
+  const jsdelivrAssets = resolveThirdPartyAssets({ third_party_provider: 'jsdelivr' })
+  assert.match(jsdelivrAssets.katex_css, /^https:\/\/cdn\.jsdelivr\.net\/npm\/katex@\d+\.\d+\.\d+\/dist\/katex\.min\.css$/)
 })

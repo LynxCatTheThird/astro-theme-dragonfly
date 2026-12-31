@@ -458,7 +458,7 @@ if (theme.seo?.structured_data?.enable !== false) {
     </>
   )}
   {titleFontLink && <link rel="stylesheet" href={titleFontLink} media="print" onload="this.media='all'" />}
-  {hasKatex && <link rel="stylesheet" href="/vendor/katex/katex.min.css" />}
+  {hasKatex && <link rel="stylesheet" href={urlFor(theme.asset?.katex_css || '/vendor/katex/katex.min.css')} />}
   {injectHead.map((html: string) => <Fragment set:html={html} />)}
   {theme.navigation?.enable && <ClientRouter fallback="swap" />}
   <script is:inline set:html={headBootstrapJs} />
