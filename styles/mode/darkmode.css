@@ -153,7 +153,7 @@ html[data-vt-mode='ripple']::view-transition-new(root) { z-index: 9999; }
     box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.55);
   }
 
-  & :is(.hide-button, .toggle-button, .error-img, .container iframe, .gist, .tag-cloud-list.tag-style-classic > a) {
+  & :is(.hide-button, .toggle-button[style], .error-img, .container iframe, .gist, .tag-cloud-list.tag-style-classic > a) {
     filter: brightness(0.8);
   }
   & img:not(.cover) { filter: brightness(0.88) contrast(0.95); }
