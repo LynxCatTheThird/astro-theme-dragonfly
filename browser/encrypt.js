@@ -188,6 +188,7 @@ const mountBox = (box, signal, autoFocus) => {
       lockBtn.querySelector('span').textContent = labels.lock || 'Lock again'
       dragonfly.addPageEventListener(lockBtn, 'click', () => {
         clearCachedKey(blockId)
+        if (scope === 'post') delete document.documentElement.dataset.encryptAuto
         if (!wrapper.isConnected) return
         if (scope === 'post') {
           const tocCard = document.getElementById('card-toc')
@@ -214,6 +215,7 @@ const mountBox = (box, signal, autoFocus) => {
     wrapper.appendChild(body)
 
     box.replaceWith(wrapper)
+    if (scope === 'post') delete document.documentElement.dataset.encryptAuto
 
     if (scope === 'post' && decrypted.toc) {
       const tocCard = document.getElementById('card-toc')
@@ -293,6 +295,7 @@ const mountBox = (box, signal, autoFocus) => {
       })
       .catch(() => {
         clearCachedKey(blockId)
+        if (scope === 'post') delete document.documentElement.dataset.encryptAuto
         if (!signal.aborted && box.isConnected) {
           setBusy(false)
           if (autoFocus && input && (!document.activeElement || document.activeElement === document.body)) {
@@ -302,6 +305,8 @@ const mountBox = (box, signal, autoFocus) => {
       })
     return
   }
+
+  if (scope === 'post') delete document.documentElement.dataset.encryptAuto
 
   if (box.__dfPendingSubmit) {
     box.__dfPendingSubmit = false

@@ -185,5 +185,30 @@ export function buildHeadBootstrapJs (theme = {}) {
   }` : ''}
   ${aside.enable && aside.button ? `const asideStatus = saveToLocal.get('aside-status')
   if (asideStatus !== undefined) document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')` : ''}
+  const syncGateState = dragonfly.syncGateState = (root = document.documentElement, pathname = location.pathname) => {
+    if (!root) return
+    try {
+      const ack = Number(sessionStorage.getItem('df-rating-ack-rank') || -1)
+      if (ack >= 0) root.dataset.ratingAck = String(ack)
+      else delete root.dataset.ratingAck
+    } catch {}
+    let hasEnc = false
+    const encKey = 'df-enc:' + pathname + ':post'
+    for (const store of [(() => { try { return sessionStorage } catch { return null } })(), (() => { try { return localStorage } catch { return null } })()]) {
+      if (!store) continue
+      try {
+        const raw = store.getItem(encKey)
+        if (!raw) continue
+        const rec = JSON.parse(raw)
+        if (rec && typeof rec.key === 'string' && (!rec.expires_at || Date.now() < rec.expires_at)) {
+          hasEnc = true
+          break
+        }
+      } catch {}
+    }
+    if (hasEnc) root.dataset.encryptAuto = '1'
+    else delete root.dataset.encryptAuto
+  }
+  syncGateState(document.documentElement, location.pathname)
 })()`
 }

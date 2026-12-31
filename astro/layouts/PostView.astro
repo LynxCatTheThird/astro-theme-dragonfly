@@ -308,7 +308,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
           class={`post-notice rating-level-${ratingLevel} post-notice-style-${ratingStyle}`}
           role="note"
           aria-label={t('post.rating_notice.aria_label')}
-          hidden={showRatingGate ? true : undefined}
+          data-rating-gated-rank={showRatingGate ? String(ratingRank) : undefined}
         >
           <span class="post-notice-badge">{ratingBadge}</span>
           <div class="post-notice-body">
@@ -363,7 +363,7 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
               <button type="button" class="df-rating-gate-back">{t('post.rating_notice.gate_back')}</button>
             </div>
           </div>
-          <div class="df-rating-gate-body" hidden>
+          <div class="df-rating-gate-body">
             <EncryptedGate doc={doc} tocHtml={tocHtml} lang={lang}>
               <Content />
             </EncryptedGate>
@@ -372,13 +372,11 @@ const copyrightNoticeHtml = doc.entry?.data?.copyright_info || t('post.copyright
             const box = document.currentScript?.parentElement;
             if (!box) return;
             const rank = Number(box.dataset.ratingRank || 0);
-            const card = box.querySelector('.df-rating-gate-card');
-            const body = box.querySelector('.df-rating-gate-body');
             const unlock = () => {
-              if (card) card.hidden = true;
-              if (body) body.hidden = false;
-              const notice = document.getElementById('post-rating-notice');
-              if (notice) notice.hidden = false;
+              box.classList.add('is-unlocked');
+              document.getElementById('post-rating-notice')?.classList.add('is-unlocked');
+              const prevAck = Number(document.documentElement.dataset.ratingAck || -1);
+              if (rank > prevAck) document.documentElement.dataset.ratingAck = String(rank);
             };
             try {
               const ack = Number(sessionStorage.getItem('df-rating-ack-rank') || -1);

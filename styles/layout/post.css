@@ -344,6 +344,32 @@
   display: none;
 }
 
+/* 软门禁默认由 CSS 隐藏正文与顶部提示条；若 <head> 已同步写入满足等级的 data-rating-ack，则在首帧布局前直接放行，零闪烁零重排。 */
+#post-rating-notice[data-rating-gated-rank] {
+  display: none;
+}
+
+.df-rating-gated > .df-rating-gate-body {
+  display: none;
+}
+
+:root:is([data-rating-ack='1'], [data-rating-ack='2'], [data-rating-ack='3'], [data-rating-ack='4']) .df-rating-gated[data-rating-rank='1'],
+:root:is([data-rating-ack='2'], [data-rating-ack='3'], [data-rating-ack='4']) .df-rating-gated[data-rating-rank='2'],
+:root:is([data-rating-ack='3'], [data-rating-ack='4']) .df-rating-gated[data-rating-rank='3'],
+:root[data-rating-ack='4'] .df-rating-gated[data-rating-rank='4'],
+.df-rating-gated.is-unlocked {
+  & > .df-rating-gate-card { display: none; }
+  & > .df-rating-gate-body { display: block; }
+}
+
+:root:is([data-rating-ack='1'], [data-rating-ack='2'], [data-rating-ack='3'], [data-rating-ack='4']) #post-rating-notice[data-rating-gated-rank='1'],
+:root:is([data-rating-ack='2'], [data-rating-ack='3'], [data-rating-ack='4']) #post-rating-notice[data-rating-gated-rank='2'],
+:root:is([data-rating-ack='3'], [data-rating-ack='4']) #post-rating-notice[data-rating-gated-rank='3'],
+:root[data-rating-ack='4'] #post-rating-notice[data-rating-gated-rank='4'],
+#post-rating-notice.is-unlocked {
+  display: flex;
+}
+
 #article-container span.spoiler {
   padding: 0 2px;
   background-color: transparent;

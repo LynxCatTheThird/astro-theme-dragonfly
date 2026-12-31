@@ -20,6 +20,11 @@
   text-align: center;
 }
 
+/* 检测到本地缓存密钥将自动解锁时，先隐藏密码锁表单内容避免锁一闪而过；解密完成或密钥失效后立即清除该状态。 */
+:root[data-encrypt-auto='1'] .df-encrypt-post > * {
+  visibility: hidden;
+}
+
 .df-encrypt-block {
   margin: 20px 0;
   padding: 18px 24px 14px;

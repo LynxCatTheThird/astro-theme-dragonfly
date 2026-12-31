@@ -127,6 +127,7 @@
       const theme = curRoot.getAttribute('data-theme')
       if (theme) newRoot.setAttribute('data-theme', theme)
       newRoot.classList.toggle('hide-aside', curRoot.classList.contains('hide-aside'))
+      dragonfly.syncGateState?.(newRoot, ev.to?.pathname || location.pathname)
       if (useVt) {
         newRoot.dataset.vtMode = pendingVtMode
         newRoot.classList.add('df-vt-swap', 'df-vt-entered')
