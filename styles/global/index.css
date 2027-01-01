@@ -83,6 +83,9 @@ button {
   padding: 0;
   border: none;
   background: none;
+  color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
   cursor: pointer;
   touch-action: manipulation;
 }

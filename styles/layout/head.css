@@ -453,6 +453,11 @@
 
   & :is(#toggle-menu, #search-button) button {
     font-family: inherit;
+    font-weight: inherit;
+    font-style: inherit;
+    font-stretch: inherit;
+    font-variant: inherit;
+    letter-spacing: inherit;
   }
 
   & :is(a, .site-page, #toggle-menu button, #search-button button):focus-visible {
