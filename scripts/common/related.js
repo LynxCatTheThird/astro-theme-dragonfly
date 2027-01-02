@@ -429,7 +429,7 @@ const resolvePostPagination = (page, sitePosts, themeConfig = {}) => {
   const scope = themeConfig?.post?.pagination_scope === 'category' ? 'category' : 'all'
   const rawPosts = toArray(sitePosts)
 
-  // 无全站文章集合时回退至 Hexo 注入的 page.prev / page.next，仍尊重加密跳过规则。
+  // 无全站文章集合时回退至条目自带的 prev / next 引用，仍尊重加密跳过规则。
   if (!rawPosts.length) {
     const pick = post => (post && !(hideEncrypted && isEncryptedPost(post)) ? post : null)
     const pPrev = pick(page.prev)
@@ -478,7 +478,7 @@ const resolvePostPagination = (page, sitePosts, themeConfig = {}) => {
     }
   }
 
-  // 与 Hexo 默认 post 生成器保持一致：按 date 降序排列（索引小为较新，索引大为较旧）。
+  // 按 date 降序排列（索引小为较新，索引大为较旧）。
   const ordered = pool.slice().sort((a, b) => {
     const diff = getPostTimestamp(b) - getPostTimestamp(a)
     if (diff !== 0) return diff

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Dragonfly 项目修改；来源、原作者署名与第三方许可见 NOTICE。
-// Dragonfly 默认配置，与 _config.yml 的 7 个分组顺序保持一致。
+// Dragonfly 默认配置，与 dragonfly.config.yml 的 7 个分组顺序保持一致。
 module.exports = {
   // 1. 站点与导航
   favicon: '/img/favicon.svg',
@@ -70,9 +70,6 @@ module.exports = {
     code_font_family: null,
     title_link: null,
     title_family: null
-  },
-  icons: {
-    mode: 'svg'
   },
   appearance: {
     background: null,
@@ -376,27 +373,14 @@ module.exports = {
 
   // 5. 内容渲染、图表与媒体
   markdown: {
-    anchor: {
-      enable: true,
-      level: 1,
-      unique_slug_start_index: 2,
-      tab_index: false,
-      permalink: false
-    },
     plugins: {
       abbr: true,
       dl: true,
-      footnote: true,
       ins: true,
       mark: true,
       sub: true,
       sup: true,
-      spoiler: true,
-      tasklist: {
-        enable: true,
-        disabled: true,
-        label: true
-      }
+      spoiler: true
     }
   },
   code_blocks: {
@@ -418,7 +402,6 @@ module.exports = {
       },
       line_number: true,
       line_threshold: 0,
-      tab_replace: '',
       exclude_languages: []
     }
   },
@@ -626,7 +609,6 @@ module.exports = {
   },
   cdn: {
     third_party_provider: 'npmmirror',
-    version: false,
     development: false,
     custom_format: null,
     option: null

@@ -155,41 +155,16 @@ function toCssIconContent (value, fallback) {
   return `'${escaped}'`
 }
 
-const DARK_HL_TOKENS = {
-  red: '#ff5370', orange: '#f78c6c', yellow: '#ffcb6b',
-  green: '#c3e88d', aqua: '#89ddff', blue: '#82aaff', purple: '#c792ea',
-  deletion: '#bf42bf', addition: '#105ede'
-}
-
-const HIGHLIGHT_THEMES = {
-  darker: {
-    bg: '#212121', selection: '#61616150', fg: '#eeffff',
-    macBorder: 'rgba(0, 0, 0, .4)', gutterColor: 'rgba(238, 255, 255, .5)', gutterBg: '#212121',
-    toolsColor: 'rgba(238, 255, 255, .8)', toolsBg: '#1c1c1c', scrollbar: '#353535',
-    tokens: { comment: '#969896', ...DARK_HL_TOKENS }
-  },
-  'pale night': {
-    bg: '#292d3e', selection: '#717cb450', fg: '#a6accd',
-    macBorder: 'rgba(41, 45, 62, .4)', gutterColor: 'rgba(166, 172, 205, .5)', gutterBg: '#292d3e',
-    toolsColor: '#a6accd', toolsBg: '#252938', scrollbar: '#393f57',
-    tokens: { comment: '#676e95', ...DARK_HL_TOKENS }
-  },
-  ocean: {
-    bg: '#0f111a', selection: '#717cb450', fg: '#8f93a2',
-    macBorder: 'rgba(15, 17, 26, .4)', gutterColor: 'rgba(143, 147, 162, .5)', gutterBg: '#0f111a',
-    toolsColor: '#8f93a2', toolsBg: '#0b0d14', scrollbar: '#1e2234',
-    tokens: { comment: 'rgba(101, 115, 126, .8)', ...DARK_HL_TOKENS }
-  },
-  light: {
-    bg: '#f6f8fa', selection: '#80cbc440', fg: '#90a4ae',
-    macBorder: 'rgba(144, 164, 174, .4)', gutterColor: 'rgba(144, 164, 174, .5)', gutterBg: '#f6f8fa',
-    toolsColor: '#546e7a', toolsBg: '#e6ebf1', scrollbar: '#dce4eb',
-    tokens: {
-      comment: 'rgba(149, 165, 166, .8)', red: '#e53935', orange: '#f76d47', yellow: '#ffb62c',
-      green: '#91b859', aqua: '#39adb5', blue: '#6182b8', purple: '#7c4dff',
-      deletion: '#bf42bf', addition: '#105ede'
-    }
-  }
+const SHIKI_FALLBACK_PALETTE = {
+  bg: '#f6f8fa',
+  selection: '#80cbc440',
+  fg: '#90a4ae',
+  macBorder: 'rgba(144, 164, 174, .4)',
+  gutterColor: 'rgba(144, 164, 174, .5)',
+  gutterBg: '#f6f8fa',
+  toolsColor: '#546e7a',
+  toolsBg: '#e6ebf1',
+  scrollbar: '#dce4eb'
 }
 
 const NOTE_LIGHT_SPECS = [
@@ -201,13 +176,10 @@ const NOTE_LIGHT_SPECS = [
   ['danger', '#d9534f', -10, 92, '#ebcdd2', 10, 35, '#a94442', -10, 22]
 ]
 
-function resolveHighlightFlags (siteConfig, themeConfig) {
-  const shiki = siteConfig?.shiki || {}
-  const themeShiki = themeConfig?.code_blocks?.shiki || {}
-  const shikiEnable = true
-  const shikiLineNumber = (shiki.line_number ?? themeShiki.line_number ?? true) !== false
+function resolveHighlightFlags (themeConfig) {
+  const shikiLineNumber = (themeConfig?.code_blocks?.shiki?.line_number ?? true) !== false
   const wordWrap = Boolean(!shikiLineNumber && themeConfig?.code_blocks?.word_wrap)
-  return { highlightEnable: false, highlightLineNumber: false, shikiEnable, shikiLineNumber, wordWrap }
+  return { shikiLineNumber, wordWrap }
 }
 
 function resolveStyleTokens ({ siteConfig = {}, themeConfig = {} } = {}) {
@@ -253,9 +225,8 @@ function resolveStyleTokens ({ siteConfig = {}, themeConfig = {} } = {}) {
   const rawOffset = merged.article_style?.note?.light_bg_offset
   const lightBgOffset = typeof rawOffset === 'number' && Number.isFinite(rawOffset) ? rawOffset : 0
 
-  const hlThemeKey = merged.code_blocks?.highlight?.theme
-  const hlPalette = HIGHLIGHT_THEMES[hlThemeKey] || HIGHLIGHT_THEMES.light
-  const hlFlags = resolveHighlightFlags(siteConfig, merged)
+  const hlPalette = SHIKI_FALLBACK_PALETTE
+  const hlFlags = resolveHighlightFlags(merged)
 
   const motion = resolveMotionConfig(merged)
   const ct = motion.curveTokens
@@ -327,12 +298,6 @@ function resolveStyleTokens ({ siteConfig = {}, themeConfig = {} } = {}) {
     '--hlexpand-bg': `linear-gradient(180deg, ${adjustColor(hlPalette.bg, { alpha: 0.6 })}, ${adjustColor(hlPalette.bg, { alpha: 0.9 })})`
   }
 
-  if (hlFlags.highlightEnable && hlThemeKey !== false) {
-    for (const [token, value] of Object.entries(hlPalette.tokens)) {
-      rootVars[`--hl-token-${token}`] = value
-    }
-  }
-
   if (lightBgOffset !== 0) {
     for (const [type, border, spin1, l1, mBorder, spin2, l2] of NOTE_LIGHT_SPECS) {
       rootVars[`--note-${type}-bg`] = adjustColor(border, { spin: spin1, lightenPct: clamp(l1 + lightBgOffset, 0, 100) })
@@ -356,7 +321,7 @@ function resolveStyleTokens ({ siteConfig = {}, themeConfig = {} } = {}) {
     '--article-link-hover-bg': articleLinkHoverBgDark
   }
 
-  return { merged, hlFlags, hlThemeKey, rootVars, darkVars, motion }
+  return { merged, hlFlags, rootVars, darkVars, motion }
 }
 
 function buildDynamicRules ({ merged, hlFlags }, { excludeSet = null, onlySet = null } = {}) {
@@ -604,14 +569,12 @@ ${iconRules}`)
   if (isIncluded('highlight/base.css')) {
     const macStyle = Boolean(merged.code_blocks?.mac_style)
     const shrinkEnabled = merged.code_blocks?.shrink !== 'none'
-    if (hlFlags.shikiEnable) {
-      const shikiBg = merged.code_blocks?.shiki?.background || {}
-      if (shikiBg.light) {
-        rules.push(`.container figure.highlight.shiki, .container pre.shiki { --hl-bg: ${String(shikiBg.light).trim()}; }`)
-      }
-      if (shikiBg.dark) {
-        rules.push(`[data-theme='dark'] .container figure.highlight.shiki, [data-theme='dark'] .container pre.shiki { --hl-bg: ${String(shikiBg.dark).trim()}; }`)
-      }
+    const shikiBg = merged.code_blocks?.shiki?.background || {}
+    if (shikiBg.light) {
+      rules.push(`.container figure.highlight.shiki, .container pre.shiki { --hl-bg: ${String(shikiBg.light).trim()}; }`)
+    }
+    if (shikiBg.dark) {
+      rules.push(`[data-theme='dark'] .container figure.highlight.shiki, [data-theme='dark'] .container pre.shiki { --hl-bg: ${String(shikiBg.dark).trim()}; }`)
     }
     if (hlFlags.wordWrap) {
       rules.push('.container pre, .container figure.highlight { counter-reset: line; white-space: pre-wrap; }')
@@ -665,7 +628,7 @@ ${iconRules}`)
   return rules.join('\n')
 }
 
-function buildImportList ({ merged, hlFlags, hlThemeKey }) {
+function buildImportList ({ merged }) {
   const imports = [
     'base/reset.css',
     'base/tokens.css',
@@ -678,7 +641,7 @@ function buildImportList ({ merged, hlFlags, hlThemeKey }) {
 
   if (merged.code_blocks?.height_limit) imports.push('highlight/height-limit.css')
   if (merged.code_blocks?.fullpage) imports.push('highlight/fullpage.css')
-  if (hlFlags.shikiEnable) imports.push('highlight/shiki.css')
+  imports.push('highlight/shiki.css')
 
   if (merged.appearance?.preloader) imports.push('layout/loading.css')
   if (merged.error_404?.enable) imports.push('page/404.css')

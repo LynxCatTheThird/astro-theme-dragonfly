@@ -429,7 +429,7 @@ export function dragonflyIntegration (options = {}) {
             }
             if (id === RESOLVED_VIRTUAL_CSS_ID) {
               const compiled = compileStyles({
-                siteConfig: { syntax_highlighter: 'shiki', ...site },
+                siteConfig: site,
                 themeConfig: curTheme,
                 excludeFiles: SPLIT_EXCLUDED_FILES
               })
@@ -440,7 +440,7 @@ export function dragonflyIntegration (options = {}) {
               const files = getEnabledChunkFiles(chunkKey, curTheme, rootDir)
               if (!files.length) return ''
               return compileStyleChunk(files, {
-                siteConfig: { syntax_highlighter: 'shiki', ...site },
+                siteConfig: site,
                 themeConfig: curTheme,
                 development: Boolean(curTheme.cdn?.development)
               })

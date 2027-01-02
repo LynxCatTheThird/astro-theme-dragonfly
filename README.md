@@ -35,7 +35,7 @@
 - **导航与性能**：基于 Astro 7 原生 `<ClientRouter />` 与 Prefetch 的 SPA 切页（支持多模式过渡动画与后退反向）、路由级 CSS 分包、内联 SVG 图标精灵图去重。
 - **写作与渲染**：MD 与 MDX 双兼容；内置 `:::note` 容器、扩展行内语法（`==mark==`、`!!spoiler!!`、`++ins++`、`^sup^`、`~sub~`、缩写与定义列表）、`HideInline` / `HideBlock` / `HideToggle`、Shiki 构建期双主题代码高亮、KaTeX + `mhchem` 化学方程式、Mermaid 13 构建期双主题 SVG 预渲染、ECharts 与 Chart.js，以及 12 套模块化 Bento 关于页组件。
 - **多语言与多模式内容**：内置多语言路由、语言隔离检索/RSS/Atom/Sitemap、`hreflang` 与语言切换器；支持 `post`（博文）、`novel`（连载）与 `docs`（文档）分路径索引模式。
-- **站点能力**：MiniSearch / Pagefind 本地搜索、PhotoSwipe v5 灯箱、Web Crypto AES-256-GCM 静态文章加密、原生 Popover API 打赏、Artalk / Twikoo / Waline 评论、Vercount 访客计数、首页打字机副标题、复制附带版权与 TeX 源码、共同作者与 AI 透明标识（含 `AIGC` 元数据）。
+- **站点能力**：MiniSearch / Pagefind 本地搜索、PhotoSwipe v5 / medium-zoom 灯箱、Web Crypto AES-256-GCM 静态文章加密、原生 Popover API 打赏、Artalk / Twikoo / Waline 评论、Vercount 访客计数、首页打字机副标题、复制附带版权与 TeX 源码、共同作者与 AI 透明标识（含 `AIGC` 元数据）。
 
 ## 贡献与许可证
 

@@ -46,6 +46,7 @@ const THIRD_PARTY_LIBS = {
   photoswipe: { name: 'photoswipe', version: '5.4.4', file: 'dist/umd/photoswipe-lightbox.umd.min.js' },
   photoswipe_core: { name: 'photoswipe', version: '5.4.4', file: 'dist/umd/photoswipe.umd.min.js' },
   photoswipe_css: { name: 'photoswipe', version: '5.4.4', file: 'dist/photoswipe.css' },
+  medium_zoom: { name: 'medium-zoom', version: '1.1.2', file: 'dist/medium-zoom.min.js' },
   egjs_infinitegrid: { name: '@egjs/infinitegrid', version: '4.13.1', file: 'dist/infinitegrid.min.js' }
 }
 

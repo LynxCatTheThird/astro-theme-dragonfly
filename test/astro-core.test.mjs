@@ -414,6 +414,7 @@ test('encryptPayloadAsync supports multi-core derivation, safe disk cache reuse,
 test('config.mjs resolves katex_css via npmmirror by default and supports local self-hosting mode', () => {
   const defaultAssets = resolveThirdPartyAssets({ third_party_provider: 'npmmirror' })
   assert.match(defaultAssets.katex_css, /^https:\/\/registry\.npmmirror\.com\/katex\/\d+\.\d+\.\d+\/files\/dist\/katex\.min\.css$/)
+  assert.match(defaultAssets.medium_zoom, /^https:\/\/registry\.npmmirror\.com\/medium-zoom\/1\.1\.2\/files\/dist\/medium-zoom\.min\.js$/)
   assert.equal(isLocalKatexEnabled({ math: { use: 'katex' }, cdn: { third_party_provider: 'npmmirror' }, asset: defaultAssets }), false)
 
   const localOverrideAssets = resolveThirdPartyAssets({ third_party_provider: 'npmmirror', option: { katex_css: 'local' } })
@@ -422,6 +423,11 @@ test('config.mjs resolves katex_css via npmmirror by default and supports local 
 
   const jsdelivrAssets = resolveThirdPartyAssets({ third_party_provider: 'jsdelivr' })
   assert.match(jsdelivrAssets.katex_css, /^https:\/\/cdn\.jsdelivr\.net\/npm\/katex@\d+\.\d+\.\d+\/dist\/katex\.min\.css$/)
+  assert.equal(jsdelivrAssets.medium_zoom, 'https://cdn.jsdelivr.net/npm/medium-zoom@1.1.2/dist/medium-zoom.min.js')
+
+  const styled = compileStyles({ siteConfig: { language: 'zh-CN' }, themeConfig: {} })
+  assert.ok(styled.css.includes('.medium-zoom-overlay'), 'Compiled styles must include medium-zoom overlay z-index rules')
+  assert.ok(styled.css.includes('.medium-zoom-image--opened'), 'Compiled styles must include medium-zoom opened image rules')
 })
 
 test('abbrlink.mjs generates collision-free CRC32 hex codes and pairs bilingual posts', () => {

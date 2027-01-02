@@ -71,36 +71,9 @@ const VOID_TAGS = new Set([
   'link', 'meta', 'param', 'source', 'track', 'wbr'
 ])
 
-const toArray = collection => {
-  if (!collection) return []
-  if (Array.isArray(collection)) return collection
-  if (Array.isArray(collection.data)) return collection.data
-  if (typeof collection.toArray === 'function') return collection.toArray()
-  return Array.from(collection)
-}
-
 const isEncryptedPost = post => Boolean(
   post?.encrypt || /\bdata-encrypt-scope=["']post["']/.test(post?.content || '')
 )
-
-const normalizeRoot = (root = '/') => {
-  const value = String(root || '/').trim()
-  if (!value || value === '/') return '/'
-  return '/' + value.replace(/^\/+|\/+$/g, '') + '/'
-}
-
-const normalizeSearchUrl = (docPath, root = '/') => {
-  const base = normalizeRoot(root)
-  let rel = String(docPath || '').trim().replace(/\\/g, '/')
-  rel = rel.replace(/^\/+/, '').replace(/(?:^|\/)index\.html$/i, match => (match.startsWith('/') ? '/' : ''))
-  if (!rel) return base
-  if (base !== '/' && ('/' + rel).startsWith(base)) {
-    rel = ('/' + rel).slice(base.length)
-  }
-  if (!rel) return base
-  if (!/\.[a-z0-9]+$/i.test(rel) && !rel.endsWith('/')) rel += '/'
-  return (base + rel).replace(/\/{2,}/g, '/')
-}
 
 const resolvePrimaryLanguage = (lang, fallback = 'en') => {
   const raw = Array.isArray(lang) ? lang.find(item => item != null && String(item).trim()) : lang

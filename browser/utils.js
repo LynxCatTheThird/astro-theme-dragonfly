@@ -149,17 +149,22 @@
       if (!ele.length || !['medium_zoom', 'photoswipe'].includes(service)) return
 
       if (service === 'medium_zoom') {
+        ele = ele.filter(element => element.isConnected && !element.closest('a'))
+        if (!ele.length || !GLOBAL_CONFIG.lightboxSrc) return
         try {
           await dragonfly.getScript(GLOBAL_CONFIG.lightboxSrc)
         } catch (error) { console.error('[lightbox]', error); return }
         if (signal.aborted) return
-        ele = ele.filter(element => element.isConnected)
+        ele = ele.filter(element => element.isConnected && !element.closest('a'))
         if (!ele.length || typeof window.mediumZoom !== 'function') return
-        const zoom = window.mediumZoomInstance || (window.mediumZoomInstance = mediumZoom({ background: 'var(--zoom-bg)', ...GLOBAL_CONFIG.lightboxOptions }))
+        const zoom = window.mediumZoomInstance || (window.mediumZoomInstance = window.mediumZoom({ background: 'var(--zoom-bg)', ...GLOBAL_CONFIG.lightboxOptions }))
         zoom.attach(ele)
 
         dragonfly.addGlobalFn('pageCleanup', () => {
-          window.mediumZoomInstance && window.mediumZoomInstance.detach()
+          if (window.mediumZoomInstance) {
+            window.mediumZoomInstance.close()
+            window.mediumZoomInstance.detach()
+          }
         }, 'mediumZoom')
         return
       }
